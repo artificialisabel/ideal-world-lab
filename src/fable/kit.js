@@ -1,0 +1,518 @@
+// Common Sky — Fable's building kit.
+// Low-poly, vertex-coloured, merged geometry so each island is only a few draw calls.
+// Everything takes THREE from the host app so we share one three.js instance.
+
+export const PAL = {
+  coral: 0xf2705d,
+  coralDeep: 0xd9513f,
+  coralSoft: 0xf79a85,
+  ivory: 0xfff3dc,
+  ivoryShade: 0xeadcc0,
+  teal: 0x2fa39a,
+  tealDeep: 0x1f7a76,
+  tealSoft: 0x7fd1c4,
+  grass: 0x58b889,
+  grassLight: 0x86cf8f,
+  grassDeep: 0x3c9b7c,
+  moss: 0x4a8f6a,
+  canvas: 0xf2c14e,
+  canvasLight: 0xf8d98a,
+  gold: 0xe9a23b,
+  wood: 0xa97449,
+  woodDark: 0x74502f,
+  stone: 0xcabfae,
+  stoneDark: 0x9d9384,
+  rock: 0xb08e72,
+  rockDeep: 0x82675a,
+  rockShadow: 0x5f4d4b,
+  sand: 0xedd9a6,
+  water: 0x6fd0d6,
+  waterDeep: 0x3aa8b8,
+  night: 0x2b3a67,
+  white: 0xffffff,
+  slate: 0x56627a,
+  berry: 0xc9406a,
+  lilac: 0xb9a3e3,
+};
+
+export function makeRng(seed = 1) {
+  let a = seed >>> 0;
+  const f = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  f.range = (lo, hi) => lo + (hi - lo) * f();
+  f.int = (lo, hi) => Math.floor(f.range(lo, hi + 1));
+  f.pick = (arr) => arr[Math.floor(f() * arr.length)];
+  f.sign = () => (f() < 0.5 ? -1 : 1);
+  return f;
+}
+
+// Cheap hash-based value noise (deterministic, no dependencies).
+function hash2(ix, iz, seed) {
+  let h = (ix * 374761393 + iz * 668265263 + seed * 1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+export function noise2(x, z, seed = 0) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed);
+  const c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+export function fbm(x, z, seed = 0, oct = 3) {
+  let v = 0, amp = 0.5, f = 1, tot = 0;
+  for (let i = 0; i < oct; i++) {
+    v += noise2(x * f, z * f, seed + i * 17) * amp;
+    tot += amp; amp *= 0.5; f *= 2.03;
+  }
+  return v / tot;
+}
+
+export function createKit(THREE) {
+  const _m = new THREE.Matrix4();
+  const _q = new THREE.Quaternion();
+  const _e = new THREE.Euler();
+  const _p = new THREE.Vector3();
+  const _s = new THREE.Vector3();
+  const _c = new THREE.Color();
+  const _c2 = new THREE.Color();
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _cc = new THREE.Vector3();
+  const _n = new THREE.Vector3();
+  const _nm = new THREE.Matrix3();
+
+  const materials = {
+    solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.0 }),
+    glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+    water: new THREE.MeshStandardMaterial({
+      color: PAL.water, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.82,
+    }),
+    canvas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }),
+  };
+
+  function compose(o = {}) {
+    const pos = o.pos || [0, 0, 0];
+    const rot = o.rot || [0, 0, 0];
+    const sc = o.scale === undefined ? [1, 1, 1] : (typeof o.scale === 'number' ? [o.scale, o.scale, o.scale] : o.scale);
+    _p.set(pos[0], pos[1], pos[2]);
+    _e.set(rot[0], rot[1], rot[2], o.order || 'YXZ');
+    _q.setFromEuler(_e);
+    _s.set(sc[0], sc[1], sc[2]);
+    const m = new THREE.Matrix4().compose(_p, _q, _s);
+    if (o.parent) m.premultiply(o.parent);
+    return m;
+  }
+
+  // Collects coloured triangles; build() returns one Mesh.
+  class Builder {
+    constructor() {
+      this.pos = []; this.nor = []; this.col = [];
+      this.stack = [];
+      this.base = null; // Matrix4 applied to everything added (for placing sub-assemblies)
+    }
+    push(opts) {
+      const m = compose(opts);
+      if (this.base) m.premultiply(this.base);
+      this.stack.push(this.base);
+      this.base = m;
+      return this;
+    }
+    pop() { this.base = this.stack.pop() || null; return this; }
+
+    // opts: {color, pos, rot, scale, flat=true, colorFn(x,y,z,outColor,nx,ny,nz), jitter}
+    add(geom, opts = {}) {
+      const g = geom.index ? geom.toNonIndexed() : geom;
+      const m = compose(opts);
+      if (this.base) m.premultiply(this.base);
+      const flat = opts.flat !== false;
+      const P = g.attributes.position;
+      const N = g.attributes.normal;
+      _nm.getNormalMatrix(m);
+      if (opts.color !== undefined) _c.set(opts.color);
+      else _c.set(0xffffff);
+      const jit = opts.jitter || 0;
+      const base = { r: _c.r, g: _c.g, b: _c.b };
+      for (let i = 0; i < P.count; i += 3) {
+        _a.fromBufferAttribute(P, i).applyMatrix4(m);
+        _b.fromBufferAttribute(P, i + 1).applyMatrix4(m);
+        _cc.fromBufferAttribute(P, i + 2).applyMatrix4(m);
+        this.pos.push(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z, _cc.x, _cc.y, _cc.z);
+        // face normal
+        const ux = _b.x - _a.x, uy = _b.y - _a.y, uz = _b.z - _a.z;
+        const vx = _cc.x - _a.x, vy = _cc.y - _a.y, vz = _cc.z - _a.z;
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+        if (flat || !N) {
+          this.nor.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+        } else {
+          for (let k = 0; k < 3; k++) {
+            _n.fromBufferAttribute(N, i + k).applyMatrix3(_nm).normalize();
+            this.nor.push(_n.x, _n.y, _n.z);
+          }
+        }
+        _c2.setRGB(base.r, base.g, base.b);
+        if (opts.colorFn) {
+          opts.colorFn((_a.x + _b.x + _cc.x) / 3, (_a.y + _b.y + _cc.y) / 3, (_a.z + _b.z + _cc.z) / 3, _c2, nx, ny, nz);
+        }
+        if (jit) {
+          const j = 1 + (hash2(Math.round(_a.x * 31 + _b.y * 17), Math.round(_cc.z * 29 + _a.y * 13), 7) - 0.5) * jit;
+          _c2.r *= j; _c2.g *= j; _c2.b *= j;
+        }
+        this.col.push(_c2.r, _c2.g, _c2.b, _c2.r, _c2.g, _c2.b, _c2.r, _c2.g, _c2.b);
+      }
+      if (g !== geom) g.dispose();
+      return this;
+    }
+
+    box(w, h, d, o) { return this.add(new THREE.BoxGeometry(w, h, d), o); }
+    cyl(rt, rb, h, seg = 10, o = {}) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!o.open, o.thetaStart || 0, o.thetaLength === undefined ? Math.PI * 2 : o.thetaLength), o); }
+    cone(r, h, seg = 8, o) { return this.add(new THREE.ConeGeometry(r, h, seg), o); }
+    ball(r, detail = 1, o) { return this.add(new THREE.IcosahedronGeometry(r, detail), o); }
+    octa(r, o) { return this.add(new THREE.OctahedronGeometry(r, 0), o); }
+    torus(r, tube, rs = 6, ts = 16, o = {}) { return this.add(new THREE.TorusGeometry(r, tube, rs, ts, o.arc === undefined ? Math.PI * 2 : o.arc), o); }
+    // Triangular prism (gable roof): width along X, ridge along Z.
+    gable(w, h, d, o) {
+      const x = w / 2, z = d / 2;
+      const v = [
+        // front tri
+        -x, 0, z, x, 0, z, 0, h, z,
+        // back tri
+        x, 0, -z, -x, 0, -z, 0, h, -z,
+        // left slope
+        -x, 0, -z, -x, 0, z, 0, h, z, -x, 0, -z, 0, h, z, 0, h, -z,
+        // right slope
+        x, 0, z, x, 0, -z, 0, h, -z, x, 0, z, 0, h, -z, 0, h, z,
+        // bottom
+        -x, 0, -z, x, 0, -z, x, 0, z, -x, 0, -z, x, 0, z, -x, 0, z,
+      ];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      return this.add(g, o);
+    }
+    // Arbitrary triangles: flat array of xyz.
+    tris(v, o) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+      return this.add(g, o);
+    }
+    // Quad a-b-c-d (counter-clockwise seen from the front).
+    quad(a, b, c, d, o) {
+      return this.tris([...a, ...b, ...c, ...a, ...c, ...d], o);
+    }
+
+    get triangleCount() { return this.pos.length / 9; }
+
+    geometry() {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+      g.computeBoundingSphere();
+      g.computeBoundingBox();
+      return g;
+    }
+    build(material = materials.solid, { cast = true, receive = true } = {}) {
+      const mesh = new THREE.Mesh(this.geometry(), material);
+      mesh.castShadow = cast; mesh.receiveShadow = receive;
+      return mesh;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Floating island body. Local origin = centre of the top surface (y = 0).
+  // opts: {radius, depth, seed, hills, lobes, heightFn(x,z,base,rn), grassFn}
+  // Returns {heightAt(x,z), edgeAt(theta), radius}
+  // ------------------------------------------------------------------
+  function island(B, opts) {
+    const R = opts.radius, seed = opts.seed || 1;
+    const depth = opts.depth || R * 1.15;
+    const hills = opts.hills === undefined ? 1.2 : opts.hills;
+    const lobes = opts.lobes === undefined ? 0.12 : opts.lobes;
+    const rng = makeRng(seed);
+    const ph1 = rng() * 6.28, ph2 = rng() * 6.28, ph3 = rng() * 6.28;
+    const edgeAt = (th) => R * (1 + lobes * Math.sin(th * 2 + ph1) + lobes * 0.6 * Math.sin(th * 3 + ph2) + lobes * 0.35 * Math.sin(th * 5 + ph3));
+    const baseH = (x, z) => {
+      const r = Math.hypot(x, z);
+      const th = Math.atan2(z, x);
+      const rn = Math.min(1, r / edgeAt(th));
+      const fall = 1 - rn * rn * rn;
+      let h = (fbm(x * 0.07 + 11, z * 0.07 - 5, seed, 3) - 0.35) * hills * 2.2 * fall;
+      h -= Math.pow(rn, 6) * 0.5;
+      return { h, rn };
+    };
+    const heightAt = (x, z) => {
+      const { h, rn } = baseH(x, z);
+      return opts.heightFn ? opts.heightFn(x, z, h, rn) : h;
+    };
+
+    const RINGS = opts.rings || 14, SEG = opts.segments || 56;
+    const top = [];
+    for (let i = 0; i <= RINGS; i++) {
+      const row = [];
+      const f = Math.pow(i / RINGS, 0.85);
+      for (let j = 0; j < SEG; j++) {
+        const th = (j / SEG) * Math.PI * 2;
+        const r = f * edgeAt(th);
+        const x = Math.cos(th) * r, z = Math.sin(th) * r;
+        row.push([x, heightAt(x, z), z]);
+      }
+      top.push(row);
+    }
+    const grass = new THREE.Color(), tmp = new THREE.Color();
+    const gA = new THREE.Color(opts.grass || PAL.grass), gB = new THREE.Color(opts.grassLight || PAL.grassLight), gC = new THREE.Color(opts.grassDeep || PAL.grassDeep);
+    const sand = new THREE.Color(opts.rim || PAL.sand);
+    const topColor = (x, y, z, c, nx, ny) => {
+      const n = fbm(x * 0.16, z * 0.16, seed + 3, 2);
+      grass.copy(gA).lerp(n > 0.5 ? gB : gC, Math.abs(n - 0.5) * 1.6);
+      const rn = Math.hypot(x, z) / edgeAt(Math.atan2(z, x));
+      if (rn > 0.93) grass.lerp(sand, Math.min(1, (rn - 0.93) / 0.05) * 0.55);
+      if (ny < 0.8) grass.lerp(tmp.set(PAL.rock), Math.min(1, (0.8 - ny) * 2.5));
+      c.copy(grass);
+      if (opts.grassFn) opts.grassFn(x, y, z, c, rn);
+    };
+    const v = [];
+    for (let i = 0; i < RINGS; i++) {
+      for (let j = 0; j < SEG; j++) {
+        const j2 = (j + 1) % SEG;
+        const a = top[i][j], b = top[i][j2], c = top[i + 1][j2], d = top[i + 1][j];
+        if (i === 0) v.push(...a, ...c, ...d);
+        else if ((i + j) % 2) v.push(...a, ...b, ...c, ...a, ...c, ...d);
+        else v.push(...a, ...b, ...d, ...b, ...c, ...d);
+      }
+    }
+    B.tris(v, { colorFn: topColor, jitter: 0.05 });
+
+    // Underside: a tapering, layered rock keel.
+    const UR = opts.underRings || 9;
+    const under = [];
+    const rim = top[RINGS];
+    const rockA = new THREE.Color(opts.rock || PAL.rock), rockB = new THREE.Color(opts.rockDeep || PAL.rockDeep), rockC = new THREE.Color(PAL.rockShadow);
+    const soil = new THREE.Color(opts.soil || 0x8c6a4f);
+    const tipX = rng.range(-0.15, 0.15) * R, tipZ = rng.range(-0.15, 0.15) * R;
+    for (let k = 0; k <= UR; k++) {
+      const row = [];
+      const t = k / UR;
+      for (let j = 0; j < SEG; j++) {
+        const th = (j / SEG) * Math.PI * 2;
+        if (k === 0) { row.push(rim[j]); continue; }
+        const n = fbm(Math.cos(th) * 2.2 + t * 3, Math.sin(th) * 2.2 - t * 2, seed + 9, 3);
+        const prof = k === 1 ? 1.01 : Math.pow(1 - t, 0.62) * (0.8 + n * 0.45) + 0.02;
+        const r = edgeAt(th) * prof;
+        const y = k === 1 ? rim[j][1] - 0.9 : rim[j][1] * (1 - t) - 0.9 - depth * Math.pow(t, 1.25) * (0.8 + n * 0.4);
+        row.push([Math.cos(th) * r + tipX * t, y, Math.sin(th) * r + tipZ * t]);
+      }
+      under.push(row);
+    }
+    const uv = [];
+    for (let k = 0; k < UR; k++) {
+      for (let j = 0; j < SEG; j++) {
+        const j2 = (j + 1) % SEG;
+        const a = under[k][j], b = under[k][j2], c = under[k + 1][j2], d = under[k + 1][j];
+        if ((k + j) % 2) uv.push(...a, ...b, ...c, ...a, ...c, ...d);
+        else uv.push(...a, ...b, ...d, ...b, ...c, ...d);
+      }
+    }
+    // close the tip
+    const tipRow = under[UR];
+    let ty = 0; for (const p of tipRow) ty += p[1]; ty = ty / SEG - depth * 0.12;
+    for (let j = 0; j < SEG; j++) uv.push(...tipRow[j], ...tipRow[(j + 1) % SEG], tipX, ty, tipZ);
+    const underColor = (x, y, z, c) => {
+      const d = -y / depth;
+      const band = fbm(x * 0.05 + 3, y * 0.9, seed + 21, 2);
+      if (d < 0.07) c.copy(soil).lerp(gC, 0.25);
+      else {
+        c.copy(rockA).lerp(rockB, Math.min(1, d * 1.3 + (band - 0.5) * 0.7));
+        if (band > 0.62) c.lerp(tmp.set(PAL.coralSoft), 0.22);
+        c.lerp(rockC, Math.max(0, d - 0.55) * 0.9);
+      }
+    };
+    B.tris(uv, { colorFn: underColor, jitter: 0.08 });
+
+    // A few hanging rock shards under the keel.
+    const shards = opts.shards === undefined ? 7 : opts.shards;
+    for (let i = 0; i < shards; i++) {
+      const th = rng() * 6.28, rr = rng.range(0.25, 0.8) * R;
+      const len = rng.range(0.12, 0.3) * depth;
+      const yy = -0.9 - depth * Math.pow(1 - rr / R, 0.62) * 0.35;
+      B.cone(rng.range(0.05, 0.11) * R, len, 5, {
+        pos: [Math.cos(th) * rr, yy - len * 0.4, Math.sin(th) * rr], rot: [Math.PI + rng.range(-0.15, 0.15), rng() * 6, rng.range(-0.15, 0.15)],
+        colorFn: underColor, jitter: 0.1,
+      });
+    }
+    return { heightAt, edgeAt, radius: R, depth };
+  }
+
+  // ------------------------------------------------------------------
+  // Props
+  // ------------------------------------------------------------------
+  function tree(B, x, y, z, s = 1, o = {}) {
+    const rng = o.rng || Math.random;
+    const leaf = o.leaf || PAL.grassDeep, leaf2 = o.leaf2 || PAL.teal;
+    const h = (o.trunk || 1.6) * s;
+    B.cyl(0.14 * s, 0.24 * s, h, 6, { pos: [x, y + h / 2, z], color: o.bark || PAL.woodDark, jitter: 0.1 });
+    const blobs = o.blobs || 3;
+    for (let i = 0; i < blobs; i++) {
+      const r = (i === 0 ? 1.0 : 0.72) * s * (0.9 + rng() * 0.25);
+      const ax = i === 0 ? 0 : (rng() - 0.5) * 1.3 * s, az = i === 0 ? 0 : (rng() - 0.5) * 1.3 * s;
+      B.ball(r, 1, {
+        pos: [x + ax, y + h + r * 0.55 + (i === 0 ? 0.1 : (rng() - 0.3) * 0.5) * s, z + az], rot: [rng() * 3, rng() * 3, 0],
+        scale: [1, 0.86, 1], color: i % 2 ? leaf2 : leaf, jitter: 0.12,
+        colorFn: (px, py, pz, c, nx, ny) => { c.multiplyScalar(0.82 + Math.max(0, ny) * 0.3); },
+      });
+    }
+    if (o.fruit) {
+      for (let i = 0; i < 7; i++) {
+        const th = rng() * 6.28, ph = rng.range ? rng.range(-0.2, 0.9) : rng();
+        const r = 1.0 * s;
+        B.octa(0.13 * s, { pos: [x + Math.cos(th) * Math.cos(ph) * r, y + h + r * 0.55 + Math.sin(ph) * r * 0.8, z + Math.sin(th) * Math.cos(ph) * r], color: o.fruit });
+      }
+    }
+  }
+
+  function cypress(B, x, y, z, s = 1, o = {}) {
+    B.cyl(0.1 * s, 0.14 * s, 0.6 * s, 5, { pos: [x, y + 0.3 * s, z], color: PAL.woodDark });
+    const col = o.leaf || PAL.tealDeep;
+    B.cone(0.55 * s, 1.6 * s, 6, { pos: [x, y + 1.3 * s, z], color: col, jitter: 0.1 });
+    B.cone(0.42 * s, 1.5 * s, 6, { pos: [x, y + 2.2 * s, z], rot: [0, 0.5, 0], color: col, jitter: 0.1 });
+    B.cone(0.26 * s, 1.2 * s, 6, { pos: [x, y + 3.0 * s, z], rot: [0, 1, 0], color: col, jitter: 0.1 });
+  }
+
+  function bush(B, x, y, z, s = 1, color = PAL.moss) {
+    B.ball(0.5 * s, 0, { pos: [x, y + 0.25 * s, z], scale: [1.2, 0.8, 1], rot: [0, x * 3, 0], color, jitter: 0.12 });
+  }
+
+  function rock(B, x, y, z, s = 1, color = PAL.stone) {
+    B.ball(0.5 * s, 0, { pos: [x, y + 0.15 * s, z], scale: [1.3, 0.7, 1], rot: [x, z, x * z], color, jitter: 0.12 });
+  }
+
+  // Storybook house. o: {w,d,h, roof, wall, door, rotY, chimney, awning}
+  function house(B, x, y, z, o = {}) {
+    const w = o.w || 3, d = o.d || 2.6, h = o.h || 2.2;
+    const wall = o.wall || PAL.ivory, roof = o.roof || PAL.coral, door = o.door || PAL.teal;
+    B.push({ pos: [x, y, z], rot: [0, o.rotY || 0, 0] });
+    B.box(w + 0.2, 0.3, d + 0.2, { pos: [0, 0.05, 0], color: PAL.stone });
+    B.box(w, h, d, { pos: [0, h / 2 + 0.2, 0], color: wall, colorFn: (px, py, pz, c, nx, ny) => { if (ny < -0.5) c.multiplyScalar(0.7); } });
+    const rh = o.roofH || w * 0.42;
+    B.gable(w + 0.5, rh, d + 0.6, { pos: [0, h + 0.2, 0], color: roof, jitter: 0.06, colorFn: (px, py, pz, c, nx, ny, nz) => { if (Math.abs(ny) < 0.1) c.set(wall).multiplyScalar(0.96); } });
+    // door + step
+    B.box(0.62, 1.15, 0.1, { pos: [o.doorX || 0, 0.78, d / 2 + 0.03], color: door });
+    B.box(0.12, 0.12, 0.12, { pos: [(o.doorX || 0) + 0.18, 0.8, d / 2 + 0.08], color: PAL.canvas });
+    B.box(0.9, 0.14, 0.4, { pos: [o.doorX || 0, 0.2, d / 2 + 0.2], color: PAL.stoneDark });
+    // windows with shutters
+    const win = (wx, wy, wz, ry) => {
+      B.push({ pos: [wx, wy, wz], rot: [0, ry, 0] });
+      B.box(0.6, 0.6, 0.08, { color: 0x34506b });
+      B.box(0.66, 0.08, 0.12, { pos: [0, -0.34, 0.02], color: PAL.woodDark });
+      B.box(0.14, 0.6, 0.06, { pos: [-0.39, 0, 0.02], color: door });
+      B.box(0.14, 0.6, 0.06, { pos: [0.39, 0, 0.02], color: door });
+      B.pop();
+    };
+    const wy = h * 0.62 + 0.2;
+    if (w > 2.4) { win(-w * 0.3, wy, d / 2 + 0.02, 0); win(w * 0.3, wy, d / 2 + 0.02, 0); }
+    win(w / 2 + 0.02, wy, 0, Math.PI / 2);
+    win(-w / 2 - 0.02, wy, 0, -Math.PI / 2);
+    win(0, wy, -d / 2 - 0.02, Math.PI);
+    if (o.chimney !== false) {
+      B.box(0.4, 1.0, 0.4, { pos: [w * 0.25, h + rh * 0.75, -d * 0.15], color: PAL.stone });
+      B.box(0.5, 0.12, 0.5, { pos: [w * 0.25, h + rh * 0.75 + 0.5, -d * 0.15], color: PAL.stoneDark });
+    }
+    if (o.awning) {
+      // striped canvas awning over the door
+      for (let i = 0; i < 5; i++) {
+        B.box(0.3, 0.05, 0.9, { pos: [(o.doorX || 0) - 0.6 + i * 0.3, 1.62, d / 2 + 0.42], rot: [0.35, 0, 0], color: i % 2 ? PAL.ivory : o.awning });
+      }
+    }
+    B.pop();
+  }
+
+  function fence(B, x1, z1, x2, z2, yFn, o = {}) {
+    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(2, Math.round(len / 1.1));
+    const ang = Math.atan2(-(z2 - z1), x2 - x1);
+    const col = o.color || PAL.ivoryShade;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t, y = yFn(x, z);
+      B.box(0.12, 0.7, 0.12, { pos: [x, y + 0.35, z], color: col });
+      if (i < n) {
+        const xb = x1 + (x2 - x1) * (t + 0.5 / n), zb = z1 + (z2 - z1) * (t + 0.5 / n);
+        const y2 = yFn(x1 + (x2 - x1) * ((i + 1) / n), z1 + (z2 - z1) * ((i + 1) / n));
+        const slope = Math.atan2(y2 - y, len / n);
+        B.box(len / n, 0.08, 0.06, { pos: [xb, (y + y2) / 2 + 0.52, zb], rot: [0, ang, slope], order: 'YZX', color: col });
+        B.box(len / n, 0.08, 0.06, { pos: [xb, (y + y2) / 2 + 0.28, zb], rot: [0, ang, slope], order: 'YZX', color: col });
+      }
+    }
+  }
+
+  function lamp(B, x, y, z, o = {}) {
+    B.cyl(0.06, 0.09, 1.9, 5, { pos: [x, y + 0.95, z], color: PAL.slate });
+    B.box(0.34, 0.08, 0.34, { pos: [x, y + 1.92, z], color: PAL.slate });
+    B.cone(0.26, 0.22, 4, { pos: [x, y + 2.42, z], rot: [0, Math.PI / 4, 0], color: o.cap || PAL.coralDeep });
+    return [x, y + 2.14, z]; // lantern glass position (caller adds a glow)
+  }
+
+  // Bunting: little flags along a sagging line. Goes into a canvas (double-sided) builder.
+  function bunting(B, a, b, o = {}) {
+    const n = o.count || Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.7));
+    const sag = o.sag === undefined ? 0.9 : o.sag;
+    const cols = o.colors || [PAL.coral, PAL.canvas, PAL.teal, PAL.ivory];
+    const P = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t];
+    const dx = b[0] - a[0], dz = b[2] - a[2], dl = Math.hypot(dx, dz) || 1;
+    for (let i = 0; i < n; i++) {
+      const p0 = P(i / n), p1 = P((i + 1) / n);
+      // string
+      B.tris([...p0, ...p1, p1[0], p1[1] - 0.04, p1[2], ...p0, p1[0], p1[1] - 0.04, p1[2], p0[0], p0[1] - 0.04, p0[2]], { color: PAL.woodDark });
+      const t0 = P((i + 0.15) / n), t1 = P((i + 0.85) / n);
+      const mid = [(t0[0] + t1[0]) / 2 + (dz / dl) * 0.08, (t0[1] + t1[1]) / 2 - 0.5, (t0[2] + t1[2]) / 2 - (dx / dl) * 0.08];
+      B.tris([...t0, ...t1, ...mid], { color: cols[i % cols.length] });
+    }
+  }
+
+  function crate(B, x, y, z, s = 0.6, ry = 0) {
+    B.box(s, s, s, { pos: [x, y + s / 2, z], rot: [0, ry, 0], color: PAL.wood, jitter: 0.1 });
+    B.box(s * 1.04, s * 0.12, s * 1.04, { pos: [x, y + s * 0.85, z], rot: [0, ry, 0], color: PAL.woodDark });
+  }
+  function barrel(B, x, y, z, s = 0.5) {
+    B.cyl(0.32 * s * 2, 0.32 * s * 2, 0.9 * s * 2, 8, { pos: [x, y + 0.45 * s * 2, z], color: PAL.wood, jitter: 0.08 });
+    B.cyl(0.335 * s * 2, 0.335 * s * 2, 0.08 * s * 2, 8, { pos: [x, y + 0.7 * s * 2, z], color: PAL.slate });
+    B.cyl(0.335 * s * 2, 0.335 * s * 2, 0.08 * s * 2, 8, { pos: [x, y + 0.2 * s * 2, z], color: PAL.slate });
+  }
+
+  // Flowers: tiny coloured octahedra scattered, cheap but lively.
+  function flowers(B, rng, cx, cz, rad, count, yFn, colors = [PAL.coral, PAL.canvas, PAL.ivory, PAL.lilac]) {
+    for (let i = 0; i < count; i++) {
+      const th = rng() * 6.28, r = Math.sqrt(rng()) * rad;
+      const x = cx + Math.cos(th) * r, z = cz + Math.sin(th) * r;
+      B.octa(0.11, { pos: [x, yFn(x, z) + 0.16, z], color: rng.pick(colors) });
+    }
+  }
+
+  // A glowing sprite-like halo texture shared by lamps/beacons.
+  let _halo = null;
+  function haloTexture() {
+    if (_halo) return _halo;
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.25, 'rgba(255,255,255,0.55)');
+    gr.addColorStop(0.6, 'rgba(255,255,255,0.12)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    _halo = new THREE.CanvasTexture(c);
+    _halo.colorSpace = THREE.SRGBColorSpace;
+    return _halo;
+  }
+  function halo(color = 0xffd59a, size = 3, opacity = 0.9) {
+    const m = new THREE.SpriteMaterial({ map: haloTexture(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const s = new THREE.Sprite(m);
+    s.scale.setScalar(size);
+    return s;
+  }
+
+  return { THREE, PAL, Builder, materials, compose, island, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
+}
