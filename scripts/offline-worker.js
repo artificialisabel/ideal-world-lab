@@ -18,8 +18,18 @@ self.addEventListener('install', (event) => {
       const existed = await caches.has(cacheName)
       const cache = await caches.open(cacheName)
       try {
+        // Hosting intermediaries may transform text/html. The offline entry
+        // travels as bytes so its integrity matches the original build.
+        const entry = await fetch(editionURL(new URL('offline-entry.bin', base)), {
+          cache: 'reload',
+          integrity: release.integrity['index.html'],
+        })
+        if (!entry.ok) throw new Error('Offline entry unavailable')
+        await cache.put(editionURL(indexURL), new Response(entry.body, {
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }))
         await cache.addAll(
-          release.files.map(
+          release.files.filter((file) => file !== 'index.html').map(
             (file) =>
               new Request(editionURL(new URL(file, base)), {
                 cache: 'reload',

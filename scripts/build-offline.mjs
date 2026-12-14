@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFile, readdir, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -14,7 +14,9 @@ async function listFiles(directory) {
   )
   return children.flat().sort()
 }
-const files = (await listFiles(root)).filter((file) => !['sky-worker.js', 'offline-info.json'].includes(file))
+const offlineEntry = 'offline-entry.bin'
+await copyFile(path.join(root, 'index.html'), path.join(root, offlineEntry))
+const files = (await listFiles(root)).filter((file) => !['sky-worker.js', 'offline-info.json', offlineEntry].includes(file))
 const hash = createHash('sha256')
 const integrity = {}
 let bytes = 0
