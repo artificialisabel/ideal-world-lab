@@ -18,6 +18,7 @@ import { createLinks } from './links.js';
 import { addLandingPad } from './pad.js';
 import { createFolk } from './folk.js';
 import { createLife } from './life.js';
+import { createLanterns } from './lanterns.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT, FABLES, FABLE_TALK } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
@@ -155,6 +156,11 @@ export function createWorld(ctx) {
   const links = createLinks(kit, beacons);
   group.add(links.group);
   updaters.push(links.update);
+
+  // Sky lanterns rising from every island that is awake.
+  const lanterns = createLanterns(kit, beacons, islands);
+  group.add(lanterns.group);
+  updaters.push(lanterns.update);
 
   /** Highest walkable ground under world (x, z), or null over open sky. */
   const groundAt = (x, z) => {
