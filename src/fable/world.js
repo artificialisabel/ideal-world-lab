@@ -118,7 +118,7 @@ export function createWorld(ctx) {
   const secretIsles = [{ id: 'teahouse', name: TEAHOUSE.name, center: new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z), radius: TEAHOUSE.radius, group: tea.group }];
 
   // Fable's avatar lives on Haven's plaza beside the story circle.
-  const avatar = createFableAvatar(kit, { scale: 1.15 });
+  const avatar = createFableAvatar(kit, { scale: 1.05 });
   avatar.position = avatar.group.position;
   if (built.haven && built.haven.avatarSpot) {
     avatar.group.position.copy(built.haven.avatarSpot).add(islands[0].center);

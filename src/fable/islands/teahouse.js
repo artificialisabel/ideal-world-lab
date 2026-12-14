@@ -48,6 +48,7 @@ export function buildTeahouse(kit, def = TEAHOUSE) {
     B.cyl(0.07, 0.05, 0.09, 6, { pos: [Math.cos(a) * 0.55, 1.05, Math.sin(a) * 0.55], color: PAL.ivory });
     B.ball(0.38, 1, { pos: [Math.cos(a) * 1.55, 0.62, Math.sin(a) * 1.55], scale: [1, 0.35, 1], color: [PAL.coral, PAL.canvas, PAL.teal, PAL.lilac][i], flat: false });
   }
+  kit.cat(B, 1.55 * Math.cos(0.5), 0.76, 1.55 * Math.sin(0.5), 2.2, 0xfff3dc); // asleep on the coral cushion
   // paper lanterns under the eaves
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;

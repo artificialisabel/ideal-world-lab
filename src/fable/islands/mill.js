@@ -450,6 +450,7 @@ export function buildMill(kit, def) {
 
   return {
     group, heightAt, edgeAt: isl.edgeAt,
+    chimneys: [new THREE.Vector3(3.8 * 0.25, 0, -3.0 * 0.15).applyAxisAngle(new THREE.Vector3(0, 1, 0), bRot).add(new THREE.Vector3(BAKERY.x, by + 2.5 + 3.8 * 0.42 * 0.75 + 0.75, BAKERY.z))],
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {

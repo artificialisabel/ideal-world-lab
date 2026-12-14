@@ -165,7 +165,7 @@ export function buildArchive(kit, def) {
     return y;
   };
   stack(-3.6, 6.9, 4, 1.0, 1);
-  stack(5.4, 6.6, 3, 1.1, 2);
+  { const top = stack(5.4, 6.6, 3, 1.1, 2); kit.cat(B, 5.4, top, 6.6, 0.9, 0x4a4048); } // the archive cat, asleep on the tallest stack
   stack(-2.6, 15.2, 2, 0.9, 3);
   // a staircase of books up to a reading perch on the west lawn
   for (let i = 0; i < 5; i++) {

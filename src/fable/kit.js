@@ -575,6 +575,25 @@ export function createKit(THREE) {
     return s;
   }
 
+  // A small cat, curled up asleep (or sitting, if sit=true). Every good place has one.
+  function cat(B, x, y, z, ry = 0, color = 0xe9a23b, sit = false) {
+    B.push({ pos: [x, y, z], rot: [0, ry, 0] });
+    const belly = 0xfff3dc;
+    if (sit) {
+      B.ball(0.22, 1, { pos: [0, 0.22, 0], scale: [0.9, 1.15, 1], color, flat: false });
+      B.ball(0.16, 1, { pos: [0, 0.52, 0.08], color, flat: false });
+      B.ball(0.07, 0, { pos: [0, 0.3, 0.17], color: belly });
+      for (const s of [-1, 1]) { B.cone(0.06, 0.11, 4, { pos: [s * 0.09, 0.68, 0.08], color }); B.ball(0.022, 0, { pos: [s * 0.06, 0.55, 0.22], color: 0x2b2233 }); }
+      B.torus(0.2, 0.035, 4, 8, { pos: [0.12, 0.05, -0.1], rot: [Math.PI / 2, 0, 0], color, arc: Math.PI * 1.2 });
+    } else {
+      B.ball(0.26, 1, { pos: [0, 0.14, 0], scale: [1.15, 0.6, 0.95], color, flat: false });
+      B.ball(0.14, 1, { pos: [0.2, 0.15, 0.14], color, flat: false });
+      for (const s of [-1, 1]) B.cone(0.05, 0.09, 4, { pos: [0.2 + s * 0.07, 0.29, 0.14], color });
+      B.torus(0.24, 0.04, 4, 8, { pos: [0, 0.07, 0.02], rot: [Math.PI / 2, 0, 2.4], color: belly, arc: Math.PI * 1.1 });
+    }
+    B.pop();
+  }
+
   // A hand-painted name board on two posts (text on both faces). Returns a Group whose
   // local +Z is the front; origin on the ground between the posts.
   function nameSign(text, { width = 3.4, height = 2.9, sub = '' } = {}) {
@@ -609,5 +628,5 @@ export function createKit(THREE) {
     return g;
   }
 
-  return { THREE, PAL, Builder, nameSign, materials, compose, island, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
+  return { THREE, PAL, Builder, nameSign, cat, materials, compose, island, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
 }

@@ -430,6 +430,11 @@ export function buildHaven(kit, def) {
     const h = kit.halo(0xffc878, 5, 0.75); h.position.set(NOOK.x, NOOK.y + 2.02, NOOK.z); group.add(h);
   }
 
+  // harbour cats
+  kit.cat(B, 7.4, heightAt(7.4, 4.4) + 0.5, 4.4, 0.6, 0xe9a23b);              // asleep on the plaza bench
+  kit.cat(B, 9.15, heightAt(8, 8) + 0.6, 8.35, 1.9, 0x56627a, true);           // sitting on the rim of the well
+  kit.cat(B, 14.4, heightAt(14.4, 18.8) + 0.7, 18.8, -0.8, 0xfff3dc, true);    // on the crate by the dock
+
   // Fable's story circle on the plaza edge
   const AV = { x: 12.6, z: 7.0 };
   const avFacing = Math.atan2(1, 1); // toward the dock and the opening camera
