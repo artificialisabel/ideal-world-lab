@@ -466,6 +466,7 @@ export function buildObservatory(kit, def) {
   group.add(stars);
   const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
+  kit.ledges(B, isl, { seed: 544, count: 11, strata: 12, maxK: 3, rock: 0xa08c82, rockDeep: 0x756570, rockLight: 0xb9a79c });
   group.add(B.build());
   group.add(G.build(kit.materials.glow, { cast: false, receive: false }));
 

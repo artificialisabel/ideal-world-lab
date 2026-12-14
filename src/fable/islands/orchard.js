@@ -308,6 +308,7 @@ export function buildOrchard(kit, def) {
     B.pop();
   }
 
+  kit.ledges(B, isl, { seed: 211, count: 13, strata: 10, maxK: 3 });
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));
 

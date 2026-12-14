@@ -678,5 +678,58 @@ export function createKit(THREE) {
     return g;
   }
 
-  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
+  // Overhanging strata and mossy shelves round an island's rock keel (isl = what island() returned).
+  // o: {seed, count (<=18 mossy ledges), strata (bare plates), maxK (deepest ring), skip(p) -> bool, rock, rockDeep, rockLight}
+  function ledges(B, isl, o = {}) {
+    const lr = makeRng(o.seed || 577);
+    const count = o.count || 18, maxK = o.maxK || 5, skip = o.skip || null;
+    const rockA = o.rock || PAL.rock, rockB = o.rockDeep || PAL.rockDeep;
+    const rockCols = [rockA, rockB, o.rockLight || 0xb98a6a, o.rock ? rockA : PAL.stone];
+    const mossCols = [PAL.grass, PAL.moss, PAL.grassDeep, 0x53b98c];
+    const ledge = (th, k, s, extra) => {
+      const p = isl.underAt(th, k);
+      if (skip && skip(p)) return;
+      B.push({ pos: [p.x, p.y, p.z], rot: [0, Math.PI / 2 - p.angle + lr.range(-0.2, 0.2), 0] }); // local +Z points out of the cliff
+      // strata: each plate reaches further out than the one below it
+      const plates = 2 + (lr() < 0.5 ? 1 : 0), el = lr.range(1.4, 2.3);
+      let y = -0.5 * s * plates;
+      for (let i = 0; i < plates; i++) {
+        const f = 0.62 + (i / plates) * 0.45, h = lr.range(0.4, 0.7) * s;
+        B.cyl(1.9 * s * f, 1.6 * s * f, h, 7, { pos: [lr.range(-0.5, 0.5) * s, y + h / 2, 0.35 * s * i + 0.2], rot: [0, lr.range(-0.2, 0.2), 0], scale: [el, 1, 1], color: rockCols[(i + k) % rockCols.length], jitter: 0.1 });
+        y += h;
+      }
+      const top = y, reach = 0.35 * s * (plates - 1) + 0.2;
+      B.cyl(1.75 * s, 1.95 * s, 0.22 * s, 7, { pos: [0, top + 0.08 * s, reach], rot: [0, lr.range(-0.2, 0.2), 0], scale: [el, 1, 1], color: lr.pick(mossCols), jitter: 0.08 });
+      const gy = top + 0.19 * s;
+      // moss spilling over the lip, and a few hanging vines
+      for (let i = 0; i < 5; i++) {
+        const a = lr.range(-1.2, 1.2), r = 1.8 * s, x = Math.sin(a) * r * el, z = reach + Math.cos(a) * r;
+        const len = lr.range(0.7, 2.6) * s;
+        B.box(0.09 * s, len, 0.07 * s, { pos: [x, gy - len / 2, z], rot: [0, a, 0], color: i % 2 ? PAL.moss : PAL.grassDeep });
+        if (i % 2) B.octa(0.13 * s, { pos: [x, gy - len, z], color: lr.pick([PAL.coral, PAL.canvas, PAL.lilac]) });
+      }
+      if (extra === 'tree') tree(B, 0.2 * s, gy - 0.05, reach + 0.3 * s, 0.75 * s, { rng: lr, leaf: PAL.tealDeep, leaf2: PAL.teal });
+      else if (extra === 'cypress') cypress(B, -0.3 * s, gy, reach + 0.2 * s, 0.8 * s);
+      else if (extra === 'bush') { bush(B, 0.4 * s, gy, reach + 0.4 * s, 0.9 * s, PAL.moss); bush(B, -0.7 * s, gy, reach - 0.1 * s, 0.6 * s, PAL.grassDeep); }
+      else if (extra === 'rocks') { rock(B, 0.5 * s, gy, reach + 0.3 * s, 0.55 * s, PAL.stone); rock(B, -0.6 * s, gy, reach, 0.4 * s, PAL.stoneDark); }
+      B.pop();
+    };
+    const kinds = ['tree', 'bush', 'rocks', 'cypress', 'bush', null, 'tree', 'rocks', 'bush', 'cypress', null, 'bush', 'tree', 'rocks', 'bush', 'tree', null, 'bush'].slice(0, count);
+    // bare overhanging strata: long thin plates jutting from the upper cliff
+    for (let i = 0; i < (o.strata === undefined ? 13 : o.strata); i++) {
+      const p = isl.underAt(i * 0.483 + 0.2 + lr.range(-0.1, 0.1), 1 + (i % 3));
+      const w = lr.range(2.2, 4.2), h = lr.range(0.3, 0.55);
+      B.push({ pos: [p.x, p.y + lr.range(-0.6, 0.6), p.z], rot: [0, Math.PI / 2 - p.angle + lr.range(-0.15, 0.15), lr.range(-0.06, 0.06)] });
+      B.cyl(1.2, 1.0, h, 6, { pos: [0, 0, 0.15], scale: [w / 1.2, 1, 1], color: i % 2 ? (o.rockLight || 0xc9a283) : rockA, jitter: 0.1 });
+      B.cyl(0.9, 0.75, h * 0.9, 6, { pos: [lr.range(-0.6, 0.6), -h * 0.95, -0.1], scale: [w / 1.4, 1, 1], color: rockB, jitter: 0.1 });
+      B.pop();
+    }
+    kinds.forEach((kind, i) => {
+      const th = (i / kinds.length) * Math.PI * 2 + lr.range(-0.12, 0.12);
+      const k = Math.min(maxK, 2 + (i * 7) % 3 + (i % 5 === 4 ? 1 : 0));
+      ledge(th, k, lr.range(0.85, 1.45) * (k > 3 ? 1.15 : 1), kind);
+    });
+  }
+
+  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
 }

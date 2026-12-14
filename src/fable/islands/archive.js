@@ -560,6 +560,7 @@ export function buildArchive(kit, def) {
   }
   const lampLocal = new THREE.Vector3(BEACON.x, by + tower.lampY, BEACON.z);
 
+  { const wa0 = Math.atan2(POOL.z, POOL.x); kit.ledges(B, isl, { seed: 433, count: 13, strata: 10, maxK: 3, skip: (p) => Math.abs(Math.atan2(Math.sin(p.angle - wa0), Math.cos(p.angle - wa0))) < 0.3 }); } // not under the waterfall
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));
   group.add(G.build(kit.materials.glow, { cast: false, receive: false }));

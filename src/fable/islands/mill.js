@@ -401,6 +401,7 @@ export function buildMill(kit, def) {
     kit.bunting(C, [MILL.x + g0.x, my + g0.y, MILL.z + g0.z], [BAKERY.x - 1.0, by + 4.2, BAKERY.z - 0.6], { sag: 1.6 });
   }
 
+  kit.ledges(B, isl, { seed: 322, count: 12, strata: 11, maxK: 3 });
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));
 
