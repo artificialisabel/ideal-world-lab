@@ -75,6 +75,9 @@ export const PLACES = [
     text: 'Set low enough for a child and steady enough for shaking hands. Whatever you find with it, you may name.' },
   { id: 'obs-ring', island: 'observatory', at: [5.5, 1.5, 14.6], radius: 4.5, name: 'The Stargazers\' Ring',
     text: 'The benches face each other, not the sky. The best part of seeing something wonderful is turning to tell someone.' },
+  // She moves; world.js points this entry's position at her as she swims.
+  { id: 'sky-whale', island: 'haven', at: [0, 0, 0], radius: 30, name: 'The Sky Whale', secret: true,
+    text: 'Older than the lighthouse and in no hurry at all. Somebody planted a garden on her back generations ago; she has carried it carefully ever since. She has never once been asked to leave.' },
   // Under the islands (fly low).
   { id: 'orchard-roots', island: 'orchard', at: [-1, -30, -1], anchor: 'under', radius: 11, name: 'The Lamp-Roots', secret: true,
     text: 'The Grandmother Tree holds the whole island together from underneath. She keeps a few lamps lit down here, for anyone flying home late.' },

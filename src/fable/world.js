@@ -21,6 +21,7 @@ import { createLife } from './life.js';
 import { createLanterns } from './lanterns.js';
 import { createEscort } from './escort.js';
 import { addUnderSecrets } from './under.js';
+import { createWhale } from './whale.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT, FABLES, FABLE_TALK } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
@@ -156,6 +157,14 @@ export function createWorld(ctx) {
     return { id: p.id, island: p.island, name: p.name, text: p.text, radius: p.radius, secret: !!p.secret, position };
   });
 
+  // The sky whale. Her place entry follows her around (its position is her live position).
+  const whale = createWhale(kit);
+  group.add(whale.group);
+  updaters.push(whale.update);
+  whale.update(0, 0);
+  const whalePlace = places.find((p) => p.id === 'sky-whale');
+  if (whalePlace) whalePlace.position = whale.position;
+
   // Clouds, islets, birds, balloons.
   const ambient = createAmbient(kit, ISLANDS, { clouds: ctx.devClouds === true });
   group.add(ambient.group);
@@ -190,7 +199,7 @@ export function createWorld(ctx) {
 
   return {
     groundAt,
-    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, kit, PAL,
+    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
     setVisitor: (p) => avatar.lookAt(p),
     update(dt, t) { for (const u of updaters) u(dt, t); },
