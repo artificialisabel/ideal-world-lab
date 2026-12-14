@@ -462,7 +462,7 @@ export async function openScene(host, options) {
   }
   coverCamera(0);camera.position.copy(eye);camera.lookAt(target);sky.update(0,camera)
   let rebuilding=false,lastRecovery=-Infinity
-  function release(device){
+  function releaseDevice(device){
     device.domElement.remove()
     try{device.dispose()}catch{}
   }
@@ -479,9 +479,9 @@ export async function openScene(host, options) {
       renderer=next;configure(next);setQuality(quality);resize()
       await firstFrame()
     }catch(error){
-      release(next)
+      releaseDevice(next)
       throw error
-    }finally{release(previous)}
+    }finally{releaseDevice(previous)}
   }
   function stopRendering(){
     observer.disconnect();inputs.abort()
