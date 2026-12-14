@@ -17,6 +17,7 @@ import { createAmbient } from './ambient.js';
 import { createLinks } from './links.js';
 import { addLandingPad } from './pad.js';
 import { createFolk } from './folk.js';
+import { createLife } from './life.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT, FABLES, FABLE_TALK } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
@@ -126,13 +127,18 @@ export function createWorld(ctx) {
     const isl = islands.find((i) => i.id === p.island);
     const anchors = built[p.island].anchors || {};
     const local = p.anchor && anchors[p.anchor] ? anchors[p.anchor] : new THREE.Vector3(p.at[0], p.at[1], p.at[2]);
-    return { id: p.id, island: p.island, name: p.name, text: p.text, radius: p.radius, position: local.clone().add(isl.center) };
+    return { id: p.id, island: p.island, name: p.name, text: p.text, radius: p.radius, secret: !!p.secret, position: local.clone().add(isl.center) };
   });
 
   // Clouds, islets, birds, balloons.
   const ambient = createAmbient(kit, ISLANDS, { clouds: ctx.devClouds === true });
   group.add(ambient.group);
   updaters.push(ambient.update);
+
+  // Chimney smoke and butterflies.
+  const life = createLife(kit, built, ISLANDS);
+  group.add(life.group);
+  updaters.push(life.update);
 
   // Streams of light between islands whose beacons are both lit.
   const links = createLinks(kit, beacons);

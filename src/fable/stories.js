@@ -17,6 +17,8 @@ export const PLACES = [
     text: 'The water falls into the clouds here and comes home as rain over the Archive. Nothing given away is lost.' },
   { id: 'haven-terraces', island: 'haven', at: [-0.5, 3, -1.5], radius: 5, name: 'The Terrace Gardens',
     text: 'Take what you need. Plant what you can. The sign has never needed a third line.' },
+  { id: 'haven-under', island: 'haven', at: [6.6, -17.5, -16.2], radius: 6, name: 'The Under-Lantern', secret: true,
+    text: 'You found it. A reading nook slung under the island, for anyone who needs to be alone without being lonely. The lantern is always lit.' },
 
   // --- Canopy Orchard ---
   { id: 'orchard-tree', island: 'orchard', at: [-3, 9, -3], radius: 9, name: 'The Grandmother Tree',

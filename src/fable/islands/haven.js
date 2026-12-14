@@ -144,8 +144,12 @@ export function buildHaven(kit, def) {
     { x: -14.5, z: 4.2, w: 2.6, d: 2.4, roof: PAL.teal, door: PAL.canvas, tx: -9, tz: 9 },
     { x: 8.5, z: 17.5, w: 2.4, d: 2.2, h: 1.9, roof: PAL.coralSoft, tx: 8, tz: 8 },
   ];
+  const chimneys = [];
   for (const h of houses) {
-    kit.house(B, h.x, heightAt(h.x, h.z) - 0.1, h.z, { ...h, rotY: face(h.x, h.z, h.tx, h.tz), glow: W });
+    const ry = face(h.x, h.z, h.tx, h.tz), hy = heightAt(h.x, h.z) - 0.1;
+    kit.house(B, h.x, hy, h.z, { ...h, rotY: ry, glow: W });
+    const w = h.w || 3, d = h.d || 2.6, hh = h.h || 2.2, rh = w * 0.42;
+    chimneys.push(new THREE.Vector3(w * 0.25, 0, -d * 0.15).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(h.x, hy + hh + rh * 0.75 + 0.75, h.z)));
   }
   // well / fountain in the plaza
   const py = heightAt(8, 8);
@@ -377,6 +381,38 @@ export function buildHaven(kit, def) {
   kit.crate(B, 12.2, heightAt(12.2, -1), -1.0, 0.6, 0.4); kit.barrel(B, 13.0, heightAt(13, -1.6), -1.6, 0.45);
   kit.barrel(B, 17.6, heightAt(17.6, 16.2), 16.2, 0.5); kit.crate(B, 16.6, heightAt(16.6, 17.2), 17.2, 0.7, 0.8);
 
+  // ---- The Under-Lantern: a hidden reading nook slung beneath the island ----
+  const NOOK = { x: 6.6, y: -19, z: -16.2 };
+  {
+    B.push({ pos: [NOOK.x, NOOK.y, NOOK.z], rot: [0, 0.6, 0] });
+    B.cyl(3.0, 2.8, 0.25, 8, { pos: [0, 0, 0], colorFn: (px, py, pz, c, nx, ny) => { c.set(ny > 0.5 ? 0xc4905f : PAL.woodDark); }, jitter: 0.06 });
+    // chains up into the rock
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      B.cyl(0.04, 0.04, 8.5, 4, { pos: [Math.cos(a) * 2.6, 4.2, Math.sin(a) * 2.6], color: PAL.slate });
+      B.cyl(0.1, 0.12, 0.9, 5, { pos: [Math.cos(a) * 2.6, 0.5, Math.sin(a) * 2.6], color: PAL.woodDark });
+    }
+    B.torus(2.6, 0.045, 4, 16, { pos: [0, 0.92, 0], rot: [Math.PI / 2, 0, 0], color: PAL.canvasLight, arc: Math.PI * 1.5 });
+    // rug, cushions, bookshelf, a telescope pointing down at the cloud sea
+    B.cyl(1.5, 1.5, 0.04, 12, { pos: [0, 0.15, 0], color: PAL.coral });
+    B.cyl(1.0, 1.0, 0.05, 12, { pos: [0, 0.155, 0], color: PAL.ivory });
+    B.ball(0.4, 1, { pos: [0.7, 0.3, 0.5], scale: [1, 0.4, 1], color: PAL.teal, flat: false });
+    B.ball(0.4, 1, { pos: [-0.6, 0.3, 0.7], scale: [1, 0.4, 1], color: PAL.canvas, flat: false });
+    B.box(1.6, 1.4, 0.4, { pos: [0, 0.85, -2.0], color: PAL.wood });
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) B.box(0.18, 0.5, 0.3, { pos: [-0.6 + k * 0.24, 0.55 + r * 0.62, -1.9], rot: [0, 0, (k % 3 - 1) * 0.06], color: [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.ivory, PAL.berry][(k + r * 2) % 6] });
+    B.cyl(0.05, 0.05, 1.3, 5, { pos: [-1.8, 0.75, 0.2], color: PAL.woodDark });
+    B.cyl(0.1, 0.15, 1.0, 8, { pos: [-1.95, 1.3, 0.35], rot: [0.9, 0, 0.5], color: PAL.gold, flat: false });
+    // hanging lantern
+    B.cyl(0.02, 0.02, 2.2, 4, { pos: [0, 3.3, 0], color: PAL.slate });
+    B.cone(0.3, 0.22, 6, { pos: [0, 2.3, 0], color: PAL.coralDeep });
+    B.cyl(0.2, 0.2, 0.06, 6, { pos: [0, 1.82, 0], color: PAL.slate });
+    // fairy lights along the rail
+    for (let i = 0; i < 9; i++) { const a = (i / 12) * Math.PI * 2; G.base = B.base; G.ball(0.07, 0, { pos: [Math.cos(a) * 2.6, 0.86, Math.sin(a) * 2.6], color: i % 2 ? 0xffe2a0 : 0xffb38a }); G.base = null; }
+    B.pop();
+    G.ball(0.2, 0, { pos: [NOOK.x, NOOK.y + 2.02, NOOK.z], color: 0xffe2a0 });
+    const h = kit.halo(0xffc878, 5, 0.75); h.position.set(NOOK.x, NOOK.y + 2.02, NOOK.z); group.add(h);
+  }
+
   // Fable's story circle on the plaza edge
   const AV = { x: 12.6, z: 7.0 };
   const avFacing = Math.atan2(1, 1); // toward the dock and the opening camera
@@ -406,6 +442,7 @@ export function buildHaven(kit, def) {
     },
     beacon: { local: lampLocal, radius: 7, light },
     avatarSpot, avatarYaw: avFacing,
+    chimneys,
     landingPad: { local: new THREE.Vector3(0, dockY + 0.12, padZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA), radius: 4.3, shoreLocal: new THREE.Vector3(0, dockY - 0.3, dockR0 - 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA) },
     update(dt, t) {
       light.update(dt, t);
