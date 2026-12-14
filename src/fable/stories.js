@@ -55,9 +55,9 @@ export const PLACES = [
     text: 'Five great volumes, each a step. You climb through the stories to see further. It was always like that.' },
 
   // --- Windward Mill ---
-  { id: 'mill-windmill', island: 'mill', at: [-3, 9, -6], radius: 9, name: 'The Windward Mill',
+  { id: 'mill-windmill', island: 'mill', at: [-7.5, 8, 0.0], radius: 10, name: 'The Windward Mill',
     text: 'The wind is free, so the flour is free, so the bread is free. The miller checked the sums twice.', anchor: 'windmill' },
-  { id: 'mill-bakery', island: 'mill', at: [10.8, 2, 7.6], radius: 5, name: 'The Dawn Bakery',
+  { id: 'mill-bakery', island: 'mill', at: [7.2, 2, 5.6], radius: 5, name: 'The Dawn Bakery',
     text: 'First loaf goes to whoever looks like they need it. Nobody asks how the baker can tell.', anchor: 'bakery' },
   { id: 'mill-kites', island: 'mill', at: [6, 17, 3], radius: 8, name: 'The Kite Field',
     text: 'Every child is given string. What they tie to the other end is entirely up to them.', anchor: 'kites' },
