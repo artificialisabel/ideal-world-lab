@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu'
+import { createCockpit } from './cockpit.js'
+import { getLivery } from '../app/courses.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 const TAU = Math.PI * 2
@@ -172,14 +174,17 @@ export function createAircraft() {
     parent.add(mesh)
     for (const geo of shapes) geo.dispose()
   }
+  const panel=createCockpit();body.add(panel.group)
+  const propWood=hide.clone(),propTip=cream.clone()
+  propWood.transparent=propTip.transparent=true
   const propeller = new T.Group()
   propeller.position.z = -2.16
   for (const s of [-1,1]) {
-    const blade = new T.Mesh(new T.SphereGeometry(1,9,6).scale(.115,.49,.035),hide)
+    const blade = new T.Mesh(new T.SphereGeometry(1,9,6).scale(.115,.49,.035),propWood)
     blade.position.set(s*.045,s*.48,0)
     blade.rotation.z = -.09
     propeller.add(blade)
-    const tip = new T.Mesh(new T.SphereGeometry(1,8,5).scale(.072,.105,.036),cream)
+    const tip = new T.Mesh(new T.SphereGeometry(1,8,5).scale(.072,.105,.036),propTip)
     tip.position.set(s*.08,s*.855,0)
     propeller.add(tip)
   }
@@ -189,8 +194,11 @@ export function createAircraft() {
   pilot.add(scarf)
   const cloth = scarf.geometry.attributes.position
   const rest = cloth.array.slice()
+  let lastTime=0,phase=0
   function update(t, speed) {
-    propeller.rotation.z = t * (11 + speed * 2.6)
+    phase+=Math.min(.12,Math.max(0,t-lastTime))*(11+speed*2.6);lastTime=t
+    propeller.rotation.z=phase
+    propWood.opacity=propTip.opacity=cockpit?.18:.86
     for (let i = 0; i < cloth.count; i++) {
       const d = (rest[i*3+2]-.60)/.70
       cloth.setY(i, rest[i*3+1]+d*(.09 + .09*Math.sin(t*8-d*6)))
@@ -198,5 +206,14 @@ export function createAircraft() {
     }
     cloth.needsUpdate = true
   }
-  return { group: craft, body, update, setParked(value) { pilot.visible = !value } }
+  let parked=false,cockpit=false
+  function setLivery(id) {
+    const paint=getLivery(id)
+    red.color.setHex(paint.body);orange.color.setHex(paint.trim);linen.color.setHex(paint.wing)
+    teal.color.setHex(paint.keel);cream.color.setHex(paint.cream);scarf.material.color.setHex(paint.body)
+  }
+  return { group:craft,body,update,setLivery,instruments:panel.update,
+    setParked(value){parked=value;pilot.visible=!parked&&!cockpit;panel.group.visible=cockpit&&!parked},
+    setCockpit(value){cockpit=value;pilot.visible=!parked&&!cockpit;panel.group.visible=cockpit&&!parked},
+  }
 }

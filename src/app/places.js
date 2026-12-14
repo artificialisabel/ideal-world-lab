@@ -1,3 +1,4 @@
+import { courseById,getLivery } from './courses.js'
 import { readPost } from './parcels.js'
 
 export const places = [
@@ -45,13 +46,19 @@ export function loadLog() {
   const discoveries = Array.isArray(data.discoveries)
     ? [...new Set(data.discoveries.filter(id => typeof id === 'string' && /^[a-z0-9-]{1,60}$/.test(id)))]
     : []
-  return { ...readPost(data), discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
+  const best={}
+  for(const [id,time] of Object.entries(data.best||{}))if(courseById[id]&&Number.isFinite(time)&&time>0)best[id]=time
+  const livery=getLivery(data.livery).id
+  return { ...readPost(data), best, livery, cockpit:data.cockpit===true,
+    quality:['auto','full','light'].includes(data.quality)?data.quality:'auto',
+    sky:[0,1,2].includes(data.sky)?data.sky:0, discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
 }
 
 export function saveLog(log) {
   try {
     const other=loadLog()
     for (const key of ['lit','discoveries','delivered'])log[key]=[...new Set([...other[key],...log[key]])]
+    for(const [id,time] of Object.entries(other.best))log.best[id]=Math.min(log.best[id]||Infinity,time)
     if(log.delivered.includes(log.cargo))log.cargo=null
     localStorage.setItem(storageKey, JSON.stringify(log))
   } catch {}

@@ -25,3 +25,9 @@ Use the atlas’s **Visit on foot** button or press L during a flight to land. W
 ## Sky post
 
 Open **Sky post** to choose a dispatch. Visit the sender’s postbox at the island jetty, load the parcel, and fly the route. Land at the destination and take it to the named landmark. Each delivery adds a gift to the world and an engraved stamp to your book.
+
+## The Sunlark’s berth
+
+Open the **Astra & Fable** crew card or visit Astra’s workbench at Sunwake Harbor to choose an aircraft livery and fly one of three wind trails. Steer through each brass hoop to record a personal best. The completed postal round adds an Air Mail livery.
+
+V switches between chase and cockpit views. The cockpit instruments show airspeed, heading, and altitude. The pause menu and flight manual also open the graphics and lighting settings.

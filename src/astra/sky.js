@@ -15,7 +15,7 @@ export function createSky(scene) {
   const group = new T.Group()
   scene.add(group)
   const levels = [-1, -.24, -.015, .13, .48, 1]
-  let preset = 0
+  let preset = 0,lightweight=false,lastShadow=-10
   const sphere = new T.SphereGeometry(650,64,48)
   const vertices = sphere.attributes.position
   const colors = new Float32Array(vertices.count * 3)
@@ -28,6 +28,8 @@ export function createSky(scene) {
   const sun = new T.DirectionalLight(0xffedcb,2.1)
   sun.position.set(-78,105,68)
   sun.castShadow = true
+  sun.shadow.autoUpdate=false
+  sun.shadow.needsUpdate=true
   sun.shadow.mapSize.set(1536,1536)
   Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:280})
   sun.shadow.camera.updateProjectionMatrix()
@@ -78,6 +80,8 @@ export function createSky(scene) {
   const disk = new T.Mesh(new T.SphereGeometry(8.5,32,20),diskMaterial)
   group.add(disk)
   const c = new T.Color()
+  const sunDirection = new T.Vector3(-.76,.21,-.62).normalize()
+  const sunTint=new T.Color()
   function applySky(index) {
     preset=index
     const s=skies[index]
@@ -88,6 +92,9 @@ export function createSky(scene) {
       while(j<levels.length-2 && h>levels[j+1]) j++
       const f=T.MathUtils.clamp((h-levels[j])/(levels[j+1]-levels[j]),0,1)
       c.copy(gradient[j]).lerp(gradient[j+1],f*f*(3-2*f))
+      const facing=(vertices.getX(i)*sunDirection.x+vertices.getY(i)*sunDirection.y+vertices.getZ(i)*sunDirection.z)/650
+      const glow=Math.exp((facing-1)*14)*(index===2?.12:.42)
+      c.lerp(sunTint.set(index===2?'#b9cbd4':'#ffe5ac'),glow)
       skyColors.setXYZ(i,c.r,c.g,c.b)
     }
     skyColors.needsUpdate=true
@@ -103,6 +110,9 @@ export function createSky(scene) {
   }
   applySky(0)
   function update(t,camera) {
+    if(t<lastShadow || t-lastShadow>(lightweight?.20:.065)){
+      sun.shadow.needsUpdate=true;lastShadow=t
+    }
     dome.position.copy(camera.position)
     starfield.position.copy(camera.position)
     disk.position.copy(camera.position).addScaledVector(sunDirection,420)
@@ -111,11 +121,15 @@ export function createSky(scene) {
       item.mesh.position.z=item.z+Math.sin(t*.012+item.wave)*1.2
     }
   }
-  const sunDirection = new T.Vector3(-.76,.21,-.62).normalize()
   const lightOffset = new T.Vector3(-68,104,64)
   function lightAt(focus) {
     sun.target.position.copy(focus)
     sun.position.copy(focus).add(lightOffset)
   }
-  return {update,applySky,lightAt,get preset(){return preset}}
+  function setLightweight(value){
+    lightweight=value
+    billows.forEach(({mesh},i)=>{mesh.visible=!value || i%3!==0})
+    sun.shadow.needsUpdate=true
+  }
+  return {update,applySky,lightAt,setLightweight,get preset(){return preset}}
 }

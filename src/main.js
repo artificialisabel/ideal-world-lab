@@ -2,6 +2,8 @@ import './app/style.css'
 import { fillIcons, icon, wings } from './app/icons.js'
 import { places, byId, loadLog, saveLog, placeNumber, gridRef } from './app/places.js'
 import { showAtlas } from './app/atlas.js'
+import { createWorkshop } from './app/workshop.js'
+import { clockTime } from './app/courses.js'
 import { createPostOffice } from './app/post-office.js'
 import { parcelById,parcels } from './app/parcels.js'
 import { notebookRows } from './app/notebook.js'
@@ -13,7 +15,7 @@ const els=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.
 fillIcons()
 $('.brand-mark').innerHTML=wings
 const log=loadLog(), sound=createSoundscape()
-let postOffice
+let postOffice,workshop,trailHud=''
 let pendingVisit=null, shoreNearby=null, flyby=null
 let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteTimer=0
 let preview=new URLSearchParams(location.search).get('island')
@@ -89,7 +91,10 @@ function progress() {
   els['route-beads'].setAttribute('aria-label',log.lit.length+' of 5 beacons lit')
 }
 progress()
-function resetHud() {lastPlace=lastCourse=lastNear=lastGuide=''}
+function resetHud() {
+  lastPlace=lastCourse=lastNear=lastGuide=trailHud=''
+  els['course-label'].textContent='Plotted course';els['land-open'].hidden=false;progress()
+}
 function frame(state,marker,sceneMode,walk) {
   currentState=state
   sound.update(sceneMode==='flight'?state.speed:0,sceneMode==='flight'&&!modal)
@@ -106,6 +111,20 @@ function frame(state,marker,sceneMode,walk) {
   }
   if(mode!=='flight'||sceneMode!=='flight') return
   if(lastPlace!==state.nearest){lastPlace=state.nearest;locationBar(lastPlace)}
+  const trial=sim?.trails.active
+  if(trial){
+    const tag=trial.course.id+trial.index
+    if(trailHud!==tag) {
+      trailHud=tag;els['course-label'].textContent='Wind trail';els['course-title'].textContent=trial.course.name
+      els['beacon-count'].textContent=(trial.index+1)+' / '+trial.points.length;els['guide-label'].textContent='Leave trail'
+      els['land-open'].hidden=true;els.approach.hidden=true
+      els['route-beads'].innerHTML=trial.points.map((_,i)=>'<i class="'+(i<trial.index?'lit':'')+'"></i>').join('')
+      els['route-beads'].setAttribute('aria-label',trial.index+' gates cleared')
+    }
+    els['route-status'].textContent=clockTime(trial.time)
+    readouts(state,marker,state.pos.distanceTo(sim.trails.target),false);return
+  }
+  if(trailHud)resetHud()
   const cargo=parcelById[log.cargo]
   els['land-open'].lastElementChild.textContent=cargo&&state.nearest===cargo.to?'Deliver':'Land'
   if(lastCourse!==state.course){lastCourse=state.course;els['course-title'].textContent=byId[lastCourse].name}
@@ -135,16 +154,22 @@ function frame(state,marker,sceneMode,walk) {
     els['guide-label'].textContent=state.guided?'Take control':'Follow course'
     els['guide-toggle'].setAttribute('aria-pressed',String(state.guided))
   }
+  readouts(state,marker,state.distance,near===state.course)
+}
+function readouts(state,marker,distance,hideMarker) {
   const heading=(360-Math.round(state.yaw*180/Math.PI)%360)%360
   els['heading-value'].textContent=headingNames[Math.round(heading/45)%8]+' · '+String(heading).padStart(3,'0')+'°'
-  els['course-distance'].textContent=Math.round(state.distance)+' m'
-  const speed=Math.round(state.speed), alt=Math.round(state.pos.y+70)
-  els['speed-value'].innerHTML=String(speed).padStart(2,'0')+' <span>m/s</span>'
-  els['alt-value'].innerHTML=String(alt)+' <span>m</span>'
-  els['place-marker'].hidden=!marker||near===state.course||!!modal
+  els['course-distance'].textContent=Math.round(distance)+' m'
+  const speed=Math.round(state.speed),alt=Math.round(state.pos.y+70)
+  if(els['speed-value'].dataset.v!==String(speed)){els['speed-value'].dataset.v=speed;els['speed-value'].innerHTML=String(speed).padStart(2,'0')+' <span>m/s</span>'}
+  if(els['alt-value'].dataset.v!==String(alt)){els['alt-value'].dataset.v=alt;els['alt-value'].innerHTML=alt+' <span>m</span>'}
+  els['place-marker'].hidden=!marker||hideMarker||!!modal
   if(marker) {
     els['place-marker'].style.left=marker.x+'px';els['place-marker'].style.top=marker.y+'px'
-    els['marker-caption'].textContent=Math.round(state.distance)+' m'
+    els['marker-caption'].textContent=Math.round(distance)+' m'
+    const dot=els['place-marker'].firstElementChild
+    if(dot.dataset.off!==String(marker.off)){dot.dataset.off=marker.off;dot.innerHTML=icon(marker.off?'arrow':'spark',14)}
+    dot.style.transform=marker.off?'rotate('+marker.angle+'rad)':''
   }
 }
 function begin(id=preview) {
@@ -160,11 +185,11 @@ function begin(id=preview) {
 click('start-flight',()=>begin())
 function setCourse(id) {
   if(!sim) return
-  closePanel()
+  sim.trails.stop();resetHud();closePanel()
   if(mode==='cover') {begin(id);return}
   if(mode==='photo') leavePhoto()
   if(mode==='shore')depart()
-  if(mode==='landing'){sim.start(id);setMode('flight')}
+  if(mode==='landing'){sim.cancelLanding(id);setMode('flight')}
   sim.flight.plot(id);els['flight-hint'].hidden=true
   showNotice('Course set for '+byId[id].name+'.',2100)
 }
@@ -210,6 +235,10 @@ function manual() {
   ]
   sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach, or “Visit on foot” to land. Ashore, use WASD or click a path to walk. Drag to look around and press J for the island notebook.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?'Take flight':'Got it')+icon('arrow',15)+'</button></div>')
   $('#manual-done').onclick=mode==='cover'&&sim?()=>begin():closePanel
+  if(sim){
+    const options=document.createElement('button');options.className='secondary';options.textContent='Flight settings'
+    options.onclick=()=>workshop.settings();$('.sheet-actions').append(options)
+  }
 }
 click('help-open',manual);click('cover-help',manual)
 function crew() {
@@ -218,6 +247,8 @@ function crew() {
   if(sim){
     const meet=document.createElement('button');meet.className='primary';meet.innerHTML=icon('pin',15)+' Meet Fable'
     meet.onclick=()=>land('haven','haven-circle');$('.sheet-actions').prepend(meet)
+    const bench=document.createElement('button');bench.className='secondary';bench.textContent='Sunlark workshop'
+    bench.onclick=()=>workshop.open();$('.sheet-actions').append(bench)
   }
 }
 click('crew-open',crew)
@@ -225,6 +256,9 @@ function pause() {
   if(mode!=='flight'&&mode!=='shore')return
   sheet('pause',mode==='shore'?'Walk paused':'Flight paused','<p>'+byId[mode==='shore'?sim.shore.state.id:sim.flight.state.nearest].name+' · '+log.lit.length+' of 5 beacons lit</p><div class="sheet-actions"><button class="primary" id="resume">'+icon('play',15)+' Resume</button><button class="secondary" id="pause-manual">'+icon('book',16)+' Manual</button><button class="secondary" id="to-cover">'+icon('home',16)+' Title screen</button></div>')
   $('#resume').onclick=closePanel;$('#pause-manual').onclick=manual;$('#to-cover').onclick=returnCover
+  const bench=document.createElement('button');bench.className='secondary';bench.textContent='Workshop';bench.onclick=()=>workshop.open()
+  const settings=document.createElement('button');settings.className='secondary';settings.textContent='Settings';settings.onclick=()=>workshop.settings()
+  $('.sheet-actions').append(bench,settings)
 }
 click('pause-open',pause)
 function openNote(id,finale=false) {
@@ -236,7 +270,7 @@ function openNote(id,finale=false) {
   $('#note-next').onclick=next?()=>setCourse(next.id):atlas;$('#note-close').onclick=closePanel
 }
 function interact() {
-  if(mode!=='flight'||modal)return
+  if(mode!=='flight'||modal||sim.trails.active)return
   const id=sim.flight.state.near
   if(!id){if(flyby)readDiscovery(flyby);return}
   if(log.lit.includes(id)){clearTimeout(noteTimer);openNote(id);return}
@@ -248,12 +282,12 @@ function interact() {
   noteTimer=setTimeout(()=>{if(mode==='flight'&&!modal)openNote(id,log.lit.length===5)},1500)
 }
 click('beacon-action',interact)
-function guide(){sim?.flight.toggleGuide();els['flight-hint'].hidden=true}
+function guide(){if(sim?.trails.active){sim.trails.stop();resetHud();showNotice('Back in free flight.');return}sim?.flight.toggleGuide();els['flight-hint'].hidden=true}
 click('guide-toggle',guide)
 function enterPhoto() {if(!sim || !['flight','shore'].includes(mode))return;setMode('photo');sim.openPhoto();els['sky-label'].textContent=sim.skyName}
 function leavePhoto() {if(mode!=='photo')return;setMode(sim.closePhoto());resetHud()}
 click('photo-open',enterPhoto);click('photo-close',leavePhoto)
-click('sky-cycle',()=>els['sky-label'].textContent=sim.cycleSky())
+click('sky-cycle',()=>{els['sky-label'].textContent=sim.cycleSky();log.sky=sim.skyIndex;saveLog(log)})
 click('save-photo',async()=>{
   els['save-photo'].disabled=true
   try{await sim.savePostcard();showNotice('Postcard saved to your downloads.')}catch{showNotice('Your browser could not save this postcard.')}
@@ -290,7 +324,8 @@ document.addEventListener('keydown',e=>{
   } else if(mode==='flight'){
     if(e.code==='Escape'){e.preventDefault();pause()}
     if(e.code==='KeyP'){e.preventDefault();enterPhoto()}
-    if(e.code==='KeyL'){e.preventDefault();els['land-open'].click()}
+    if(e.code==='KeyL'&&!sim.trails.active){e.preventDefault();els['land-open'].click()}
+    if(e.code==='KeyV'){e.preventDefault();log.cockpit=!log.cockpit;saveLog(log);sim.setCockpit(log.cockpit);showNotice(log.cockpit?'Cockpit view':'Chase view',1200)}
     if(e.code==='KeyG'){e.preventDefault();guide()}
     if(e.code==='KeyE'){e.preventDefault();interact()}
     if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();sim.flight.toggleHover()}
@@ -368,6 +403,10 @@ function readDiscovery(p) {
   const storyteller=p.id==='haven-circle'
   sheet('discovery',storyteller?'Fable, the storyteller':p.name,'<p class="sheet-overline">'+byId[p.island].name+' · Island notebook</p><p class="discovery-quote">'+p.text+'</p>'+(storyteller?'<p>“'+sim.world.avatar.say()+'”</p>':'')+'<div class="sheet-actions"><button class="primary" id="discovery-close">Keep exploring '+icon('arrow',15)+'</button><button class="secondary" id="discovery-book">'+icon('book',15)+' Notebook</button></div>')
   $('#discovery-close').onclick=closePanel;$('#discovery-book').onclick=()=>journal(p.island)
+  if(p.id==='haven-berth'){
+    const open=document.createElement('button');open.className='secondary';open.textContent='Open workshop'
+    open.onclick=()=>workshop.open();$('.sheet-actions').prepend(open)
+  }
   if(storyteller){
     const talk=document.createElement('button');talk.className='secondary';talk.textContent='Sit with Fable'
     talk.onclick=conversation;$('.sheet-actions').prepend(talk)
@@ -384,6 +423,23 @@ function conversation() {
   }
   $('#ask-tab').onclick=()=>pages(false);$('#fables-tab').onclick=()=>pages(true);$('#leave-circle').onclick=closePanel;pages(false)
 }
+function beginTrail(id) {
+  closePanel();clearTimeout(noteTimer);setMode('flight');resetHud()
+  sim.startTrail(id);els.viewport.focus({preventScroll:true})
+  log.hasFlown=true;saveLog(log);if(log.sound)sound.enable(true)
+  hint(coarse?'Use the stick to fly through the brass hoops.':'Fly through the brass hoops. A/D to turn, W/S to climb or descend.',4900)
+}
+function gatePassed(run){
+  sound.chime([261.63,293.66,329.63,392,440][(run.index-1)%5])
+}
+function finishTrail(course,time){
+  const previous=log.best[course.id];log.best[course.id]=Math.min(previous||Infinity,time);saveLog(log)
+  sim.flight.state.guided=false;sim.flight.state.hover=true
+  sound.chime(392,true);resetHud()
+  sheet('trail-result','Trail complete','<p class="sheet-overline">'+course.name+'</p><p class="trail-time">'+clockTime(time)+'</p><p>'+course.gates.length+' gates cleared.'+(previous?' Previous best '+clockTime(previous)+'.':' Your first time is in the flight log.')+'</p><div class="sheet-actions"><button class="primary" id="trial-free">Keep flying '+icon('arrow',15)+'</button><button class="secondary" id="trial-again">Fly again</button><button class="secondary" id="trial-select">Other trails</button></div>')
+  $('#trial-free').onclick=closePanel;$('#trial-again').onclick=()=>beginTrail(course.id);$('#trial-select').onclick=()=>workshop.trails(course.id)
+}
+workshop=createWorkshop({sim:()=>sim,log,sheet,close:closePanel,write:()=>saveLog(log),launch:beginTrail})
 function localPost(){
   if(postOffice.recipientWithinReach())postOffice.deliver()
   else postOffice.open(parcels.find(p=>p.from===sim.shore.state.id)?.id)
@@ -417,7 +473,7 @@ window.addEventListener('storage',event=>{
 setMode('cover')
 try {
   const {openScene}=await import('./astra/scene.js')
-  sim=await openScene(els.world,{log,lit:log.lit,onFrame:frame,onArrival:arrived})
+  sim=await openScene(els.world,{log,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail})
   els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=log.hasFlown?'Resume flight':'Take flight'
   document.body.dataset.renderer=sim.backend
   if(modal)sim.setPaused(true)

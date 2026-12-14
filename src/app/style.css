@@ -346,3 +346,22 @@ dialog.post-dialog { width:min(620px,calc(100vw - 32px)); }
   .atlas-notebook { padding-top:7px; }
   .crew-list { margin-top:15px; }
 }
+dialog.workshop-dialog { width:min(590px,calc(100vw - 32px)); }
+.aircraft-plate { width:100%; height:auto; max-height:228px; object-fit:cover; margin:18px 0 14px; border:1px solid #c4ccba; border-radius:4px; display:block; }
+.workshop-label,.trail-stats { color:var(--soft); font:500 9px var(--mono); text-transform:uppercase; letter-spacing:.08em; }
+.paint-choices,.trail-options { display:flex; gap:6px; flex-wrap:wrap; margin-top:9px; }
+.paint-choice,.trail-choice,.setting-row button { border:1px solid var(--line); background:transparent; border-radius:4px; padding:7px 9px; font-size:11px; font-weight:500; }
+.paint-choice { display:inline-flex; gap:6px; align-items:center; }
+.paint-choice i { width:13px; height:13px; border-radius:50%; }
+.paint-choice[aria-pressed="true"],.trail-choice[aria-pressed="true"],.setting-row button[aria-pressed="true"] { background:#e4eadb; border-color:#738c75; }
+.paint-choice:disabled { opacity:.55;cursor:default; }
+.trail-options { margin:16px 0; }
+.trail-brief { display:grid; grid-template-columns:40% 1fr; align-items:center; gap:16px; }
+.trail-brief canvas { width:100%; border:1px solid #bdc9b7; border-radius:3px; }
+.trail-brief h3 { font:400 29px/1.05 var(--serif); }
+.trail-brief p { font-size:12px; margin-top:6px; }
+.trail-stats { display:flex; gap:16px; border-top:1px solid var(--line); padding-top:12px; margin-top:16px; }
+.sheet .trail-time { font:400 50px/1 var(--serif); color:var(--red); }
+.setting-row { margin:20px 0 0; padding:0; border:0; }
+.setting-row legend { margin-bottom:7px; font-size:13px; font-weight:600; }
+.setting-row button { margin-right:5px; }

@@ -79,6 +79,11 @@ export function createFlight(world) {
       }
     }
   }
+  function stage(position,target,id) {
+    pos.fromArray(position);state.course=id;state.guided=false;state.hover=false;state.speed=10.5
+    state.yaw=Math.atan2(pos.x-target.x,pos.z-target.z);state.pitch=state.bank=0
+    clear();measure()
+  }
   function launch(id) {
     const b=beacons[id]
     pos.copy(b.position).add(new Vector3(38,1,49))
@@ -158,5 +163,5 @@ export function createFlight(world) {
     if(!state.guided && (pos.x < -215 || pos.x > 228 || pos.z < -268 || pos.z > 180)) plot(state.nearest)
     measure()
   }
-  return {state,held,stick,launch,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt}
+  return {state,held,stick,launch,stage,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt}
 }
