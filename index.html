@@ -14,6 +14,7 @@
     <div class="flight-heading" id="heading" aria-label="Flight heading"><i></i><span id="heading-value">N · 000°</span><i></i></div>
     <nav aria-label="Flight tools">
       <button class="nav-button" id="atlas-open"><span data-icon="map" data-size="17"></span><span>Field atlas</span></button>
+      <button class="nav-button post-nav" id="post-open" aria-label="Sky post" title="Sky post (B)"><span data-icon="mail" data-size="17"></span><span>Sky post</span><i id="cargo-dot" hidden></i></button>
       <span class="nav-line"></span>
       <button class="nav-button sound-toggle" id="sound-toggle" aria-pressed="false" aria-label="Turn sound on"><span id="sound-icon" data-icon="mute" data-size="18"></span><span id="sound-label">Sound off</span></button>
       <button class="round-button help-button" id="help-open" aria-label="Flight manual" title="Flight manual (H)"><span data-icon="help" data-size="19"></span></button>
@@ -21,7 +22,9 @@
   </header>
 
   <main id="viewport" tabindex="-1" aria-label="Common Sky flight deck">
-    <div id="world" aria-label="Three-dimensional floating archipelago"></div>
+    <div id="world" aria-label="Three-dimensional floating archipelago">
+      <picture id="cover-poster" aria-hidden="true"><source id="poster-narrow" media="(max-width:650px)" srcset="./plates/approach-narrow.webp"><img id="poster-wide" src="./plates/approach-wide.webp" alt="" fetchpriority="high"></picture>
+    </div>
     <div class="cover-shade"></div>
     <section class="cover-copy" id="cover-copy" aria-labelledby="game-title">
       <div class="eyebrow"><span class="little-rule"></span> A flight exploration game</div>
@@ -65,7 +68,7 @@
         <button class="hud-icon" id="shore-photo" title="Postcard camera (P)" aria-label="Postcard camera"><span data-icon="camera" data-size="17"></span></button>
         <button class="hud-icon" id="shore-pause" title="Pause (Esc)" aria-label="Pause walk"><span data-icon="pause" data-size="16"></span></button>
       </div>
-      <div id="shore-approach" class="approach" hidden><button class="primary" id="shore-interact"><span data-icon="book" data-size="17"></span><span id="shore-prompt"></span><kbd>E</kbd></button></div>
+      <div id="shore-approach" class="approach" hidden><button class="primary" id="shore-interact"><span data-icon="book" data-size="17"></span><span id="shore-prompt"></span><kbd>E</kbd></button><button class="hud-button" id="shore-mail" hidden><span data-icon="mail" data-size="16"></span><span id="shore-mail-label">Sky post</span></button></div>
     </div>
     <div class="landing-hud" id="landing-hud" hidden><div><span data-icon="plane" data-size="17"></span><span id="landing-label"></span></div><button class="quiet-link" id="skip-landing">Step ashore now</button></div>
     <div id="flight-hint" class="flight-hint" hidden></div>

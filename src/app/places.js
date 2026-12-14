@@ -1,3 +1,5 @@
+import { readPost } from './parcels.js'
+
 export const places = [
   {
     id: 'haven', name: 'Sunwake Harbor', kind: 'Port of arrival', x: 0, y: 0, z: 0, radius: 25,
@@ -43,11 +45,16 @@ export function loadLog() {
   const discoveries = Array.isArray(data.discoveries)
     ? [...new Set(data.discoveries.filter(id => typeof id === 'string' && /^[a-z0-9-]{1,60}$/.test(id)))]
     : []
-  return { discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
+  return { ...readPost(data), discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
 }
 
 export function saveLog(log) {
-  try { localStorage.setItem(storageKey, JSON.stringify(log)) } catch {}
+  try {
+    const other=loadLog()
+    for (const key of ['lit','discoveries','delivered'])log[key]=[...new Set([...other[key],...log[key]])]
+    if(log.delivered.includes(log.cargo))log.cargo=null
+    localStorage.setItem(storageKey, JSON.stringify(log))
+  } catch {}
 }
 
 // Grid references on the local aeronautical chart. Positive Z points south.

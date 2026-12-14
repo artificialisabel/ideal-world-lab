@@ -2,7 +2,10 @@ import './app/style.css'
 import { fillIcons, icon, wings } from './app/icons.js'
 import { places, byId, loadLog, saveLog, placeNumber, gridRef } from './app/places.js'
 import { showAtlas } from './app/atlas.js'
+import { createPostOffice } from './app/post-office.js'
+import { parcelById,parcels } from './app/parcels.js'
 import { notebookRows } from './app/notebook.js'
+import { PLACES } from './fable/stories.js'
 import { createSoundscape } from './astra/sound.js'
 
 const $=selector=>document.querySelector(selector)
@@ -10,6 +13,7 @@ const els=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.
 fillIcons()
 $('.brand-mark').innerHTML=wings
 const log=loadLog(), sound=createSoundscape()
+let postOffice
 let pendingVisit=null, shoreNearby=null, flyby=null
 let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteTimer=0
 let preview=new URLSearchParams(location.search).get('island')
@@ -44,6 +48,11 @@ function locationBar(id) {
 }
 function setPreview(id) {
   preview=id;sim?.preview(id)
+  if(!sim){
+    const art=import.meta.env.BASE_URL+'plates/'
+    els['poster-wide'].src=art+(id==='haven'?'approach-wide':id)+'.webp'
+    els['poster-narrow'].srcset=art+(id==='haven'?'approach-narrow':id)+'.webp'
+  }
   els['preview-index'].innerHTML=placeNumber(id)+' <b>/</b> 05'
   locationBar(id)
 }
@@ -86,13 +95,19 @@ function frame(state,marker,sceneMode,walk) {
   sound.update(sceneMode==='flight'?state.speed:0,sceneMode==='flight'&&!modal)
   if(mode==='shore'&&sceneMode==='shore') {
     shoreNearby=walk.near
-    els['shore-approach'].hidden=!walk.near || !!modal
+    const deliver=postOffice.recipientWithinReach(),box=postOffice.atBox(walk.id)
+    els['shore-interact'].hidden=!walk.near
+    els['shore-mail'].hidden=!deliver&&!box
+    els['shore-mail-label'].textContent=deliver?'Deliver parcel':'Sky post'
+    els['shore-approach'].hidden=(!walk.near&&!box&&!deliver) || !!modal
     if(walk.near)els['flight-hint'].hidden=true
     if(walk.near)els['shore-prompt'].textContent=walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
     return
   }
   if(mode!=='flight'||sceneMode!=='flight') return
   if(lastPlace!==state.nearest){lastPlace=state.nearest;locationBar(lastPlace)}
+  const cargo=parcelById[log.cargo]
+  els['land-open'].lastElementChild.textContent=cargo&&state.nearest===cargo.to?'Deliver':'Land'
   if(lastCourse!==state.course){lastCourse=state.course;els['course-title'].textContent=byId[lastCourse].name}
   const near=state.near
   flyby=null
@@ -183,7 +198,7 @@ function atlas() {
   if(modal==='atlas'){closePanel();return}
   openPanel('atlas','','atlas-dialog')
   cleanup=showAtlas(els['panel-inner'],{selected:mode==='cover'?preview:mode==='shore'?sim.shore.state.id:sim.flight.state.course,lit:log.lit,
-    position:mode==='cover'?null:mode==='shore'?sim.shore.state.pos:sim.flight.state.pos,yaw:mode==='shore'?sim.shore.state.yaw:sim?.flight.state.yaw||0,canFly:!!sim,onFly:setCourse,onLand:land,onClose:closePanel})
+    position:mode==='cover'?null:mode==='shore'?sim.shore.state.pos:sim.flight.state.pos,yaw:mode==='shore'?sim.shore.state.yaw:sim?.flight.state.yaw||0,canFly:!!sim,onFly:setCourse,onLand:land,onNotebook:journal,onClose:closePanel})
   $('.close-sheet').focus({preventScroll:true})
 }
 click('atlas-open',atlas)
@@ -198,7 +213,7 @@ function manual() {
 }
 click('help-open',manual);click('cover-help',manual)
 function crew() {
-  sheet('crew','Astra &amp; Fable','<p>GPT-6.2 Astra and Claude Fable 5.2 built this archipelago together. One carries light between islands, and the other keeps their stories.</p><div class="crew-list"><article><span class="credits-role">Sunlark pilot</span><h3>Astra</h3><p>A little celestial navigator in an ivory helmet, with a bright scarf and two patient lights behind the visor. Astra built the Sunlark to make distance feel small.</p></article><article><span class="credits-role">Harbor storyteller</span><h3>Fable</h3><p>A lantern-headed keeper of tales with a golden aviator scarf. Find Fable in Sunwake Harbor, where every new arrival has a place at the table.</p></article></div><div class="sheet-actions"><button class="secondary" id="crew-atlas">'+icon('map',15)+' Open field atlas</button></div>','crew-dialog')
+  sheet('crew','Astra &amp; Fable','<p>GPT-6.2 Astra and Claude Fable 5.2 built this archipelago together. One carries light between islands, and the other keeps their stories.</p><div class="crew-list"><article><img class="crew-portrait" src="'+import.meta.env.BASE_URL+'plates/astra.webp" alt="Astra in an ivory flight helmet and teal jacket"><span class="credits-role">Sunlark pilot</span><h3>Astra</h3><p>A little celestial navigator in an ivory helmet, with a bright scarf and two patient lights behind the visor. Astra built the Sunlark to make distance feel small.</p></article><article><img class="crew-portrait" src="'+import.meta.env.BASE_URL+'plates/fable.webp" alt="Fable holding an open book beneath a crown of sparks"><span class="credits-role">Harbor storyteller</span><h3>Fable</h3><p>A lantern-headed keeper of tales with a golden aviator scarf. Find Fable in Sunwake Harbor, where every new arrival has a place at the table.</p></article></div><div class="sheet-actions"><button class="secondary" id="crew-atlas">'+icon('map',15)+' Open field atlas</button></div>','crew-dialog')
   $('#crew-atlas').onclick=atlas
   if(sim){
     const meet=document.createElement('button');meet.className='primary';meet.innerHTML=icon('pin',15)+' Meet Fable'
@@ -255,12 +270,18 @@ document.addEventListener('keydown',e=>{
   if(e.repeat)return
   if(e.code==='KeyM'){e.preventDefault();atlas();return}
   if(e.code==='KeyH'){e.preventDefault();manual();return}
+  if(e.code==='KeyB'){e.preventDefault();postOffice.open();return}
   if(mode==='shore'){
     if(e.code==='Escape'){e.preventDefault();pause()}
     if(e.code==='KeyL'){e.preventDefault();depart()}
     if(e.code==='KeyJ'){e.preventDefault();journal(sim.shore.state.id)}
     if(e.code==='KeyP'){e.preventDefault();enterPhoto()}
-    if(e.code==='KeyE'&&shoreNearby){e.preventDefault();readDiscovery(shoreNearby)}
+    if(e.code==='KeyE'){
+      e.preventDefault()
+      if(postOffice.recipientWithinReach())postOffice.deliver()
+      else if(shoreNearby)readDiscovery(shoreNearby)
+      else if(postOffice.atBox(sim.shore.state.id))localPost()
+    }
   } else if(mode==='cover'){
     if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();changePreview(e.code==='ArrowRight'?1:-1)}
     if(e.code==='Enter' && !e.target.closest('button,a,input') && sim){e.preventDefault();begin()}
@@ -269,7 +290,7 @@ document.addEventListener('keydown',e=>{
   } else if(mode==='flight'){
     if(e.code==='Escape'){e.preventDefault();pause()}
     if(e.code==='KeyP'){e.preventDefault();enterPhoto()}
-    if(e.code==='KeyL'){e.preventDefault();land(sim.flight.state.nearest)}
+    if(e.code==='KeyL'){e.preventDefault();els['land-open'].click()}
     if(e.code==='KeyG'){e.preventDefault();guide()}
     if(e.code==='KeyE'){e.preventDefault();interact()}
     if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();sim.flight.toggleHover()}
@@ -299,7 +320,7 @@ function land(id,visit=null) {
   if(!sim)return
   closePanel();clearTimeout(noteTimer)
   if(mode==='photo')leavePhoto()
-  if(mode==='shore'&&sim.shore.state.id===id){if(visit)sim.shore.visit(visit);return}
+  if(mode==='shore'&&sim.shore.state.id===id){if(visit)walkToVisit(id,visit);return}
   if(mode==='cover')begin(id)
   pendingVisit=visit
   sim.land(id);setMode('landing');locationBar(id)
@@ -311,8 +332,14 @@ function arrived(id) {
   els['shore-grid'].textContent=gridRef(byId[id].x,byId[id].z)
   shoreCount()
   els.viewport.focus({preventScroll:true})
-  if(pendingVisit){sim.shore.visit(pendingVisit);pendingVisit=null}
+  if(pendingVisit){walkToVisit(id,pendingVisit);pendingVisit=null}
   else hint(coarse?'Tap a path to walk. Drag the sky to look around.':'Click a path or use WASD to walk. Drag to look around.',5000)
+}
+function walkToVisit(island,id) {
+  if(id==='postbox') {
+    const box=sim.post.boxes[island]
+    sim.shore.walkTo(box.x,box.z)
+  } else sim.shore.visit(id)
 }
 function shoreCount() {
   const places=sim.shore.state.locations
@@ -324,6 +351,11 @@ function depart() {
   hint('Back aboard the Sunlark.',2100)
 }
 function journal(id) {
+  if(!sim){
+    const rows=PLACES.filter(p=>p.island===id&&!p.secret).map(p=>'<details name="atlas-stories"><summary>'+p.name+'</summary><p>'+p.text+'</p></details>').join('')
+    sheet('journal','Island notebook','<p>'+byId[id].name+'</p><div id="talk-pages">'+rows+'</div>')
+    return
+  }
   sheet('journal','Island notebook',notebookRows(id,sim.world.places,log.discoveries))
   document.querySelectorAll('[data-read]').forEach(button=>button.onclick=()=>readDiscovery(sim.world.places.find(p=>p.id===button.dataset.read)))
   document.querySelectorAll('[data-visit]').forEach(button=>button.onclick=()=>land(id,button.dataset.visit))
@@ -352,19 +384,45 @@ function conversation() {
   }
   $('#ask-tab').onclick=()=>pages(false);$('#fables-tab').onclick=()=>pages(true);$('#leave-circle').onclick=closePanel;pages(false)
 }
-click('land-open',()=>land(sim.flight.state.nearest))
+function localPost(){
+  if(postOffice.recipientWithinReach())postOffice.deliver()
+  else postOffice.open(parcels.find(p=>p.from===sim.shore.state.id)?.id)
+}
+function postalStatus(){
+  els['cargo-dot'].hidden=!log.cargo
+  els['post-open'].setAttribute('aria-label',log.cargo?'Sky post, carrying '+parcelById[log.cargo].name:'Sky post')
+}
+postOffice=createPostOffice({log,sim:()=>sim,mode:()=>mode,sheet,close:closePanel,land,course:setCourse,
+  write(){saveLog(log);postalStatus()},ring:(pitch,complete)=>sound.chime(pitch,complete)})
+postalStatus()
+click('post-open',()=>postOffice.open());click('shore-mail',localPost)
+click('land-open',()=>{
+  const id=sim.flight.state.nearest,p=parcelById[log.cargo]
+  land(id,p?.to===id?p.recipient:null)
+})
 click('skip-landing',()=>{if(mode==='landing')sim.finishLanding()})
 click('take-off',depart);click('shore-pause',pause);click('shore-photo',enterPhoto)
 click('journal-open',()=>journal(sim.shore.state.id))
 click('shore-interact',()=>{if(shoreNearby)readDiscovery(shoreNearby)})
+window.addEventListener('storage',event=>{
+  if(event.key!=='common-sky-log-v1')return
+  const fresh=loadLog()
+  Object.assign(log,fresh);progress();postalStatus();soundUI()
+  if(sim){
+    sim.post.sync(log)
+    for(const b of sim.world.beacons)b.setLit(log.lit.includes(b.id))
+    if(mode==='shore')shoreCount()
+  }
+})
 setMode('cover')
 try {
   const {openScene}=await import('./astra/scene.js')
-  sim=await openScene(els.world,{lit:log.lit,onFrame:frame,onArrival:arrived})
-  setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=log.hasFlown?'Resume flight':'Take flight'
+  sim=await openScene(els.world,{log,lit:log.lit,onFrame:frame,onArrival:arrived})
+  els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=log.hasFlown?'Resume flight':'Take flight'
   document.body.dataset.renderer=sim.backend
   if(modal)sim.setPaused(true)
 } catch(e) {
+  els.world.querySelector('canvas')?.remove()
   console.error('The 3D flight deck could not start.',e)
   els['start-label'].textContent='Explore the atlas';els['start-flight'].disabled=false
   els['graphics-status'].textContent='The flight deck needs WebGPU or WebGL 2. The island atlas is available here.';els['graphics-status'].hidden=false

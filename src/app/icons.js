@@ -1,4 +1,5 @@
 const paths = {
+  mail: '<rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6 9 7 9-7"/>',
   plane: '<path d="m22 2-6.3 19-3.8-8.9L3 8.3 22 2Z"/><path d="m11.9 12.1 5-5"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   enter: '<path d="M4 12h14m-6-6 6 6-6 6"/>',

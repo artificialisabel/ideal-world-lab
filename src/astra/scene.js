@@ -3,6 +3,7 @@ import { createWorld } from '../fable/world.js'
 import { createAircraft } from './aircraft.js'
 import { createSky, skies } from './sky.js'
 import { createFlight } from './flight.js'
+import { createSkyPost } from './post.js'
 import { createShore } from './shore.js'
 import { byId, gridRef } from '../app/places.js'
 
@@ -32,9 +33,11 @@ export async function openScene(host, options) {
   scene.add(world.group)
   const plane=createAircraft()
   scene.add(plane.group)
+  const shore=createShore(world,scene)
+  const post=createSkyPost(world,plane,shore.avatar)
+  post.sync(options.log)
   const flight=createFlight(world)
   const {state}=flight
-  const shore=createShore(world,scene)
   let landing=null, photoFrom='flight'
   for(const id of options.lit) flight.beacons[id]?.setLit(true)
 
@@ -86,7 +89,7 @@ export async function openScene(host, options) {
     const boom = (width < 650 ? 12.7 : 10.8) + state.speed*.062
     eye.copy(state.pos)
     eye.x+=x*boom;eye.y+=4.1+state.speed*.024;eye.z+=z*boom
-    const floor=flight.floorAt(eye.x,eye.z)
+    const floor=flight.floorAt(eye.x,eye.z,state.pos.y)
     eye.y=Math.max(eye.y,Math.min(state.pos.y+10,floor+.55))
     target.copy(state.pos)
     target.x-=x*5.7;target.z-=z*5.7;target.y+=.65+state.pitch*5.5
@@ -306,7 +309,7 @@ export async function openScene(host, options) {
     a.href=url;a.download='Common Sky — '+p.name+'.png';a.click()
     setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
-  return {start,showCover,land,takeOff,finishLanding,shore,setPaused,openPhoto,closePhoto,savePostcard,setSky,flight,world,
+  return {start,showCover,land,takeOff,finishLanding,shore,post,setPaused,openPhoto,closePhoto,savePostcard,setSky,flight,world,
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get skyName(){return skies[sky.preset].name},
     backend:renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2',

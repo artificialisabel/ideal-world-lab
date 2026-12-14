@@ -21,3 +21,7 @@ The Three.js WebGPURenderer selects WebGPU when available and falls back to WebG
 ## Island walks
 
 Use the atlas’s **Visit on foot** button or press L during a flight to land. Walk with WASD, a touch stick, or a click on a path. Drag to orbit the camera. Press J for the local notebook. Each entry offers a walking route to a landmark, where E records the story. Fable waits in the harbor’s Story Circle with questions to answer and a fable for every lit beacon. Press L to return to the Sunlark.
+
+## Sky post
+
+Open **Sky post** to choose a dispatch. Visit the sender’s postbox at the island jetty, load the parcel, and fly the route. Land at the destination and take it to the named landmark. Each delivery adds a gift to the world and an engraved stamp to your book.

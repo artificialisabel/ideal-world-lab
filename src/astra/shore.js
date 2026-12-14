@@ -113,7 +113,7 @@ function survey(island,pad) {
     const raw=[]
     for(let p=end;p!==start;p=parents[p])raw.push(coords(p))
     raw.push(coords(start));raw.reverse()
-    const route=[]
+    const route=[coords(start)]
     let anchor=0
     while(anchor<raw.length-1) {
       let i=anchor+1
@@ -189,6 +189,7 @@ export function createShore(world,scene) {
     let turn=Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft'))+stick.x
     let up=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'))+stick.y
     const mag=Math.hypot(turn,up)
+    let following=false
     let dx=0,dz=0,speed=held.has('ShiftLeft')||held.has('ShiftRight')?6.3:4.1
     if(mag>.06){
       const k=Math.max(1,mag);turn/=k;up/=k
@@ -196,11 +197,18 @@ export function createShore(world,scene) {
       dz=-Math.sin(state.azimuth)*turn-Math.cos(state.azimuth)*up
       route=[];goal=null;ring.visible=false;state.goTo=null
     } else if(route.length) {
+      following=true
       const dest=route[0],x=dest.x-pos.x,z=dest.z-pos.z,distance=Math.hypot(x,z)
       if(distance>.001){dx=x/distance;dz=z/distance;speed=Math.min(speed,distance/Math.max(.001,dt))}
-      if(distance<.24){route.shift();if(!route.length){goal=null;ring.visible=false;state.goTo=null}}
+      if(distance<=speed*dt+.001){route.shift();if(!route.length){goal=null;ring.visible=false;state.goTo=null}}
     }
-    const moving=(dx||dz)&&move(dx*dt*speed,dz*dt*speed)
+    let moving=false
+    if(following) {
+      // The route already follows surveyed ground. Reach each waypoint exactly
+      // so a small steering error cannot accumulate at the next corner.
+      pos.x+=dx*dt*speed;pos.z+=dz*dt*speed
+      moving=speed>.01 && (dx!==0||dz!==0)
+    } else if(dx||dz)moving=move(dx*dt*speed,dz*dt*speed)
     if(moving) {
       const angle=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(angle-state.yaw),Math.cos(angle-state.yaw))
       state.yaw+=delta*(1-Math.exp(-dt*13))
