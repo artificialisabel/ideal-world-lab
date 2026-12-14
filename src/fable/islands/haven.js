@@ -396,7 +396,14 @@ export function buildHaven(kit, def) {
   const avatarSpot = new THREE.Vector3(AV.x, heightAt(AV.x, AV.z) + 0.05, AV.z);
 
   return {
-    group, heightAt,
+    group, heightAt, edgeAt: isl.edgeAt,
+    deckAt(x, z) {
+      const sn = Math.sin(dockA), cs = Math.cos(dockA);
+      const u = x * cs - z * sn, v = x * sn + z * cs;
+      if (Math.hypot(u, v - padZ) < 4.4) return dockY + 0.1;
+      if (Math.abs(u) < 1.35 && v > dockR0 - 0.3 && v < dockR1 + 0.6) return dockY + 0.08;
+      return null;
+    },
     beacon: { local: lampLocal, radius: 7, light },
     avatarSpot, avatarYaw: avFacing,
     landingPad: { local: new THREE.Vector3(0, dockY + 0.12, padZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA), radius: 4.3, shoreLocal: new THREE.Vector3(0, dockY - 0.3, dockR0 - 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA) },

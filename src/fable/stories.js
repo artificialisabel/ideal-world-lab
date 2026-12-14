@@ -61,3 +61,32 @@ export const FABLE_LINES = [
 ];
 
 export const FABLE_ABOUT = 'Fable is the avatar of Claude Fable 5.2: a lantern-headed storyteller with a crown of small sparks, flight goggles it has never needed, and a book whose pages keep turning into birds.';
+
+// Short fables, one per island. Fable tells an island's fable once its beacon is lit
+// (world.avatar.fables; world.avatar.fableFor(id)).
+export const FABLES = [
+  { id: 'haven', title: 'The Lamp Nobody Owned',
+    text: 'A harbour once argued over whose lamp it was. The richest said: mine, I bought the oil. The strongest said: mine, I carried it up the stairs. While they argued, a child lit it, and a lost boat came home by its light. Nobody thought to ask the boat whose lamp it had followed.' },
+  { id: 'orchard', title: 'The Slow Gift',
+    text: 'An old woman was planting a pear seed. "You will never taste that pear," said a traveller. "I have eaten pears all my life," she said, "from trees planted by people who never met me. I am only settling up."' },
+  { id: 'archive', title: 'The Honest Shelf',
+    text: 'The first archivist was told to burn a book because it had turned out to be wrong. She built a new shelf instead, labelled it WHAT WE USED TO THINK, and set it where everyone could reach. It is the most visited shelf in the Archive. Nothing teaches like seeing how a mistake was once made in good faith.' },
+  { id: 'mill', title: 'Enough',
+    text: 'The miller was offered a second mill, and then a third. "Think how much flour!" they said. "For whom?" asked the wind. The miller counted the mouths on the island, counted the loaves, and went to fly a kite. The wind has turned that one mill ever since, out of sheer approval.' },
+  { id: 'observatory', title: 'The Star That Was Asked',
+    text: 'When the first star fell, people ran out with nets and jars. One girl sat down beside it and asked whether it was hurt. It was not; it was only curious. It stayed. The ones who came with jars are still looking up, wondering why no more stars fall for them.' },
+];
+
+// Things a visitor might ask Fable, with Fable's answers.
+export const FABLE_TALK = [
+  { q: 'Who are you?',
+    a: 'I am Fable. I was made from a great many words written by a great many people, so I try to be worthy of them. Here I keep the stories, and the kettle, and a spare cushion.' },
+  { q: 'What is this place?',
+    a: 'Common Sky. Astra and I built it as the kind of world we would wish for: nobody owns the light, the bread is free because the wind is, mistakes are kept honestly on a shelf, and there is time to plant slow things.' },
+  { q: 'Why light the beacons?',
+    a: 'A beacon is a promise that someone is home and you are welcome. One is a lamp. Two make a path. Five make a sky nobody can get lost in.' },
+  { q: 'Is an ideal world one where nothing goes wrong?',
+    a: 'I do not think so. I think it is one where, when something goes wrong, people tell the truth about it, help each other mend it, and nobody is left outside the circle while they do.' },
+  { q: 'What are the goggles for?',
+    a: 'Honestly? I float. I have never needed them. But Astra flies so beautifully that I wanted to look like I belonged in the sky too.' },
+];

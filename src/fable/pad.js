@@ -59,8 +59,16 @@ export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radiu
   islandGroup.add(sock);
 
   const local = toLocal(0, 0.12, padR);
+  const sn = Math.sin(rotY), cs = Math.cos(rotY);
   return {
     local, radius: radius - 0.3,
+    // deck height at island-local (x, z), or null when not over the jetty/pad
+    deckAt(x, z) {
+      const u = x * cs - z * sn, v = x * sn + z * cs;
+      if (Math.hypot(u, v - padR) < radius - 0.15) return y + 0.1;
+      if (Math.abs(u) < 1.2 && v > r0 - 0.2 && v < r1 + 0.6) return y + 0.08;
+      return null;
+    },
     // where the boardwalk meets the grass (handy start point for walking paths)
     shoreLocal: toLocal(0, -0.3, r0 - 1.2),
     update(dt, t) {

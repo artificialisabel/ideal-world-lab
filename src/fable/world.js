@@ -2,12 +2,14 @@
 // Contract (agreed with Astra):
 //   createWorld({THREE, scene, renderer}) ->
 //     { group, update(dt, t),
-//       islands: [{id, name, center: Vector3, radius, topY, heightAt(x, z)}],
+//       islands: [{id, name, center: Vector3, radius, topY, heightAt(x, z), isGround(x, z)}],
 //       beacons: [{id, position: Vector3, radius, setLit(bool), lit}],
 //       avatar: {group, position, lookAt(worldVec3 | null)},   // Fable; turns & waves at the target
 //       landingPads: [{id, position: Vector3, radius}],
 //       places: [{id, island, name, text, position: Vector3, radius}],  // discoveries + story lines
-//       avatar.say() -> string (depends on lit beacon count), avatar.lines, avatar.about }
+//       avatar.say() -> string (depends on lit beacon count), avatar.lines, avatar.about,
+//       avatar.fables [{id, title, text}], avatar.fableFor(islandId), avatar.talk [{q, a}],
+//       setVisitor(worldVec3) — Fable and the islanders turn to greet the visitor }
 // The host adds `group` to the scene. heightAt takes WORLD x/z and returns world y.
 import { createKit, PAL } from './kit.js';
 import { createFableAvatar } from './avatar.js';
@@ -15,7 +17,7 @@ import { createAmbient } from './ambient.js';
 import { createLinks } from './links.js';
 import { addLandingPad } from './pad.js';
 import { createFolk } from './folk.js';
-import { PLACES, FABLE_LINES, FABLE_ABOUT } from './stories.js';
+import { PLACES, FABLE_LINES, FABLE_ABOUT, FABLES, FABLE_TALK } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
 import { buildArchive } from './islands/archive.js';
@@ -57,9 +59,23 @@ export function createWorld(ctx) {
     group.add(isl.group);
     if (isl.update) updaters.push(isl.update);
     const center = new THREE.Vector3(def.x, def.topY, def.z);
+    const inRim = (lx, lz) => Math.hypot(lx, lz) < (isl.edgeAt ? isl.edgeAt(Math.atan2(lz, lx)) : def.radius) * 0.985;
+    const deckAt = (lx, lz) => {
+      let d = isl.deckAt ? isl.deckAt(lx, lz) : null;
+      if (d === null && isl.landingPad && isl.landingPad.deckAt) d = isl.landingPad.deckAt(lx, lz);
+      return d;
+    };
     islands.push({
       id: def.id, name: def.name, center, radius: def.radius, topY: def.topY, group: isl.group,
-      heightAt: (x, z) => def.topY + isl.heightAt(x - def.x, z - def.z),
+      // Ground height at world (x, z), including jetties, pads, terraces and platform floors.
+      heightAt: (x, z) => {
+        const lx = x - def.x, lz = z - def.z;
+        const deck = deckAt(lx, lz);
+        if (deck === null) return def.topY + isl.heightAt(lx, lz);
+        return def.topY + (inRim(lx, lz) ? Math.max(deck, isl.heightAt(lx, lz)) : deck);
+      },
+      // True where there is something to stand on (island top inside the rim, or a jetty/pad).
+      isGround: (x, z) => inRim(x - def.x, z - def.z) || deckAt(x - def.x, z - def.z) !== null,
     });
     if (!isl.landingPad && isl.edgeAt && PAD_ANGLE[def.id] !== undefined) {
       const pad = addLandingPad(kit, isl.group, { edgeAt: isl.edgeAt, heightAt: isl.heightAt, angle: PAD_ANGLE[def.id] });
@@ -98,6 +114,10 @@ export function createWorld(ctx) {
 
   avatar.lines = FABLE_LINES;
   avatar.about = FABLE_ABOUT;
+  avatar.fables = FABLES;   // [{id (island), title, text}]
+  avatar.talk = FABLE_TALK; // [{q, a}] questions a visitor can ask
+  /** The fable for an island, or null until that island's beacon is lit. */
+  avatar.fableFor = (id) => { const b = beacons.find((x) => x.id === id); return b && b.lit ? FABLES.find((f) => f.id === id) || null : null; };
   /** What Fable says right now, given how many beacons are lit. */
   avatar.say = () => FABLE_LINES[Math.min(FABLE_LINES.length - 1, beacons.filter((b) => b.lit).length)];
 
@@ -123,7 +143,7 @@ export function createWorld(ctx) {
   const groundAt = (x, z) => {
     let best = null;
     for (const i of islands) {
-      if (Math.hypot(x - i.center.x, z - i.center.z) < i.radius * 0.97) { const h = i.heightAt(x, z); if (best === null || h > best) best = h; }
+      if (i.isGround(x, z)) { const h = i.heightAt(x, z); if (best === null || h > best) best = h; }
     }
     for (const i of ambient.islets) {
       if (Math.hypot(x - i.center.x, z - i.center.z) < i.radius * 0.9 && (best === null || i.center.y > best)) best = i.center.y;
