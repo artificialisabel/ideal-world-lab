@@ -144,6 +144,8 @@ function frame(state,marker,sceneMode,walk,bearings) {
     }
     if(walk.near&&shoreNearby?.id!==walk.near.id)els['navigation-status'].textContent=walk.near.name+' is within reach.'
     shoreNearby=walk.near
+    const pier=sim.world.landingPads.find(p=>p.id===walk.id)?.shore
+    els['shore-ferry'].hidden=!pier||Math.hypot(walk.pos.x-pier.x,walk.pos.z-pier.z)>5.5
     const deliver=postOffice.recipientWithinReach(),box=postOffice.atBox(walk.id)
     els['shore-interact'].hidden=!walk.near
     els['shore-mail'].hidden=!deliver&&!box
@@ -349,7 +351,7 @@ function atlas(selection) {
   if(modal==='atlas'&&!chosen){closePanel();return}
   openPanel('atlas','','atlas-dialog')
   cleanup=showAtlas(els['panel-inner'],{selected:chosen||currentIsland(),lit:log.lit,
-    position:mode==='ferry'?sim.ferry.state.position:mode==='cover'||mode==='stars'||mode==='photo'?null:mode==='shore'?sim.shore.state.pos:sim.flight.state.pos,yaw:mode==='ferry'?sim.ferry.group.rotation.y:mode==='shore'?sim.shore.state.yaw:sim?.flight.state.yaw||0,canFly:!!sim,onFly:setCourse,onLand:land,onNotebook:journal,onObserve:watchStars,onLight:paperLight,onFerry:timetable,onLog:pilotLog,onClose:closePanel})
+    ferry:sim?.ferry.state,position:mode==='ferry'?null:mode==='cover'||mode==='stars'||mode==='photo'?null:mode==='shore'?sim.shore.state.pos:sim.flight.state.pos,yaw:mode==='ferry'?sim.ferry.group.rotation.y:mode==='shore'?sim.shore.state.yaw:sim?.flight.state.yaw||0,canFly:!!sim,onFly:setCourse,onLand:land,onNotebook:journal,onObserve:watchStars,onLight:paperLight,onFerry:timetable,onLog:pilotLog,onClose:closePanel})
   $('.close-sheet').focus({preventScroll:true})
 }
 click('atlas-open',atlas)
@@ -359,7 +361,7 @@ function manual() {
   ]:[
     ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / postcard camera',['M','P']],['Land / take off',['L']],['Pause',['Esc']],
   ]
-  sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach, or “Visit on foot” to land. Ashore, use WASD or click a path to walk. Drag to look around, press V for an eye-level view, and press J for the island notebook.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?'Take flight':'Got it')+icon('arrow',15)+'</button></div>')
+  sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach, or “Visit on foot” to land. Ashore, use WASD or click a path to walk. Drag to look around, press V for an eye-level view, and press J for the island notebook.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?resumeLabel():'Got it')+icon('arrow',15)+'</button></div>')
   $('#manual-done').onclick=mode==='cover'&&sim?beginDefault:closePanel
   if(sim){
     const options=document.createElement('button');options.className='secondary';options.textContent='Flight settings'
@@ -491,6 +493,7 @@ document.addEventListener('keydown',e=>{
     if(e.code==='KeyL'){e.preventDefault();depart()}
     if(e.code==='KeyV'){e.preventDefault();els['shore-eye'].click()}
     if(log.eyeLevel&&(e.code==='PageUp'||e.code==='PageDown')){e.preventDefault();sim.shore.orbit(0,e.code==='PageUp'?-20:20)}
+    if(e.code==='KeyF'&&!els['shore-ferry'].hidden){e.preventDefault();els['shore-ferry'].click()}
     if(e.code==='KeyJ'){e.preventDefault();journal(sim.shore.state.id)}
     if(e.code==='KeyP'){e.preventDefault();enterPhoto()}
     if(e.code==='KeyE'){
@@ -710,6 +713,10 @@ click('land-open',()=>{
   land(id,p?.to===id?p.recipient:null)
 })
 click('skip-landing',()=>{if(mode==='landing')sim.finishLanding()})
+click('shore-ferry',()=>{
+  sound.chime(byId[sim.shore.state.id].pitch*.6)
+  timetable(sim.shore.state.id)
+})
 click('shore-eye',()=>{
   log.eyeLevel=!log.eyeLevel;saveLog(log);sim.setEyeLevel(log.eyeLevel)
   if(log.eyeLevel)hint(coarse?'Drag the view to look around.':'Drag to look around. Arrow keys turn and walk.',3500)

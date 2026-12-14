@@ -14,7 +14,6 @@ import { createSkyPost } from './post.js'
 import { createShore } from './shore.js'
 import { byId, gridRef } from '../app/places.js'
 
-const deg = T.MathUtils.degToRad
 const clamp = T.MathUtils.clamp
 
 export async function openScene(host, options) {
@@ -164,8 +163,20 @@ export async function openScene(host, options) {
     const boom=Math.min(indoorBoom,s.zoom*(width/height<.9?1.16:1)), horizontal=Math.cos(s.elevation)*boom
     desired.set(Math.sin(s.azimuth)*horizontal,Math.sin(s.elevation)*boom,Math.cos(s.azimuth)*horizontal).add(target)
     eye.copy(desired)
-    const clear=shore.cameraDistance(target,desired)
+    let clear=shore.cameraDistance(target,desired)
     if(clear<boom-.02)eye.lerpVectors(target,desired,Math.max(.45,clear-.24)/boom)
+    if(clear<1.45){
+      // A narrow trunk or pier post can block the center of the boom. Look
+      // past its shoulder before bringing the camera inside Astra's helmet.
+      const reach=Math.min(3.6,boom),run=Math.cos(s.elevation)*reach
+      for(const offset of [-.75,.75,-1.4,1.4]){
+        const angle=s.azimuth+offset
+        temp.set(Math.sin(angle)*run,Math.sin(s.elevation)*reach,Math.cos(angle)*run).add(target)
+        const space=shore.cameraDistance(target,temp)
+        if(space>clear+.38){clear=space;eye.lerpVectors(target,temp,Math.max(.45,space-.24)/reach)}
+        if(clear>2.8)break
+      }
+    }
     if(immediate||reduced){camera.position.copy(eye);aim.copy(target)}
     else{camera.position.lerp(eye,1-Math.exp(-dt*9));aim.lerp(target,1-Math.exp(-dt*12))}
     camera.lookAt(aim);sky.lightAt(s.pos)

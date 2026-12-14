@@ -59,3 +59,5 @@ Open the [illustrated edition](https://artificialisabel.github.io/ideal-world-la
 Saved constellations also appear on a brass-framed chart in the Star Room. Visit it through Starfall’s island notebook, then choose **View the wall chart** to look at the drawing from Astra’s eye level.
 
 Lighting all five beacons opens the lantern festival in the Pilot log. The lookout frames the five islands, their illuminated airways, and a slowly moving aurora. Its camera exports a festival postcard.
+
+At a jetty, **Ferry bell** or F opens the local sailing. The ferry symbol in the paper chart shows where the Wayfarer is when you open the atlas.

@@ -40,7 +40,7 @@ export function chartEditor(container,initial,onSave,onClose) {
     const w=field.clientWidth,h=field.clientHeight
     if(!w||!h)return
     const ratio=Math.min(devicePixelRatio,2);canvas.width=w*ratio;canvas.height=h*ratio
-    const c=canvas.getContext('2d');c.scale(ratio,ratio)
+    const c=canvas.getContext('2d');if(!c)return;c.scale(ratio,ratio)
     const gradient=c.createLinearGradient(0,0,w,h);gradient.addColorStop(0,'#243f50');gradient.addColorStop(.55,'#223748');gradient.addColorStop(1,'#172c3c')
     c.fillStyle=gradient;c.fillRect(0,0,w,h)
     c.strokeStyle='#9abaad32';c.lineWidth=.7

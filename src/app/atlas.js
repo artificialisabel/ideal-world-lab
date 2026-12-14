@@ -5,7 +5,7 @@ const bounds = { left:-140,right:166,top:-195,bottom:92 }
 const norm = p => [(p.x-bounds.left)/(bounds.right-bounds.left),(p.z-bounds.top)/(bounds.bottom-bounds.top)]
 const coast = (a,seed) => 1+.086*Math.cos(a*3+seed)+.061*Math.sin(a*5-seed*.6)+.038*Math.sin(a*8+seed*.7)
 
-export function showAtlas(container,{selected,lit,position,yaw,onFly,onLand,onNotebook,onObserve,onLight,onFerry,onLog,onClose,canFly}) {
+export function showAtlas(container,{selected,lit,position,yaw,ferry,onFly,onLand,onNotebook,onObserve,onLight,onFerry,onLog,onClose,canFly}) {
   container.innerHTML='<div class="atlas-head"><div><h2 id="panel-title">Field atlas</h2><span class="atlas-counter">'+lit.length+' of 5 beacons lit</span></div><button class="close-sheet" aria-label="Close atlas">'+icon('close',16)+'</button></div><div class="atlas-layout"><div class="chart" aria-label="Chart of the five islands"><canvas aria-hidden="true"></canvas></div><article class="atlas-details" aria-live="polite"></article></div><div class="atlas-foot"><span>'+icon('compass',14)+' Common Sky archipelago</span><div class="atlas-links"><button id="atlas-log">Pilot log</button>'+(canFly?'<button id="atlas-ferry">'+icon('ferry',14)+' Island ferry</button>':'')+'</div><span id="atlas-grid"></span></div>'
   container.querySelector('.close-sheet').onclick=onClose
   if(canFly)container.querySelector('#atlas-ferry').onclick=()=>onFerry(selected)
@@ -20,6 +20,15 @@ export function showAtlas(container,{selected,lit,position,yaw,onFly,onLand,onNo
     const [x,y]=norm(place)
     pin.style.left=(x*100)+'%';pin.style.top=(y*100)+'%'
     pin.onclick=()=>select(place.id);chart.append(pin);pins.set(place.id,pin)
+  }
+  if(ferry){
+    const vessel=document.createElement('button'),[x,y]=norm(ferry.position)
+    const port=ferry.docked?ferry.from:ferry.to
+    vessel.className='transit-pin';vessel.innerHTML=icon('ferry',15)
+    vessel.style.left=(x*100)+'%';vessel.style.top=(y*100)+'%'
+    vessel.title='Wayfarer '+(ferry.docked?'at ':'sailing to ')+byId[port].name
+    vessel.setAttribute('aria-label',vessel.title+', open ferry timetable')
+    vessel.onclick=()=>onFerry(port);chart.append(vessel)
   }
   function select(id) {
     selected=id
@@ -50,7 +59,7 @@ export function showAtlas(container,{selected,lit,position,yaw,onFly,onLand,onNo
     if(!w || !h) return
     const dpr=Math.min(devicePixelRatio,2)
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
-    const c=canvas.getContext('2d');c.scale(dpr,dpr)
+    const c=canvas.getContext('2d');if(!c)return;c.scale(dpr,dpr)
     c.fillStyle='#e6ede0';c.fillRect(0,0,w,h)
     const pos=p=>{const [x,z]=norm(p);return [x*w,z*h]}
     // Coordinate squares share the same origin and scale as the flight deck.
