@@ -382,7 +382,7 @@ export function buildHaven(kit, def) {
   kit.barrel(B, 19.6, heightAt(19.6, 15.0), 15.0, 0.5); kit.crate(B, 14.4, heightAt(14.4, 18.8), 18.8, 0.7, 0.8);
 
   // ---- The Under-Lantern: a hidden reading nook slung beneath the island ----
-  const NOOK = { x: 6.6, y: -19, z: -16.2 };
+  const NOOK = { x: 7.7, y: -13.5, z: -19 };
   {
     B.push({ pos: [NOOK.x, NOOK.y, NOOK.z], rot: [0, 0.6, 0] });
     B.cyl(3.0, 2.8, 0.25, 8, { pos: [0, 0, 0], colorFn: (px, py, pz, c, nx, ny) => { c.set(ny > 0.5 ? 0xc4905f : PAL.woodDark); }, jitter: 0.06 });

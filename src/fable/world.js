@@ -25,6 +25,7 @@ import { buildArchive } from './islands/archive.js';
 import { buildMill } from './islands/mill.js';
 import { buildObservatory } from './islands/observatory.js';
 import { buildPlain } from './islands/plain.js';
+import { buildTeahouse, TEAHOUSE } from './islands/teahouse.js';
 
 export const ISLANDS = [
   { id: 'haven', name: 'Sunwake Harbor', motto: 'All craft welcome', x: 0, topY: 0, z: 0, radius: 25 },
@@ -96,6 +97,15 @@ export function createWorld(ctx) {
     }
   }
 
+  // The secret sixth isle (not in `islands`, so the atlas and routes never mention it).
+  const tea = buildTeahouse(kit, TEAHOUSE);
+  tea.group.position.set(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
+  tea.group.name = 'island-teahouse';
+  group.add(tea.group);
+  updaters.push(tea.update);
+  built.teahouse = tea;
+  const secretIsles = [{ id: 'teahouse', name: TEAHOUSE.name, center: new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z), radius: TEAHOUSE.radius, group: tea.group }];
+
   // Fable's avatar lives on Haven's plaza beside the story circle.
   const avatar = createFableAvatar(kit, { scale: 1.15 });
   avatar.position = avatar.group.position;
@@ -107,7 +117,7 @@ export function createWorld(ctx) {
   updaters.push(avatar.update);
 
   // The islanders. They greet whoever the avatar is looking at (the visitor).
-  const folk = createFolk(kit, built, ISLANDS);
+  const folk = createFolk(kit, built, [...ISLANDS, TEAHOUSE]);
   group.add(folk.group);
   updaters.push(folk.update);
   const avatarLookAt = avatar.lookAt;
@@ -127,7 +137,8 @@ export function createWorld(ctx) {
     const isl = islands.find((i) => i.id === p.island);
     const anchors = built[p.island].anchors || {};
     const local = p.anchor && anchors[p.anchor] ? anchors[p.anchor] : new THREE.Vector3(p.at[0], p.at[1], p.at[2]);
-    return { id: p.id, island: p.island, name: p.name, text: p.text, radius: p.radius, secret: !!p.secret, position: local.clone().add(isl.center) };
+    const position = p.world ? new THREE.Vector3(p.world[0], p.world[1], p.world[2]) : local.clone().add(isl.center);
+    return { id: p.id, island: p.island, name: p.name, text: p.text, radius: p.radius, secret: !!p.secret, position };
   });
 
   // Clouds, islets, birds, balloons.
@@ -136,7 +147,7 @@ export function createWorld(ctx) {
   updaters.push(ambient.update);
 
   // Chimney smoke and butterflies.
-  const life = createLife(kit, built, ISLANDS);
+  const life = createLife(kit, built, [...ISLANDS, TEAHOUSE]);
   group.add(life.group);
   updaters.push(life.update);
 
@@ -159,7 +170,7 @@ export function createWorld(ctx) {
 
   return {
     groundAt,
-    group, islands, beacons, avatar, landingPads, places, ambient, folk, kit, PAL,
+    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
     setVisitor: (p) => avatar.lookAt(p),
     update(dt, t) { for (const u of updaters) u(dt, t); },

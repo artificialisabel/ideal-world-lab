@@ -17,7 +17,7 @@ export const PLACES = [
     text: 'The water falls into the clouds here and comes home as rain over the Archive. Nothing given away is lost.' },
   { id: 'haven-terraces', island: 'haven', at: [-0.5, 3, -1.5], radius: 5, name: 'The Terrace Gardens',
     text: 'Take what you need. Plant what you can. The sign has never needed a third line.' },
-  { id: 'haven-under', island: 'haven', at: [6.6, -17.5, -16.2], radius: 6, name: 'The Under-Lantern', secret: true,
+  { id: 'haven-under', island: 'haven', at: [7.7, -11.5, -19], radius: 8, name: 'The Under-Lantern', secret: true,
     text: 'You found it. A reading nook slung under the island, for anyone who needs to be alone without being lonely. The lantern is always lit.' },
 
   // --- Canopy Orchard ---
@@ -27,14 +27,26 @@ export const PLACES = [
     text: 'It has no head and no foot. Strangers are seated in the middle, where the bread is.', anchor: 'table' },
   { id: 'orchard-hives', island: 'orchard', at: [-13, 1.5, -8], radius: 4.5, name: 'The Hives',
     text: 'The bees are not employed. They are neighbours who happen to be generous.', anchor: 'hives' },
+  { id: 'orchard-swing', island: 'orchard', at: [-8.9, 2, -5.5], radius: 4.5, name: 'The Long Swing',
+    text: 'Hung from the lowest bough so that anyone can reach it. There is no queue, only a habit of noticing who has not had a turn.' },
+  { id: 'orchard-rows', island: 'orchard', at: [-9.5, 1.5, 6.5], radius: 5, name: 'The Picking Rows',
+    text: 'The ladders are left against the trees on purpose. Fruit you cannot reach is for someone taller, or for the birds.' },
+  { id: 'orchard-barrow', island: 'orchard', at: [5.2, 1.5, -3.6], radius: 4, name: 'The Windfall Barrow',
+    text: 'Bruised pears go in the barrow, and the barrow goes to the bakery. Nothing here is thrown away for being imperfect.' },
 
   // --- Rain Archive ---
   { id: 'archive-rotunda', island: 'archive', at: [1, 7, -4], radius: 9, name: 'The Rain Archive',
     text: 'Every story is kept here, including the ones that turned out to be wrong, carefully labelled as such.', anchor: 'rotunda' },
-  { id: 'archive-cloud', island: 'archive', at: [-10, 13, 6.5], radius: 7, name: 'The Kept Cloud',
+  { id: 'archive-cloud', island: 'archive', at: [-10, 10, 6.5], radius: 9, name: 'The Kept Cloud',
     text: 'It only rains on the roof and the ferns. The cloud was asked nicely, a long time ago, and agreed.', anchor: 'cloud' },
   { id: 'archive-nooks', island: 'archive', at: [8.6, 2, 12.6], radius: 5, name: 'The Reading Nooks',
     text: 'No door, no desk, no due date. If you fall asleep on a book someone will lend you an umbrella.', anchor: 'nooks' },
+  { id: 'archive-shelf', island: 'archive', at: [14.6, 2, -1.6], radius: 4.5, name: 'The Honest Shelf',
+    text: 'Labelled WHAT WE USED TO THINK. Every book on it was once somebody\'s best understanding. Handle them kindly.' },
+  { id: 'archive-lectern', island: 'archive', at: [4.6, 2, 11.6], radius: 4, name: 'The Open Book',
+    text: 'Left open at a blank page, with a pen. Today\'s entry is yours. Someone will read it in a hundred years and feel less alone.' },
+  { id: 'archive-stairs', island: 'archive', at: [-9, 2, -11.5], radius: 4.5, name: 'The Book Stairs',
+    text: 'Five great volumes, each a step. You climb through the stories to see further. It was always like that.' },
 
   // --- Windward Mill ---
   { id: 'mill-windmill', island: 'mill', at: [-3, 9, -6], radius: 9, name: 'The Windward Mill',
@@ -43,6 +55,10 @@ export const PLACES = [
     text: 'First loaf goes to whoever looks like they need it. Nobody asks how the baker can tell.', anchor: 'bakery' },
   { id: 'mill-kites', island: 'mill', at: [6, 17, 3], radius: 8, name: 'The Kite Field',
     text: 'Every child is given string. What they tie to the other end is entirely up to them.', anchor: 'kites' },
+  { id: 'mill-scarecrow', island: 'mill', at: [-13.5, 2, -3.2], radius: 4.5, name: 'The Scarecrow',
+    text: 'He has never frightened a single bird, and was not built to. Look closely: he is holding out a seed tray.' },
+  { id: 'mill-wheat', island: 'mill', at: [12.4, 2, -7.2], radius: 5, name: 'The Pinwheel Fence',
+    text: 'One pinwheel for every child born on the island. On windy days you can hear the whole village laughing.' },
 
   // --- Starfall Observatory ---
   { id: 'obs-dome', island: 'observatory', at: [6, 7, -2], radius: 8, name: 'Starfall Observatory',
@@ -51,6 +67,13 @@ export const PLACES = [
     text: 'It models the sky as well as anyone understands it. There is a drawer of spare rings for when we learn more.', anchor: 'armillary' },
   { id: 'obs-crystals', island: 'observatory', at: [2, 1.5, 10], radius: 6, name: 'The Fallen Stars',
     text: 'They landed gently and were not put in a case. You may sit beside one for as long as you like.', anchor: 'crystals' },
+  { id: 'obs-telescope', island: 'observatory', at: [-2.6, 2, 12.6], radius: 4, name: 'The Visitors\' Telescope',
+    text: 'Set low enough for a child and steady enough for shaking hands. Whatever you find with it, you may name.' },
+  { id: 'obs-ring', island: 'observatory', at: [5.5, 1.5, 14.6], radius: 4.5, name: 'The Stargazers\' Ring',
+    text: 'The benches face each other, not the sky. The best part of seeing something wonderful is turning to tell someone.' },
+  // The secret isle floats high above the Observatory; it is filed under that island.
+  { id: 'obs-teahouse', island: 'observatory', at: [0, 0, 0], world: [122, 65, 58], radius: 11, name: 'The Cloudtop Teahouse', secret: true,
+    text: 'You climbed all this way, so sit. There is always a pot on, and the second cup is poured before you ask. Nobody knows who keeps it. Possibly everyone.' },
 ];
 
 export const FABLE_LINES = [
