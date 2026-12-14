@@ -61,18 +61,21 @@ export function buildArchive(kit, def) {
   });
   const heightAt = (x, z) => {
     const dr = Math.hypot(x - ROT.x, z - ROT.z);
-    if (dr < 7.8) return 1.1;
-    if (dr < 8.7) return 0.5;
+    if (dr < 7.85) return 1.1;
+    if (dr < 8.25) return 0.82;
+    if (dr < 8.7) return 0.54;
     return isl.heightAt(x, z);
   };
 
+  const bookCols0 = [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.coralDeep, PAL.tealDeep, PAL.berry];
   // ---- Rotunda -------------------------------------------------------
   const F = 0.95; // floor level
   B.push({ pos: [ROT.x, 0.15, ROT.z] });
   W.push({ pos: [ROT.x, 0.15, ROT.z] });
-  B.cyl(8.7, 8.95, 0.5, 28, { pos: [0, 0.1, 0], color: PAL.stone, jitter: 0.05 });
-  B.cyl(8.25, 8.25, 0.3, 28, { pos: [0, 0.5, 0], color: PAL.ivoryShade, jitter: 0.04 });
-  B.cyl(7.85, 7.85, 0.3, 28, { pos: [0, 0.8, 0], color: PAL.ivory, jitter: 0.03 });
+  // stepped plinth: each riser is 0.28 so the walker can step up anywhere round it
+  B.cyl(8.7, 8.95, 0.54, 28, { pos: [0, 0.12, 0], color: PAL.stone, jitter: 0.05 });
+  B.cyl(8.25, 8.25, 0.28, 28, { pos: [0, 0.53, 0], color: PAL.ivoryShade });
+  B.cyl(7.85, 7.85, 0.28, 28, { pos: [0, 0.81, 0], color: PAL.ivory });
   // colonnade
   const NCOL = 12;
   for (let i = 0; i < NCOL; i++) {
@@ -82,12 +85,32 @@ export function buildArchive(kit, def) {
     B.cyl(0.33, 0.4, 3.9, 8, { pos: [x, F + 2.25, z], color: PAL.ivory, flat: false });
     B.box(0.9, 0.3, 0.9, { pos: [x, F + 4.35, z], rot: [0, a, 0], color: PAL.coral });
   }
-  // ambulatory roof + coral tiled skirt
-  B.cyl(7.75, 7.75, 0.5, 24, { pos: [0, F + 4.75, 0], color: PAL.ivory });
-  B.cyl(7.95, 7.95, 0.16, 24, { pos: [0, F + 5.05, 0], color: PAL.coral });
-  B.cyl(5.35, 7.7, 1.0, 24, { pos: [0, F + 5.6, 0], color: PAL.coralDeep, jitter: 0.07 });
-  // drum
-  B.cyl(5.2, 5.2, 8.6, 24, { pos: [0, F + 4.3, 0], color: PAL.ivory, flat: false });
+  // ambulatory roof (an open ring, so the hall inside is clear up to the dome) + coral tiled skirt
+  const ringFlat = (r0, r1, y, up, color) => B.add(new THREE.RingGeometry(r0, r1, 24), { pos: [0, y, 0], rot: [up ? -Math.PI / 2 : Math.PI / 2, 0, 0], color });
+  B.cyl(7.75, 7.75, 0.5, 24, { pos: [0, F + 4.75, 0], color: PAL.ivory, open: true });
+  ringFlat(5.15, 7.75, F + 4.5, false, PAL.ivory);
+  B.cyl(7.95, 7.95, 0.16, 24, { pos: [0, F + 5.05, 0], color: PAL.coral, open: true });
+  ringFlat(7.55, 7.95, F + 5.13, true, PAL.coral);
+  ringFlat(7.7, 7.95, F + 4.97, false, PAL.coral);
+  B.cyl(5.35, 7.7, 1.0, 24, { pos: [0, F + 5.6, 0], color: PAL.coralDeep, jitter: 0.07, open: true });
+  // drum: a real shell (outer + inner wall), open to the front in three tall bays
+  const OPEN = Math.PI / 4, ARCH = 3.7, CEIL = 7.95, RI = 4.9;
+  B.cyl(5.2, 5.2, 8.6, 18, { pos: [0, F + 4.3, 0], color: PAL.ivory, flat: false, open: true, thetaStart: OPEN, thetaLength: Math.PI * 2 - OPEN * 2 });
+  B.cyl(5.2, 5.2, 8.6 - ARCH, 6, { pos: [0, F + (8.6 + ARCH) / 2, 0], color: PAL.ivory, flat: false, open: true, thetaStart: -OPEN, thetaLength: OPEN * 2 });
+  const wallIn = new THREE.Color(0xf6ead2);
+  B.cyl(RI, RI, CEIL, 18, { pos: [0, F + CEIL / 2, 0], scale: [-1, 1, 1], color: wallIn, open: true, thetaStart: OPEN, thetaLength: Math.PI * 2 - OPEN * 2 });
+  B.cyl(RI, RI, CEIL - ARCH, 6, { pos: [0, F + (CEIL + ARCH) / 2, 0], scale: [-1, 1, 1], color: wallIn, open: true, thetaStart: -OPEN, thetaLength: OPEN * 2 });
+  B.add(new THREE.RingGeometry(RI, 5.2, 6, 1, Math.PI / 4, Math.PI / 2), { pos: [0, F + ARCH, 0], rot: [Math.PI / 2, 0, 0], color: PAL.ivoryShade }); // soffit
+  B.cyl(5.28, 5.28, 0.34, 6, { pos: [0, F + ARCH + 0.17, 0], color: PAL.coral, open: true, thetaStart: -OPEN, thetaLength: OPEN * 2 });
+  B.cyl(4.82, 4.82, 0.34, 6, { pos: [0, F + ARCH + 0.17, 0], scale: [-1, 1, 1], color: PAL.coral, open: true, thetaStart: -OPEN, thetaLength: OPEN * 2 });
+  for (const s of [-1, 1]) {
+    // jamb piers at the ends of the opening, and a slim column each side of the middle bay
+    B.box(0.62, ARCH, 0.62, { pos: [s * Math.sin(OPEN) * 5.05, F + ARCH / 2, Math.cos(OPEN) * 5.05], rot: [0, s * OPEN, 0], color: PAL.ivoryShade });
+    const cx = s * Math.sin(Math.PI / 12) * 5.05, cz = Math.cos(Math.PI / 12) * 5.05;
+    B.cyl(0.2, 0.25, ARCH - 0.5, 8, { pos: [cx, F + ARCH / 2, cz], color: PAL.ivory, flat: false });
+    B.box(0.6, 0.25, 0.6, { pos: [cx, F + 0.125, cz], rot: [0, s * Math.PI / 12, 0], color: PAL.ivoryShade });
+    B.box(0.6, 0.25, 0.6, { pos: [cx, F + ARCH - 0.125, cz], rot: [0, s * Math.PI / 12, 0], color: PAL.coral });
+  }
   B.cyl(5.32, 5.32, 0.5, 24, { pos: [0, F + 8.2, 0], color: PAL.coral, flat: false });
   B.cyl(5.7, 5.45, 0.32, 24, { pos: [0, F + 8.75, 0], color: PAL.ivoryShade });
   // teal-copper dome with lighter ribs
@@ -106,18 +129,10 @@ export function buildArchive(kit, def) {
   B.add(new THREE.SphereGeometry(1.15, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), { pos: [0, domeY + 6.7, 0], color: PAL.tealDeep });
   B.ball(0.3, 1, { pos: [0, domeY + 8.05, 0], color: PAL.canvas });
   B.cone(0.12, 0.9, 5, { pos: [0, domeY + 8.6, 0], color: PAL.gold });
-  // door (a = 0 → +Z) with coral frame
-  B.box(2.3, 3.5, 0.3, { pos: [0, F + 1.75, 5.2], color: PAL.coral });
-  B.cyl(1.15, 1.15, 0.3, 12, { pos: [0, F + 3.5, 5.2], rot: [Math.PI / 2, 0, 0], color: PAL.coral });
-  B.box(1.7, 3.3, 0.3, { pos: [0, F + 1.65, 5.3], color: PAL.tealDeep });
-  B.cyl(0.85, 0.85, 0.3, 12, { pos: [0, F + 3.3, 5.3], rot: [Math.PI / 2, 0, 0], color: PAL.tealDeep });
-  B.box(0.06, 3.3, 0.04, { pos: [0, F + 1.65, 5.47], color: PAL.canvas });
-  B.ball(0.1, 0, { pos: [0.25, F + 1.6, 5.5], color: PAL.canvas });
-  B.ball(0.1, 0, { pos: [-0.25, F + 1.6, 5.5], color: PAL.canvas });
-  // front steps down from the stylobate
-  for (let s = 0; s < 3; s++) B.box(3.4, 0.3, 0.6, { pos: [0, F - 0.15 - s * 0.3, 8.0 + s * 0.55], color: PAL.ivoryShade });
+  // front steps down from the plinth (0.28 risers)
+  for (let s = 0; s < 3; s++) B.box(3.6, 0.28, 0.62, { pos: [0, F - 0.13 - (s + 1) * 0.28, 8.0 + s * 0.55], color: PAL.ivoryShade });
   // tall arched windows between the columns + round clerestory windows above
-  for (let i = 1; i < NCOL; i++) {
+  for (let i = 2; i < NCOL - 1; i++) {
     const a = (i / NCOL) * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a);
     B.box(1.3, 2.9, 0.2, { pos: [sx * 5.14, F + 2.55, cz * 5.14], rot: [0, a, 0], color: PAL.ivoryShade });
     W.box(0.95, 2.4, 0.2, { pos: [sx * 5.2, F + 2.5, cz * 5.2], rot: [0, a, 0] });
@@ -129,8 +144,148 @@ export function buildArchive(kit, def) {
     B.cyl(0.6, 0.6, 0.16, 10, { pos: [sx * 5.16, F + 7.0, cz * 5.16], rot: [Math.PI / 2, a, 0], color: PAL.coral });
     W.cyl(0.44, 0.44, 0.2, 10, { pos: [sx * 5.2, F + 7.0, cz * 5.2], rot: [Math.PI / 2, a, 0] });
   }
+
+  // ---- The Reading Room (walk in through the open bays) ----------------
+  const SECTIONS = ['Stories for sleepless nights', 'Maps of places not yet built', 'Apologies, accepted', 'First drafts, kept kindly', 'Letters to the rain', 'Instructions for kites', 'Songs with missing verses', 'Answers still looking for questions', 'Things said by lamplight'];
+  const plaques = [];
+  const shelfCols = bookCols0.concat([PAL.ivory, PAL.slate, PAL.coralSoft]);
+  // night-blue ceiling with gold stars, chandelier ring
+  B.add(new THREE.CircleGeometry(RI, 24), { pos: [0, F + CEIL - 0.03, 0], rot: [Math.PI / 2, 0, 0], color: 0x263a66 });
+  for (let i = 0; i < 46; i++) {
+    const a = rng() * 6.28, r = Math.sqrt(rng()) * 4.5;
+    G.octa(rng.range(0.05, 0.11), { pos: [Math.cos(a) * r, F + CEIL - 0.1, Math.sin(a) * r], color: i % 5 ? 0xffe2a0 : 0xffffff });
+  }
+  B.cyl(0.03, 0.03, 2.3, 4, { pos: [0, F + CEIL - 1.15, 0], color: PAL.woodDark });
+  B.torus(1.5, 0.07, 5, 16, { pos: [0, F + CEIL - 2.3, 0], rot: [Math.PI / 2, 0, 0], color: PAL.gold });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * 6.28;
+    G.ball(0.17, 0, { pos: [Math.cos(a) * 1.5, F + CEIL - 2.5, Math.sin(a) * 1.5], color: 0xffe2a0 });
+    if (i % 2 === 0) B.box(0.03, 0.03, 3.0, { pos: [0, F + CEIL - 2.3, 0], rot: [0, a, 0], color: PAL.woodDark });
+  }
+  // floor inlay
+  ringFlat(3.25, 3.45, F + 0.012, true, PAL.coral);
+  ringFlat(3.55, 3.62, F + 0.012, true, PAL.tealDeep);
+  // shelves in nine bays, two tiers, with a brass section plate over each
+  for (let i = 2; i <= 10; i++) {
+    const a = (i / NCOL) * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a);
+    B.push({ pos: [sx * 4.6, F, cz * 4.6], rot: [0, a + Math.PI, 0] });
+    const Wd = 2.2;
+    B.box(Wd, 7.3, 0.06, { pos: [0, 3.65, -0.2], color: PAL.woodDark });
+    for (const s of [-1, 1]) B.box(0.1, 7.3, 0.44, { pos: [s * (Wd / 2), 3.65, 0], color: PAL.wood });
+    for (let tier = 0; tier < 2; tier++) {
+      const y0 = tier ? 3.95 : 0.1, rows = 4, gap = tier ? 0.82 : 0.8;
+      for (let r = 0; r <= rows; r++) B.box(Wd, 0.08, 0.44, { pos: [0, y0 + r * gap, 0], color: PAL.wood });
+      for (let r = 0; r < rows; r++) {
+        let bx = -Wd / 2 + 0.1;
+        while (bx < Wd / 2 - 0.3) {
+          const bw = tier ? rng.range(0.24, 0.5) : rng.range(0.13, 0.26), bh = rng.range(0.48, 0.68);
+          if (rng() < 0.1) { bx += bw; continue; }
+          B.box(bw, bh, 0.28, { pos: [bx + bw / 2, y0 + r * gap + 0.04 + bh / 2, 0.02], color: rng.pick(shelfCols), jitter: tier ? 0.12 : 0 });
+          bx += bw + 0.02;
+        }
+      }
+    }
+    B.box(Wd + 0.2, 0.2, 0.52, { pos: [0, 3.6, 0.02], color: PAL.coral });
+    B.box(1.7, 0.3, 0.04, { pos: [0, 3.6, 0.29], color: PAL.gold });
+    B.pop();
+    plaques.push({ a, text: SECTIONS[i - 2] });
+  }
+  // pilasters with lamps between the bays
+  for (let i = 2; i < 10; i++) {
+    const a = ((i + 0.5) / NCOL) * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a);
+    B.box(0.3, CEIL, 0.2, { pos: [sx * 4.8, F + CEIL / 2, cz * 4.8], rot: [0, a, 0], color: PAL.ivoryShade });
+    B.box(0.12, 0.12, 0.3, { pos: [sx * 4.6, F + 3.05, cz * 4.6], rot: [0, a, 0], color: PAL.gold });
+    G.ball(0.14, 0, { pos: [sx * 4.45, F + 2.95, cz * 4.45], color: 0xffe2a0 });
+  }
+  // rolling ladder against one bay
+  {
+    const a = (4 / NCOL) * Math.PI * 2;
+    B.push({ pos: [Math.sin(a) * 4.15, F, Math.cos(a) * 4.15], rot: [0, a + Math.PI, 0] });
+    for (const s of [-1, 1]) B.box(0.07, 3.7, 0.07, { pos: [0.55 + s * 0.3, 1.8, 0.25], rot: [0.2, 0, 0], color: PAL.woodDark });
+    for (let r = 0; r < 7; r++) B.box(0.6, 0.05, 0.07, { pos: [0.55, 0.4 + r * 0.48, 0.52 - r * 0.097], color: PAL.wood });
+    B.pop();
+  }
+  // the great open book on its dais
+  B.cyl(1.55, 1.7, 0.2, 16, { pos: [0, F + 0.1, 0], color: 0x8296ad });
+  B.cyl(0.32, 0.55, 1.0, 8, { pos: [0, F + 0.7, 0], color: PAL.ivoryShade });
+  B.cyl(0.6, 0.34, 0.16, 8, { pos: [0, F + 1.2, 0], color: PAL.coral });
+  B.push({ pos: [0, F + 1.42, 0.05], rot: [0.5, 0, 0] });
+  B.box(2.7, 0.1, 1.8, { color: PAL.coralDeep });
+  B.box(1.28, 0.1, 1.66, { pos: [-0.66, 0.08, 0], rot: [0, 0, 0.06], color: PAL.ivory });
+  B.box(1.28, 0.1, 1.66, { pos: [0.66, 0.08, 0], rot: [0, 0, -0.06], color: PAL.ivory });
+  B.pop();
+  // cushions to read on, and the hall's own cat
+  [[2.5, 1.3, PAL.coral], [-2.6, 0.6, PAL.teal], [-1.9, -2.3, PAL.canvas], [2.2, -2.0, PAL.lilac]].forEach(([x, z, col]) => {
+    B.cyl(0.5, 0.55, 0.22, 9, { pos: [x, F + 0.11, z], color: col, jitter: 0.06 });
+  });
+  kit.cat(B, -2.6, F + 0.22, 0.6, 1.2, 0xf2e6d0, true);
   B.pop();
   W.pop();
+
+  // section plates over the shelves (one small atlas, one draw call)
+  {
+    const n = plaques.length, c = document.createElement('canvas'); c.width = 512; c.height = 64 * n;
+    const x = c.getContext('2d');
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const P = [], U = [];
+    plaques.forEach((pl, k) => {
+      x.fillStyle = '#e9b949'; x.fillRect(0, k * 64, 512, 64);
+      x.strokeStyle = '#8a5a1c'; x.lineWidth = 4; x.strokeRect(6, k * 64 + 6, 500, 52);
+      x.fillStyle = '#3a2a14';
+      let size = 34; x.font = `italic ${size}px "Instrument Serif", Georgia, "Times New Roman", serif`;
+      while (x.measureText(pl.text).width > 470 && size > 18) { size -= 1; x.font = `italic ${size}px "Instrument Serif", Georgia, "Times New Roman", serif`; }
+      x.fillText(pl.text, 256, k * 64 + 34);
+      const sa = Math.sin(pl.a), ca = Math.cos(pl.a), r = 4.6 - 0.32;
+      const cx = ROT.x + sa * r, cy = 0.15 + F + 3.6, cz = ROT.z + ca * r, hx = -ca * 0.85, hz = sa * 0.85, hy = 0.15;
+      const v0 = 1 - (k + 1) / n, v1 = 1 - k / n;
+      P.push(cx - hx, cy - hy, cz - hz, cx + hx, cy - hy, cz + hz, cx + hx, cy + hy, cz + hz, cx - hx, cy - hy, cz - hz, cx + hx, cy + hy, cz + hz, cx - hx, cy + hy, cz - hz);
+      U.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1);
+    });
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3 })));
+  }
+  // the pages of the great book — actually readable
+  {
+    const serif = (px, it = true) => `${it ? 'italic ' : ''}${px}px "Instrument Serif", Georgia, "Times New Roman", serif`;
+    const page = (draw) => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 664;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff6e2'; x.fillRect(0, 0, 512, 664);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      draw(x);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 });
+    };
+    const lines = (x, rows, y, px, lh, col) => { x.fillStyle = col; x.font = serif(px); rows.forEach((r, i) => x.fillText(r, 256, y + i * lh)); };
+    const left = page((x) => {
+      x.fillStyle = '#b5532f'; x.font = '600 24px "DM Sans", Helvetica, Arial, sans-serif';
+      x.fillText('THE RAIN ARCHIVE'.split('').join(' '), 256, 84);
+      x.fillStyle = '#d9513f'; x.fillRect(206, 114, 100, 4);
+      lines(x, ["Today's page"], 196, 78, 80, '#243b3a');
+      lines(x, ['Every story ever told', 'to the rain is kept here,', 'and the rain has heard', 'a great many.'], 320, 44, 58, '#34504e');
+      x.fillStyle = '#2fa39a'; x.font = serif(30); x.fillText('~  1  ~', 256, 610);
+    });
+    const right = page((x) => {
+      lines(x, ['Borrow anything.', 'Bring it back changed.'], 130, 52, 70, '#243b3a');
+      x.fillStyle = '#d9513f'; x.fillRect(206, 262, 100, 4);
+      lines(x, ['Nothing in this room', 'is ever overdue.'], 336, 46, 60, '#34504e');
+      lines(x, ['The rest of this page', 'is yours.'], 486, 38, 50, '#2f8f88');
+      x.fillStyle = '#2fa39a'; x.font = serif(30); x.fillText('~  2  ~', 256, 610);
+    });
+    const bk = new THREE.Group();
+    bk.position.set(ROT.x, 0.15 + F + 1.42, ROT.z + 0.05); bk.rotation.x = 0.5;
+    [[-0.66, 0.06, left], [0.66, -0.06, right]].forEach(([px, rz, mat]) => {
+      const pg = new THREE.Group(); pg.position.set(px, 0.08, 0); pg.rotation.z = rz;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 1.61), mat);
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.056; m.receiveShadow = true;
+      pg.add(m); bk.add(pg);
+    });
+    group.add(bk);
+  }
 
   // gutter from the ambulatory roof down to a cistern on the cloud side
   {
@@ -155,7 +310,7 @@ export function buildArchive(kit, def) {
     B.pop();
     return y + h;
   };
-  const bookCols = [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.coralDeep, PAL.tealDeep, PAL.berry];
+  const bookCols = bookCols0;
   const stack = (x, z, n, s = 1, seed = 0) => {
     let y = heightAt(x, z) - 0.05;
     for (let i = 0; i < n; i++) {

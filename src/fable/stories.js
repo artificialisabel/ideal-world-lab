@@ -39,8 +39,10 @@ export const PLACES = [
     text: 'Bruised pears go in the barrow, and the barrow goes to the bakery. Nothing here is thrown away for being imperfect.' },
 
   // --- Rain Archive ---
-  { id: 'archive-rotunda', island: 'archive', at: [1, 7, -4], radius: 9, name: 'The Rain Archive',
+  { id: 'archive-rotunda', island: 'archive', at: [1, 7, 3.2], radius: 10, name: 'The Rain Archive',
     text: 'Every story is kept here, including the ones that turned out to be wrong, carefully labelled as such.', anchor: 'rotunda' },
+  { id: 'archive-reading', island: 'archive', at: [1, 2.4, -2.0], radius: 5, name: 'The Reading Room',
+    text: 'Walk in; there is no door to close. The shelves climb to a painted night, and the great book in the middle is open to today\'s page, half of it left blank for you.' },
   { id: 'archive-cloud', island: 'archive', at: [-10, 10, 6.5], radius: 9, name: 'The Kept Cloud',
     text: 'It only rains on the roof and the ferns. The cloud was asked nicely, a long time ago, and agreed.', anchor: 'cloud' },
   { id: 'archive-nooks', island: 'archive', at: [8.6, 2, 12.6], radius: 5, name: 'The Reading Nooks',

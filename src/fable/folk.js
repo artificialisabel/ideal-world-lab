@@ -16,7 +16,7 @@ const FOLK = [
   ['orchard', 0.3, -1.6, { y: 6.28, child: 1, look: [20, 16] }],
   // Rain Archive
   ['archive', 6.1, 16.6, { seat: 1, look: [5.2, 16.2] }], ['archive', -4.3, 14.0, { seat: 1, look: [-5.2, 13.6] }], ['archive', 16.4, 3.9, { seat: 1, look: [17.2, 3.2], child: 1 }],
-  ['archive', 1.0, 3.4, { look: [1, 12] }], ['archive', -4.6, 8.3, { child: 1, look: [-10, 6.5] }], ['archive', 12.6, -1.2, { look: [14.6, -1.6] }],
+  ['archive', -1.2, 2.3, { look: [1, 12] }], ['archive', 3.2, -6.0, { seat: 1, look: [1, -4] }], ['archive', -4.6, 8.3, { child: 1, look: [-10, 6.5] }], ['archive', 12.6, -1.2, { look: [14.6, -1.6] }],
   // Windward Mill
   ['mill', 8.6, 5.6, { look: [2, 3], hat: 1 }], ['mill', 6.4, 1.3, { child: 1, look: [6, 30] }], ['mill', -15.3, 7.9, { child: 1, look: [-15, 30] }],
   ['mill', 16.4, 2.8, { child: 1, look: [16, 30] }], ['mill', -2.6, 17.5, { child: 1, look: [-3, 40] }], ['mill', -6.6, -1.2, { look: [0, 6] }],
