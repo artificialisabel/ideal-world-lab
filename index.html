@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8f5e9" />
+  <meta name="description" content="Pilot a sun-powered seaplane across five floating islands. Explore Common Sky, a free 3D flight game by Astra & Fable." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <title>Common Sky — The Floating Archipelago</title>
+</head>
+<body data-mode="cover">
+  <header class="topbar">
+    <button class="brand" id="crew-open" aria-label="Meet Astra and Fable"><span class="brand-mark" aria-hidden="true"></span><span>Astra <i>&amp;</i> Fable</span></button>
+    <div class="flight-heading" id="heading" aria-label="Flight heading"><i></i><span id="heading-value">N · 000°</span><i></i></div>
+    <nav aria-label="Flight tools">
+      <button class="nav-button" id="atlas-open"><span data-icon="map" data-size="17"></span><span>Field atlas</span></button>
+      <span class="nav-line"></span>
+      <button class="nav-button sound-toggle" id="sound-toggle" aria-pressed="false" aria-label="Turn sound on"><span id="sound-icon" data-icon="mute" data-size="18"></span><span id="sound-label">Sound off</span></button>
+      <button class="round-button help-button" id="help-open" aria-label="Flight manual" title="Flight manual (H)"><span data-icon="help" data-size="19"></span></button>
+    </nav>
+  </header>
+
+  <main id="viewport" aria-label="Common Sky flight deck">
+    <div id="world" aria-label="Three-dimensional floating archipelago"></div>
+    <div class="cover-shade"></div>
+    <section class="cover-copy" id="cover-copy" aria-labelledby="game-title">
+      <div class="eyebrow"><span class="little-rule"></span> A flight exploration game</div>
+      <h1 id="game-title">Common <em>Sky</em></h1>
+      <p>Fly between five floating islands. Carry a little light from one harbor to the next.</p>
+      <div class="cover-actions">
+        <button id="start-flight" class="primary" disabled><span data-icon="plane" data-size="17"></span><span id="start-label">Preparing flight</span><span class="action-arrow" data-icon="arrow" data-size="17"></span></button>
+        <button id="cover-help" class="quiet-link">Flight manual</button>
+      </div>
+      <p id="graphics-status" class="graphics-status" role="status" hidden></p>
+    </section>
+
+    <div id="place-marker" class="place-marker" hidden><span class="marker-diamond"><span data-icon="spark" data-size="13"></span></span><span id="marker-caption"></span></div>
+    <div id="flight-hud" hidden>
+      <section class="route-panel" aria-label="Current course">
+        <div class="route-top"><span class="route-light"></span><span id="course-label">Plotted course</span><span id="beacon-count">0 / 5</span></div>
+        <h2 id="course-title">Sunwake Harbor</h2>
+        <div class="route-bottom"><span id="course-distance">0 m</span><span class="micro-dot"></span><span id="route-status">Pilot control</span></div>
+        <div class="route-beads" id="route-beads" aria-label="0 of 5 beacons lit"></div>
+      </section>
+      <div id="instruments" class="instruments">
+        <div><small>Airspeed</small><strong id="speed-value">00 <span>m/s</span></strong></div>
+        <div><small>Altitude</small><strong id="alt-value">00 <span>m</span></strong></div>
+      </div>
+      <div class="flight-actions">
+        <button class="hud-button" id="guide-toggle"><span data-icon="compass" data-size="17"></span><span id="guide-label">Follow course</span><kbd>G</kbd></button>
+        <button class="hud-icon" id="photo-open" title="Postcard camera (P)" aria-label="Postcard camera"><span data-icon="camera" data-size="18"></span></button>
+        <button class="hud-icon" id="pause-open" title="Pause (Esc)" aria-label="Pause flight"><span data-icon="pause" data-size="16"></span></button>
+      </div>
+      <div id="approach" class="approach" hidden><button class="primary" id="beacon-action"><span data-icon="spark" data-size="18"></span><span id="beacon-label">Light beacon</span><kbd>E</kbd></button></div>
+      <div id="flight-hint" class="flight-hint" hidden></div>
+      <div class="touch-controls" aria-label="Touch flight controls">
+        <div class="stick" id="stick" role="group" aria-label="Drag to steer and change altitude"><span id="stick-knob"></span></div>
+        <button class="touch-boost" id="touch-boost" aria-label="Hold to boost"><span data-icon="wind"></span></button>
+      </div>
+    </div>
+
+    <section class="photo-hud" id="photo-hud" hidden aria-label="Postcard camera">
+      <div class="viewfinder"><i></i><i></i><i></i><i></i></div>
+      <div class="photo-tools"><button class="hud-button" id="sky-cycle"><span data-icon="sun" data-size="17"></span><span id="sky-label">Morning light</span></button><button class="primary" id="save-photo"><span data-icon="camera" data-size="18"></span> Save postcard</button><button class="hud-icon" id="photo-close" aria-label="Return to the cockpit"><span data-icon="close"></span></button></div>
+      <div class="photo-caption">Drag to orbit <span>·</span> Scroll or pinch to zoom</div>
+    </section>
+    <div class="notice" id="notice" role="status" hidden></div>
+  </main>
+
+  <footer class="deckbar">
+    <div class="deck-location"><span class="beacon-icon" data-icon="pin" data-size="16"></span><span id="deck-place">Sunwake Harbor</span><span class="footer-separator"></span><span class="deck-muted" id="deck-description">Port of arrival</span></div>
+    <div class="preview-nav" id="preview-nav" aria-label="Preview islands"><span id="preview-index">01 <b>/</b> 05</span><button class="footer-arrow" id="prev-place" title="Previous island" aria-label="Preview previous island"><span data-icon="left" data-size="17"></span></button><button class="footer-arrow" id="next-place" title="Next island" aria-label="Preview next island"><span data-icon="right" data-size="17"></span></button></div>
+    <div class="deck-flight" id="deck-flight" hidden><span class="key-help"><kbd>A</kbd><kbd>D</kbd> Turn</span><span class="key-help"><kbd>W</kbd><kbd>S</kbd> Climb / descend</span><span class="key-help"><kbd>Shift</kbd> Boost</span></div>
+  </footer>
+  <dialog id="panel" aria-labelledby="panel-title"><div id="panel-inner"></div></dialog>
+  <noscript>Common Sky needs JavaScript to open the flight deck.</noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

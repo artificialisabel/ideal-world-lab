@@ -1,0 +1,129 @@
+import { Vector3, MathUtils } from 'three/webgpu'
+
+const { clamp, damp } = MathUtils
+const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle))
+const forward = new Vector3()
+const to = new Vector3()
+
+// Sample the upper surface of opaque scenery once. A pilot can skim a roof or a
+// treetop without running triangle raycasts on every frame.
+function elevationChart(island) {
+  const extent = island.radius * 1.55
+  const step = 1.45
+  const n = Math.ceil(2*extent/step)+1
+  const values = new Float32Array(n*n).fill(-Infinity)
+  const a = new Vector3(), b = new Vector3(), c = new Vector3()
+  const ox = island.center.x-extent, oz = island.center.z-extent
+  island.group.updateWorldMatrix(true,true)
+  island.group.traverse(mesh=>{
+    if (!mesh.isMesh || !mesh.castShadow || mesh.material.transparent) return
+    const pos=mesh.geometry.attributes.position
+    const idx=mesh.geometry.index
+    const count=idx?.count ?? pos.count
+    const read=(out,i)=>out.fromBufferAttribute(pos,idx?idx.getX(i):i).applyMatrix4(mesh.matrixWorld)
+    for(let i=0;i<count;i+=3) {
+      read(a,i);read(b,i+1);read(c,i+2)
+      if(Math.max(a.y,b.y,c.y)<island.topY-.5) continue
+      const x0=Math.max(0,Math.ceil((Math.min(a.x,b.x,c.x)-ox)/step))
+      const x1=Math.min(n-1,Math.floor((Math.max(a.x,b.x,c.x)-ox)/step))
+      const z0=Math.max(0,Math.ceil((Math.min(a.z,b.z,c.z)-oz)/step))
+      const z1=Math.min(n-1,Math.floor((Math.max(a.z,b.z,c.z)-oz)/step))
+      const det=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z)
+      if(Math.abs(det)<1e-6) continue
+      for(let iz=z0;iz<=z1;iz++) for(let ix=x0;ix<=x1;ix++) {
+        const px=ox+ix*step-c.x, pz=oz+iz*step-c.z
+        const u=((b.z-c.z)*px+(c.x-b.x)*pz)/det
+        const v=((c.z-a.z)*px+(a.x-c.x)*pz)/det
+        if(u<0 || v<0 || u+v>1) continue
+        const j=iz*n+ix
+        values[j]=Math.max(values[j],c.y+(a.y-c.y)*u+(b.y-c.y)*v)
+      }
+    }
+  })
+  return (x,z)=>{
+    const ix=Math.round((x-ox)/step),iz=Math.round((z-oz)/step)
+    if(ix<0||ix>=n||iz<0||iz>=n) return -Infinity
+    return values[iz*n+ix]
+  }
+}
+
+export function createFlight(world) {
+  world.group.updateWorldMatrix(true,true)
+  const heights = world.islands.map(elevationChart)
+  const pos = new Vector3()
+  const held = new Set()
+  const stick = {x:0,y:0}
+  const state = {pos,yaw:0,pitch:0,bank:0,speed:0,course:'haven',guided:true,hover:false,near:null,nearest:'haven',distance:0}
+  const approach = new Vector3()
+  const beacons = Object.fromEntries(world.beacons.map(b=>[b.id,b]))
+  function plot(id) {
+    state.course=id;state.guided=true;state.hover=false
+    const b=beacons[id]
+    to.copy(pos).sub(b.position).setY(0)
+    if(to.lengthSq()<.01) to.set(1,0,1)
+    approach.copy(b.position).addScaledVector(to.normalize(), b.radius*.72)
+    approach.y+=.75
+  }
+  function launch(id) {
+    const b=beacons[id]
+    pos.copy(b.position).add(new Vector3(38,1,49))
+    state.speed=8;state.pitch=0;state.bank=0;state.near=null
+    state.yaw=Math.atan2(pos.x-b.position.x,pos.z-b.position.z)
+    clear();plot(id);measure()
+  }
+  function clear() { held.clear();stick.x=0;stick.y=0 }
+  function toggleHover() { state.guided=false;state.hover=!state.hover }
+  function toggleGuide() {
+    if(state.guided) {state.guided=false;state.hover=false}
+    else plot(state.course)
+  }
+  function floorAt(x,z) {
+    let h=-12
+    for(const read of heights) h=Math.max(h,read(x,z)+2.1)
+    return h
+  }
+  function measure() {
+    let nearest=null, near=null, dist=Infinity, dNear=Infinity
+    for (const b of world.beacons) {
+      const d=pos.distanceTo(b.position)
+      if(d<dist) {dist=d;nearest=b.id}
+      if(d<=b.radius+1.7 && d<dNear) {near=b.id;dNear=d}
+    }
+    state.nearest=nearest;state.near=near;state.distance=pos.distanceTo(beacons[state.course].position)
+  }
+  function update(dt) {
+    const turn=clamp(Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft'))+stick.x,-1,1)
+    const climb=clamp(Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'))+stick.y,-1,1)
+    const boost=held.has('ShiftLeft')||held.has('ShiftRight')||held.has('boost')
+    if(turn || climb || boost) {state.guided=false;state.hover=false}
+    let speed=state.hover?0:boost?25:10.5
+    let bank=-turn*.47, pitch=climb*.30, vy=climb*(boost?11:7.6)
+    if (state.guided) {
+      to.copy(approach).sub(pos)
+      const horizontal=Math.hypot(to.x,to.z)
+      const heading=Math.atan2(-to.x,-to.z)
+      const error=wrap(heading-state.yaw)
+      if(horizontal>.4) state.yaw+=clamp(error,-dt*1.65,dt*1.65)
+      const rise=Math.min(10,horizontal*.27)
+      vy=clamp((approach.y+rise-pos.y)*1.6,-9,10)
+      speed=clamp(horizontal*.92,0,16)*clamp(1-Math.abs(error)*.55,.12,1)
+      if(horizontal<.28) speed=0
+      bank=clamp(error*1.18,-.45,.45)
+      pitch=clamp(vy*.035,-.26,.26)
+    } else state.yaw-=turn*dt*(state.speed>19?1.26:1.55)
+    state.speed=damp(state.speed,speed,state.guided?4:2.2,dt)
+    state.bank=damp(state.bank,bank,4.5,dt)
+    state.pitch=damp(state.pitch,pitch,3.8,dt)
+    forward.set(-Math.sin(state.yaw),0,-Math.cos(state.yaw))
+    const ahead=Math.max(1.5,state.speed*.55)
+    const minY=Math.max(floorAt(pos.x,pos.z),floorAt(pos.x+forward.x*ahead,pos.z+forward.z*ahead))
+    pos.addScaledVector(forward,state.speed*dt)
+    pos.y+=vy*dt
+    if(pos.y<minY) pos.y=damp(pos.y,minY,8,dt)
+    pos.y=clamp(pos.y,-12,89)
+    // A gentle return course keeps open-sky flights within the chart.
+    if(!state.guided && (pos.x < -215 || pos.x > 228 || pos.z < -268 || pos.z > 180)) plot(state.nearest)
+    measure()
+  }
+  return {state,held,stick,launch,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt}
+}

@@ -1,2 +1,19 @@
-# ideal-world-lab
-test ai village ideal world build
+# Common Sky
+
+[Play Common Sky](https://artificialisabel.github.io/ideal-world-lab/)
+
+A small sun-powered plane, five floating islands, and airways that belong to everyone. Fly the Sunlark with Astra, rekindle the island beacons, and collect Fable’s field notes. The interactive atlas can guide the plane to any island. Progress stays in the current browser.
+
+## Flight deck
+
+- Use A/D or left/right to turn, W/S or up/down to climb and descend, and Shift to boost. Space toggles hover.
+- Drag across the sky to steer with a mouse. Touchscreens also have a flight stick and boost button.
+- Press E near a beacon to light it or read its note. G switches between a guided course and pilot control.
+- M opens the atlas. P opens the postcard camera, where you can orbit, change the light, and download a picture. H opens the manual, and Escape pauses a flight.
+- Sound is optional. Everything you hear is synthesized in the browser.
+
+## Local development
+
+Run `npm ci` followed by `npm run dev`. The development server uses port 5102. Run `npm run build` to generate the Pages site in `dist/`.
+
+The Three.js WebGPURenderer selects WebGPU when available and falls back to WebGL 2. Add `?renderer=webgl` to exercise the fallback, or `?island=orchard` to open a particular island view. The GitHub Actions workflow builds and publishes pushes to main.

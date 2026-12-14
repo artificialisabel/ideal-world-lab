@@ -1,0 +1,55 @@
+export const places = [
+  {
+    id: 'haven', name: 'Sunwake Harbor', kind: 'Port of arrival', x: 0, y: 0, z: 0, radius: 25,
+    description: 'A striped lighthouse keeps watch over the docks. Every arriving vessel has a berth here.',
+    note: 'Each evening, someone walks down to the pier and lights the last lantern by hand. It is a promise to the next traveler. There will always be room.',
+    gift: 'A light for every landing', color: '#c85e3f', pitch: 261.63,
+  },
+  {
+    id: 'orchard', name: 'Canopy Orchard', kind: 'Community garden', x: -78, y: 7, z: -62, radius: 21,
+    description: 'Fruit trees grow on sheltered terraces. Pick what you need and carry a few seeds onward.',
+    note: 'The planting books have no column for an owner. They record who planted a tree, who last watered it, and which branch makes the best seat.',
+    gift: 'A harvest to share', color: '#658555', pitch: 329.63,
+  },
+  {
+    id: 'archive', name: 'Rain Archive', kind: 'Public library', x: 18, y: 14, z: -140, radius: 23,
+    description: 'A library in the path of the rain, where stories travel freely between islands.',
+    note: 'A librarian left the reading room open during a storm. By morning, every stranded pilot had added a page to the same book. There are seven volumes now.',
+    gift: 'A story for the road', color: '#578685', pitch: 392.00,
+  },
+  {
+    id: 'mill', name: 'Windward Mill', kind: 'Energy cooperative', x: 104, y: 5, z: -76, radius: 24,
+    description: 'The mill catches the steady eastern wind and sends its power to every shore.',
+    note: 'The first blades were cut from the sails of five retired ships. When the wind changes, you can still hear the old rigging sing.',
+    gift: 'Power on the wind', color: '#b68144', pitch: 440.00,
+  },
+  {
+    id: 'observatory', name: 'Starfall Observatory', kind: 'Open observatory', x: 98, y: 18, z: 32, radius: 19,
+    description: 'The highest windows in the commons are open to anyone who wants to look up.',
+    note: 'The telescope has a second eyepiece set low enough for a child. The first discovery recorded from it was a moon the grown-ups had missed.',
+    gift: 'A sky for everyone', color: '#777498', pitch: 523.25,
+  },
+]
+
+export const byId = Object.fromEntries(places.map(p => [p.id, p]))
+export const placeNumber = id => String(places.findIndex(p => p.id === id) + 1).padStart(2, '0')
+
+const storageKey = 'common-sky-log-v1'
+
+export function loadLog() {
+  let data = {}
+  try { data = JSON.parse(localStorage.getItem(storageKey)) || {} } catch {}
+  const valid = list => [...new Set(Array.isArray(list) ? list.filter(id => byId[id]) : [])]
+  return { lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
+}
+
+export function saveLog(log) {
+  try { localStorage.setItem(storageKey, JSON.stringify(log)) } catch {}
+}
+
+// Grid references on the local aeronautical chart. Positive Z points south.
+export function gridRef(x, z) {
+  const col = Math.min(9, Math.max(0, Math.floor((x + 146) / 34)))
+  const row = Math.min(9, Math.max(0, Math.floor((z + 190) / 30)))
+  return String.fromCharCode(65 + col) + String(row + 1)
+}
