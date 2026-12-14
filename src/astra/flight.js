@@ -79,6 +79,16 @@ export function createFlight(world) {
       }
     }
   }
+  function restore(snapshot) {
+    pos.fromArray(snapshot.pos)
+    const floor=floorAt(pos.x,pos.z,pos.y),ceiling=ceilingAt(pos.x,pos.z,pos.y)
+    pos.y=clamp(pos.y,floor,ceiling)
+    state.yaw=snapshot.yaw;state.pitch=state.bank=0;state.speed=snapshot.speed
+    state.course=snapshot.course;state.guided=snapshot.guided;state.hover=snapshot.hover
+    clear()
+    if(state.guided)plot(state.course)
+    measure()
+  }
   function stage(position,target,id) {
     pos.fromArray(position);state.course=id;state.guided=false;state.hover=false;state.speed=10.5
     state.yaw=Math.atan2(pos.x-target.x,pos.z-target.z);state.pitch=state.bank=0
@@ -163,5 +173,5 @@ export function createFlight(world) {
     if(!state.guided && (pos.x < -215 || pos.x > 228 || pos.z < -268 || pos.z > 180)) plot(state.nearest)
     measure()
   }
-  return {state,held,stick,launch,stage,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt}
+  return {state,held,stick,launch,stage,restore,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt}
 }

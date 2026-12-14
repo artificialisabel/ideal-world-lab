@@ -31,3 +31,11 @@ Open **Sky post** to choose a dispatch. Visit the sender’s postbox at the isla
 Open the **Astra & Fable** crew card or visit Astra’s workbench at Sunwake Harbor to choose an aircraft livery and fly one of three wind trails. Steer through each brass hoop to record a personal best. The completed postal round adds an Air Mail livery.
 
 V switches between chase and cockpit views. The cockpit instruments show airspeed, heading, and altitude. The pause menu and flight manual also open the graphics and lighting settings.
+
+## Starfall telescope
+
+Choose Starfall Observatory in the atlas and open its telescope. Connect three to twelve stars, name your constellation, and save it to your night sky. You can download a celestial postcard or copy a link that carries the entire drawing. Opening a visitor’s link preserves your own saved constellation.
+
+## Returning to the islands
+
+The title screen resumes your last flight or island walk, including the walking camera. Beacon lights, notebook entries, postal stamps, aircraft paint, wind-trail records, and the star chart stay in the current browser. Sound settings include a volume control. With sound on, each island has its own soundscape, and the Low Chimes ring when a plane approaches.

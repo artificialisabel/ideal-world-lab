@@ -162,6 +162,14 @@ export function createShore(world,scene) {
     })
     avatar.group.visible=true;avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;measure()
   }
+  function restore(snapshot) {
+    enter(snapshot.island)
+    const [x,,z]=snapshot.pos
+    const point=map.safe(x,z)?{x,z}:map.coords(map.closest(x,z))
+    pos.set(point.x,map.height(point.x,point.z),point.z)
+    state.yaw=snapshot.yaw;state.azimuth=snapshot.azimuth;state.elevation=snapshot.elevation;state.zoom=snapshot.zoom
+    avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;measure()
+  }
   function exit(){clear();route=[];goal=null;avatar.group.visible=false;ring.visible=false}
   function walkTo(x,z,id=null) {
     route=map.path(pos,x,z)
@@ -221,5 +229,5 @@ export function createShore(world,scene) {
   }
   function orbit(dx,dy){state.azimuth=(state.azimuth-dx*.007)%TAU;state.elevation=clamp(state.elevation+dy*.004,.12,1.20)}
   function zoom(factor){state.zoom=clamp(state.zoom*factor,4.2,16)}
-  return {state,avatar,held,stick,padFor,enter,exit,clear,walkTo,visit,update,orbit,zoom}
+  return {state,avatar,held,stick,padFor,enter,restore,exit,clear,walkTo,visit,update,orbit,zoom}
 }

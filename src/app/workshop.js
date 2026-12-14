@@ -54,7 +54,7 @@ export function createWorkshop({sim,log,sheet,close,write,launch}) {
       ['sky','Light',[['0','Morning'],['1','Dusk'],['2','Blue hour']],String(log.sky)],
     ]
     const html=rows.map(([id,name,opts,value])=>'<fieldset class="setting-row"><legend>'+name+'</legend>'+opts.map(([key,label])=>'<button data-setting="'+id+'" data-value="'+key+'" aria-pressed="'+(key===value)+'">'+label+'</button>').join('')+'</fieldset>').join('')
-    sheet('settings','Flight settings',html+'<p class="smallprint">Rendering with '+sim().backend+'. Your choices are saved on this device.</p><div class="sheet-actions"><button class="primary" id="settings-done">Done</button></div>')
+    sheet('settings','Flight settings',html+'<label class="volume-setting">Sound level <output id="volume-output">'+Math.round(log.volume*100)+'%</output><input id="volume-level" type="range" min="0" max="100" value="'+Math.round(log.volume*100)+'"></label><p class="smallprint">Rendering with '+sim().backend+'. Your choices are saved on this device.</p><div class="sheet-actions"><button class="primary" id="settings-done">Done</button></div>')
     document.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
       const name=b.dataset.setting,value=b.dataset.value
       if(name==='view'){log.cockpit=value==='cockpit';sim().setCockpit(log.cockpit)}
@@ -62,6 +62,10 @@ export function createWorkshop({sim,log,sheet,close,write,launch}) {
       if(name==='sky'){log.sky=Number(value);sim().setSky(log.sky)}
       document.querySelectorAll('[data-setting="'+name+'"]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));write()
     })
+    document.querySelector('#volume-level').oninput=e=>{
+      log.volume=Number(e.target.value)/100
+      document.querySelector('#volume-output').textContent=e.target.value+'%';write()
+    }
     document.querySelector('#settings-done').onclick=close
   }
   return {open,trails,settings}

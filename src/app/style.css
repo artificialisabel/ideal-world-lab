@@ -365,3 +365,40 @@ dialog.workshop-dialog { width:min(590px,calc(100vw - 32px)); }
 .setting-row { margin:20px 0 0; padding:0; border:0; }
 .setting-row legend { margin-bottom:7px; font-size:13px; font-weight:600; }
 .setting-row button { margin-right:5px; }
+.stars-hud { position:absolute; inset:0; pointer-events:none; color:#fff2cf; }
+.stars-hud button { pointer-events:auto; }
+.lens-vignette { position:absolute; inset:0; background:radial-gradient(ellipse at center,transparent 36%,#10223126 68%,#101e2c9c); }
+.telescope-readout { position:absolute; left:var(--side); top:24px; font:500 10px var(--mono); letter-spacing:.12em; color:#e9e5cc; }
+.watch-return { position:absolute; right:var(--side); top:19px; color:var(--ink); }
+.observed-chart { position:absolute; bottom:25px; left:var(--side); max-width:45%; }
+.observed-chart .eyebrow { color:#f0d8a2; font-size:9px; }
+.observed-chart .little-rule { background:#e5b776; }
+.observed-chart h2 { font:400 clamp(28px,3.2vw,59px)/1.04 var(--serif); letter-spacing:-.035em; margin-top:7px; overflow-wrap:anywhere; }
+.telescope-tools { position:absolute; bottom:26px; right:var(--side); display:flex; gap:6px; align-items:center; color:var(--ink); }
+dialog.star-dialog { width:min(745px,calc(100vw - 28px)); }
+.chart-editor>p { margin:9px 0 14px; }
+.star-field { position:relative; width:100%; height:clamp(205px,37vh,330px); overflow:hidden; border:1px solid #5b716e; border-radius:4px; }
+.star-field canvas { position:absolute; width:100%; height:100%; inset:0; }
+.star-pin { width:29px; height:29px; padding:0; border:1px solid transparent; border-radius:50%; position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center; background:transparent; }
+.star-pin i { width:9px; height:9px; background:#ffedc2; clip-path:polygon(50% 0,60% 37%,100% 50%,62% 60%,50% 100%,39% 62%,0 50%,37% 39%); }
+.star-pin:hover,.star-pin:focus-visible,.star-pin.tail { border-color:#e5d5a89c; background:#e4e1bd13; }
+.star-pin.joined i { width:14px; height:14px; background:#ffd98c; }
+.chart-tools { display:flex; align-items:center; gap:12px; padding:8px 0; }
+#star-count { flex:1; font:400 10px var(--mono); color:var(--soft); }
+.chart-undo { border:0; padding:4px 0; background:transparent; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.chart-undo:disabled { opacity:.42; cursor:default; }
+.chart-name { display:flex; flex-direction:column; gap:6px; font:600 12px 'DM Sans',sans-serif; margin-top:12px; }
+.chart-name input { border:1px solid #abb8a4; padding:9px 11px; border-radius:4px; background:#fffbee; color:var(--ink); min-width:0; font:400 15px 'DM Sans',sans-serif; }
+.chart-feedback { color:var(--soft); font-size:11px; flex:1; }
+@media(max-width:650px){
+  .observed-chart { bottom:82px; max-width:85%; }
+  .telescope-tools { left:var(--side); right:auto; bottom:24px; }
+  .telescope-tools .primary,.telescope-tools .hud-button { min-height:36px; }
+  .star-field { height:clamp(230px,34vh,300px); }
+  .star-pin { width:25px;height:25px; }
+  .chart-editor { padding:18px; }
+  .chart-editor>p {font-size:12px}
+}
+.volume-setting { display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:13px; font-weight:600; margin-top:17px; }
+.volume-setting output { font:400 11px var(--mono); color:var(--soft); }
+.volume-setting input { accent-color:var(--red); min-width:100px; flex:1; }

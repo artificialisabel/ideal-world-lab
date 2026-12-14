@@ -1,71 +1,111 @@
-// All sounds are synthesized locally, from wind over canvas to the five beacon notes.
+// The islands share a five-note tuning. Wind, engines, rain, footsteps, bells
+// and the whale's call are synthesized after the visitor enables audio.
 export function createSoundscape() {
-  let context, master, airVolume, motorVolume, motor, nextBird = 0, active = false
-  let paused = false
-  function noiseBuffer(seconds) {
+  let context,master,airVolume,rainVolume,motorVolume,motor
+  let nextBird=0,nextIslandNote=0,nextFoot=0,nextChime=0,nextWhale=0
+  let active=false,paused=false,volume=.66,voices=0
+  const pad=[],scale=[261.63,329.63,392,440,523.25]
+  const names=['haven','orchard','archive','mill','observatory']
+  function noiseBuffer(seconds,white=false) {
     const buffer=context.createBuffer(1,context.sampleRate*seconds,context.sampleRate)
     const wave=buffer.getChannelData(0)
     let last=0
-    for(let i=0;i<wave.length;i++) {
-      last = .94*last+.06*(Math.random()*2-1)
-      wave[i]=last*3.8
+    for(let i=0;i<wave.length;i++){
+      const n=Math.random()*2-1
+      last=.94*last+.06*n;wave[i]=white?n:last*3.8
     }
     return buffer
   }
+  function noise(seconds,type,frequency,white) {
+    const source=context.createBufferSource();source.buffer=noiseBuffer(seconds,white);source.loop=true
+    const filter=context.createBiquadFilter();filter.type=type;filter.frequency.value=frequency
+    const gain=context.createGain();gain.gain.value=0;source.connect(filter).connect(gain).connect(master);source.start()
+    return gain
+  }
   function setup() {
-    if(context) return true
-    const Context = window.AudioContext || window.webkitAudioContext
-    if(!Context) return false
+    if(context)return true
+    const Context=window.AudioContext||window.webkitAudioContext
+    if(!Context)return false
     context=new Context()
     master=context.createGain();master.gain.value=0;master.connect(context.destination)
-    const wind=context.createBufferSource();wind.buffer=noiseBuffer(4);wind.loop=true
-    const filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=820
-    airVolume=context.createGain();airVolume.gain.value=.09
-    wind.connect(filter).connect(airVolume).connect(master);wind.start()
+    airVolume=noise(4,'lowpass',820,false)
+    rainVolume=noise(3,'highpass',1750,true)
     motor=context.createOscillator();motor.type='triangle';motor.frequency.value=43
-    motorVolume=context.createGain();motorVolume.gain.value=0
-    motor.connect(motorVolume).connect(master);motor.start()
+    motorVolume=context.createGain();motorVolume.gain.value=0;motor.connect(motorVolume).connect(master);motor.start()
+    for(const freq of scale){
+      const osc=context.createOscillator(),gain=context.createGain()
+      osc.type='sine';osc.frequency.value=freq*.5;gain.gain.value=0;osc.connect(gain).connect(master);osc.start();pad.push(gain)
+    }
     return true
   }
-  function gain() {
-    if(master) master.gain.setTargetAtTime(active && !paused ? .66 : 0,context.currentTime,.18)
-  }
+  function mix() {if(master)master.gain.setTargetAtTime(active&&!paused?volume:0,context.currentTime,.15)}
   function enable(value) {
     active=value
-    if(value && setup()) context.resume().catch(()=>{})
-    gain()
-    return active && !!context
+    if(value){
+      try{if(!setup()){active=false;return false}context.resume().catch(()=>{})}catch{active=false;return false}
+    }
+    mix();return active&&!!context
   }
-  function tone(frequency,time,duration,volume,type='sine',endFrequency=frequency) {
-    if(!active || !context || paused) return
-    const oscillator=context.createOscillator()
-    const volumeNode=context.createGain()
-    oscillator.type=type;oscillator.frequency.setValueAtTime(frequency,time)
-    oscillator.frequency.exponentialRampToValueAtTime(endFrequency,time+duration)
-    volumeNode.gain.setValueAtTime(.0001,time)
-    volumeNode.gain.exponentialRampToValueAtTime(volume,time+Math.min(.055,duration*.16))
-    volumeNode.gain.exponentialRampToValueAtTime(.0001,time+duration)
-    oscillator.connect(volumeNode).connect(master);oscillator.start(time);oscillator.stop(time+duration+.02)
-    oscillator.onended=()=>{volumeNode.disconnect();oscillator.disconnect()}
+  function tone(frequency,time,duration,level,type='sine',end=frequency,pan=0) {
+    if(!active||!context||paused||voices>32)return
+    const osc=context.createOscillator(),gain=context.createGain()
+    osc.type=type;osc.frequency.setValueAtTime(frequency,time);osc.frequency.exponentialRampToValueAtTime(end,time+duration)
+    gain.gain.setValueAtTime(.0001,time);gain.gain.exponentialRampToValueAtTime(level,time+Math.min(.06,duration*.16))
+    gain.gain.exponentialRampToValueAtTime(.0001,time+duration);osc.connect(gain)
+    let panner
+    if(pan&&context.createStereoPanner){panner=context.createStereoPanner();panner.pan.value=pan;gain.connect(panner).connect(master)}
+    else gain.connect(master)
+    voices++;osc.start(time);osc.stop(time+duration+.02)
+    osc.onended=()=>{voices--;osc.disconnect();gain.disconnect();panner?.disconnect()}
+  }
+  function bell(pitch,time,level,pan=0){
+    tone(pitch,time,2.7,level,'sine',pitch,pan)
+    tone(pitch*2.01,time,1.2,level*.21,'sine',pitch*2,pan)
+    tone(pitch*3.98,time,.65,level*.07,'sine',pitch*3.98,pan)
   }
   function chime(pitch,finale=false) {
-    if(!context) return
+    if(!context)return
     const chord=finale?[1,1.25,1.5,2,2.5]:[1,1.5,2]
-    chord.forEach((n,i)=>tone(pitch*n,context.currentTime+i*.19,2.5,.11/(1+i*.4)))
+    chord.forEach((n,i)=>tone(pitch*n,context.currentTime+i*.19,2.35,.10/(1+i*.4),'sine',pitch*n,(i-1)*.15))
   }
-  function update(speed,flying) {
-    if(!context || !active || paused) return
-    const now=context.currentTime
+  function update(speed,flying,env={}) {
+    if(!context||!active||paused)return
+    const now=context.currentTime,near=Math.max(0,1-(env.distance||0)/86),region=env.island||'haven'
     motor.frequency.setTargetAtTime(39+speed*1.4,now,.22)
-    motorVolume.gain.setTargetAtTime(flying?.016+speed*.0006:0,now,.3)
-    airVolume.gain.setTargetAtTime(.085+speed*.004,now,.5)
-    if(now>nextBird) {
-      nextBird=now+5+Math.random()*11
-      const p=1600+Math.random()*650
-      tone(p,now,.12,.016,'sine',p*1.35)
-      tone(p*1.17,now+.14,.16,.014,'sine',p*.85)
+    motorVolume.gain.setTargetAtTime(flying?.013+speed*.00055:0,now,.3)
+    airVolume.gain.setTargetAtTime(.07+speed*.0037,now,.45)
+    rainVolume.gain.setTargetAtTime(region==='archive'?.020*near:0,now,.8)
+    const lit=env.lit||[]
+    pad.forEach((gain,i)=>gain.gain.setTargetAtTime(lit.includes(names[i])?(names[i]===region?.009:.0032):0,now,1.6))
+    if(env.steps>1.0&&now>nextFoot){
+      nextFoot=now+Math.max(.19,.43-env.steps*.027)
+      tone(94,now,.07,.032,'triangle',48)
+    }
+    if(env.chimes&&now>nextChime){
+      nextChime=now+1.5+Math.random()*2.0
+      bell(scale[Math.floor(Math.random()*scale.length)]*1.5,now,.074,(Math.random()-.5)*.8)
+    }
+    if(env.whale&&now>nextWhale){
+      nextWhale=now+10+Math.random()*4
+      tone(124,now,2.2,.045,'sine',76,-.25);tone(76,now+1.6,1.8,.032,'sine',100,.18)
+    }
+    if((region==='orchard'||region==='haven')&&!env.night&&near>.2&&now>nextBird){
+      nextBird=now+4+Math.random()*(region==='orchard'?6:13)
+      const f=1550+Math.random()*670,p=(Math.random()-.5)*1.2
+      tone(f,now,.12,.020*near,'sine',f*1.32,p);tone(f*1.17,now+.16,.16,.017*near,'sine',f*.88,p)
+    }
+    if(now>nextIslandNote&&near>.16){
+      nextIslandNote=now+5+Math.random()*8
+      const p=(Math.random()-.5)*.7
+      if(region==='haven')bell(392,now,.027*near,p)
+      else if(region==='archive'){
+        for(let i=0;i<3;i++)tone(scale[(i+1)%5]*2,now+i*.29,.35,.014*near,'sine',scale[(i+1)%5]*1.96,p)
+      }else if(region==='mill'){
+        for(let i=0;i<3;i++)tone(108+i*5,now+i*.58,.09,.022*near,'triangle',62,p)
+      }else if(region==='observatory')bell(scale[Math.floor(Math.random()*5)]*2,now,.030*near,p)
     }
   }
-  function suspend(value) { paused=value;gain() }
-  return {enable,chime,update,suspend}
+  function suspend(value){paused=value;mix()}
+  function setVolume(value){volume=Math.max(0,Math.min(1,value));mix()}
+  return {enable,chime,update,suspend,setVolume}
 }

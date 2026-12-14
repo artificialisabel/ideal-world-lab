@@ -35,7 +35,7 @@ export const parcels = [
     receipt:'Fable hangs the compass beside the circle. Its needle settles. The seat beneath it is left empty for a traveler still on their way.',
   },
 ]
-export const parcelById=Object.fromEntries(parcels.map(p=>[p.id,p]))
+export const parcelById=Object.assign(Object.create(null),Object.fromEntries(parcels.map(p=>[p.id,p])))
 
 export function readPost(data) {
   const delivered=[...new Set(Array.isArray(data.delivered)?data.delivered.filter(id=>parcelById[id]):[])]

@@ -18,7 +18,7 @@ export const courses = [
     gates:[[3,29,-172],[39,32,-163],[64,28,-135],[90,23,-110],[132,19,-87],[140,13,-55],[128,18,-22],[111,30,4],[76,26,16],[48,16,27],[22,12,37]],
   },
 ]
-export const courseById=Object.fromEntries(courses.map(c=>[c.id,c]))
+export const courseById=Object.assign(Object.create(null),Object.fromEntries(courses.map(c=>[c.id,c])))
 export function courseLength(c) {
   let last=c.start,d=0
   for(const p of c.gates){d+=Math.hypot(p[0]-last[0],p[1]-last[1],p[2]-last[2]);last=p}

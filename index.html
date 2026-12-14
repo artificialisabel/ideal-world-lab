@@ -77,6 +77,18 @@
         <button class="touch-boost" id="touch-boost" aria-label="Hold to boost"><span data-icon="wind"></span></button>
       </div>
 
+    <section id="stars-hud" class="stars-hud" aria-label="Starfall telescope" hidden>
+      <div class="lens-vignette"></div>
+      <div class="telescope-readout" id="telescope-readout"></div>
+      <button class="hud-button watch-return" id="stars-leave"><span data-icon="left" data-size="15"></span> Return</button>
+      <div class="observed-chart"><div class="eyebrow"><span class="little-rule"></span> Starfall telescope</div><h2 id="observed-name"></h2></div>
+      <div class="telescope-tools">
+        <button class="primary" id="stars-edit"><span data-icon="spark" data-size="16"></span> Draw chart</button>
+        <button class="hud-button" id="stars-share"><span data-icon="link" data-size="15"></span> Copy link</button>
+        <button class="hud-icon" id="stars-postcard" aria-label="Save a constellation postcard" title="Save constellation postcard"><span data-icon="camera" data-size="18"></span></button>
+        <button class="hud-icon" id="stars-center" aria-label="Center the constellation" title="Center the constellation"><span data-icon="compass" data-size="17"></span></button>
+      </div>
+    </section>
     <section class="photo-hud" id="photo-hud" hidden aria-label="Postcard camera">
       <div class="viewfinder"><i></i><i></i><i></i><i></i></div>
       <div class="photo-tools"><button class="hud-button" id="sky-cycle"><span data-icon="sun" data-size="17"></span><span id="sky-label">Morning light</span></button><button class="primary" id="save-photo"><span data-icon="camera" data-size="18"></span> Save postcard</button><button class="hud-icon" id="photo-close" aria-label="Return to the cockpit"><span data-icon="close"></span></button></div>

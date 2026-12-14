@@ -1,3 +1,4 @@
+import { validChart } from './stars.js'
 import { courseById,getLivery } from './courses.js'
 import { readPost } from './parcels.js'
 
@@ -34,11 +35,22 @@ export const places = [
   },
 ]
 
-export const byId = Object.fromEntries(places.map(p => [p.id, p]))
+export const byId = Object.assign(Object.create(null),Object.fromEntries(places.map(p => [p.id, p])))
 export const placeNumber = id => String(places.findIndex(p => p.id === id) + 1).padStart(2, '0')
 
 const storageKey = 'common-sky-log-v1'
 
+function readCheckpoint(data) {
+  if(!data || !['flight','shore'].includes(data.mode) || !byId[data.island])return null
+  if(!Array.isArray(data.pos)||data.pos.length!==3||!data.pos.every(Number.isFinite))return null
+  const [x,y,z]=data.pos
+  if(x< -235||x>250||z< -290||z>210||y< -63||y>95)return null
+  const number=(v,min,max,fallback)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback
+  return {mode:data.mode,island:data.island,pos:[x,y,z],yaw:number(data.yaw,-Math.PI,Math.PI,0),
+    course:byId[data.course]?data.course:data.island,guided:data.guided===true,hover:data.hover===true,
+    speed:number(data.speed,0,25,7),azimuth:number(data.azimuth,-Math.PI,Math.PI,0),
+    elevation:number(data.elevation,.12,1.2,.42),zoom:number(data.zoom,4.2,16,9.6)}
+}
 export function loadLog() {
   let data = {}
   try { data = JSON.parse(localStorage.getItem(storageKey)) || {} } catch {}
@@ -49,7 +61,7 @@ export function loadLog() {
   const best={}
   for(const [id,time] of Object.entries(data.best||{}))if(courseById[id]&&Number.isFinite(time)&&time>0)best[id]=time
   const livery=getLivery(data.livery).id
-  return { ...readPost(data), best, livery, cockpit:data.cockpit===true,
+  return { ...readPost(data), chart:validChart(data.chart), checkpoint:readCheckpoint(data.checkpoint), volume:Number.isFinite(data.volume)?Math.max(0,Math.min(1,data.volume)):.66, best, livery, cockpit:data.cockpit===true,
     quality:['auto','full','light'].includes(data.quality)?data.quality:'auto',
     sky:[0,1,2].includes(data.sky)?data.sky:0, discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
 }

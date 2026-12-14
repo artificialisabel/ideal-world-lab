@@ -40,6 +40,18 @@ export function createSky(scene) {
   const billows = []
   const textures = []
   const loader = new T.TextureLoader()
+  const nightMat=new T.MeshBasicMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false})
+  const nightDome=new T.Mesh(new T.SphereGeometry(618,72,48),nightMat)
+  nightDome.visible=false;nightDome.renderOrder=-92;group.add(nightDome)
+  let nightLoading=false,nightReady=false
+  function loadNight() {
+    if(nightLoading)return
+    nightLoading=true
+    loader.load(import.meta.env.BASE_URL+'sky/night-sky.webp',texture=>{
+      texture.colorSpace=T.SRGBColorSpace
+      nightMat.map=texture;nightMat.needsUpdate=true;nightReady=true;nightDome.visible=preset===2
+    },undefined,()=>{nightLoading=false})
+  }
   for (let i=0;i<6;i++) {
     const tex=loader.load(import.meta.env.BASE_URL+'sky/cumulus-'+i+'.webp')
     tex.colorSpace = T.SRGBColorSpace
@@ -104,6 +116,8 @@ export function createSky(scene) {
     hemi.color.set(s.sky);hemi.groundColor.set(s.ground)
     hemi.intensity = index === 2 ? 1.25 : 1.25
     billows.forEach(({mesh})=>mesh.material.color.set(s.cloud))
+    if(index===2)loadNight()
+    nightDome.visible=index===2&&nightReady
     starfield.visible=index===2
     diskMaterial.color.set(index===2 ? 0xffe8c8 : 0xfff2c9)
     disk.scale.setScalar(index===1?1.3:.9)
@@ -113,7 +127,7 @@ export function createSky(scene) {
     if(t<lastShadow || t-lastShadow>(lightweight?.20:.065)){
       sun.shadow.needsUpdate=true;lastShadow=t
     }
-    dome.position.copy(camera.position)
+    dome.position.copy(camera.position);nightDome.position.copy(camera.position)
     starfield.position.copy(camera.position)
     disk.position.copy(camera.position).addScaledVector(sunDirection,420)
     for (const item of billows) {
