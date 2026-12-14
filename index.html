@@ -20,7 +20,7 @@
     </nav>
   </header>
 
-  <main id="viewport" aria-label="Common Sky flight deck">
+  <main id="viewport" tabindex="-1" aria-label="Common Sky flight deck">
     <div id="world" aria-label="Three-dimensional floating archipelago"></div>
     <div class="cover-shade"></div>
     <section class="cover-copy" id="cover-copy" aria-labelledby="game-title">
@@ -48,16 +48,31 @@
       </div>
       <div class="flight-actions">
         <button class="hud-button" id="guide-toggle"><span data-icon="compass" data-size="17"></span><span id="guide-label">Follow course</span><kbd>G</kbd></button>
+        <button class="hud-button land-button" id="land-open" title="Land and explore (L)"><span data-icon="pin" data-size="16"></span><span>Land</span></button>
         <button class="hud-icon" id="photo-open" title="Postcard camera (P)" aria-label="Postcard camera"><span data-icon="camera" data-size="18"></span></button>
         <button class="hud-icon" id="pause-open" title="Pause (Esc)" aria-label="Pause flight"><span data-icon="pause" data-size="16"></span></button>
       </div>
       <div id="approach" class="approach" hidden><button class="primary" id="beacon-action"><span data-icon="spark" data-size="18"></span><span id="beacon-label">Light beacon</span><kbd>E</kbd></button></div>
-      <div id="flight-hint" class="flight-hint" hidden></div>
+    </div>
+    <div id="shore-hud" hidden>
+      <section class="route-panel shore-panel" aria-label="Island walk">
+        <div class="route-top"><span class="route-light"></span><span>On foot</span><span id="shore-grid"></span></div>
+        <h2 id="shore-name"></h2><div class="route-bottom" id="shore-count"></div>
+      </section>
+      <div class="flight-actions shore-actions">
+        <button class="hud-button" id="journal-open"><span data-icon="book" data-size="16"></span><span>Notebook</span><kbd>J</kbd></button>
+        <button class="hud-button" id="take-off"><span data-icon="plane" data-size="16"></span><span>Take off</span><kbd>L</kbd></button>
+        <button class="hud-icon" id="shore-photo" title="Postcard camera (P)" aria-label="Postcard camera"><span data-icon="camera" data-size="17"></span></button>
+        <button class="hud-icon" id="shore-pause" title="Pause (Esc)" aria-label="Pause walk"><span data-icon="pause" data-size="16"></span></button>
+      </div>
+      <div id="shore-approach" class="approach" hidden><button class="primary" id="shore-interact"><span data-icon="book" data-size="17"></span><span id="shore-prompt"></span><kbd>E</kbd></button></div>
+    </div>
+    <div class="landing-hud" id="landing-hud" hidden><div><span data-icon="plane" data-size="17"></span><span id="landing-label"></span></div><button class="quiet-link" id="skip-landing">Step ashore now</button></div>
+    <div id="flight-hint" class="flight-hint" hidden></div>
       <div class="touch-controls" aria-label="Touch flight controls">
         <div class="stick" id="stick" role="group" aria-label="Drag to steer and change altitude"><span id="stick-knob"></span></div>
         <button class="touch-boost" id="touch-boost" aria-label="Hold to boost"><span data-icon="wind"></span></button>
       </div>
-    </div>
 
     <section class="photo-hud" id="photo-hud" hidden aria-label="Postcard camera">
       <div class="viewfinder"><i></i><i></i><i></i><i></i></div>
@@ -70,6 +85,7 @@
   <footer class="deckbar">
     <div class="deck-location"><span class="beacon-icon" data-icon="pin" data-size="16"></span><span id="deck-place">Sunwake Harbor</span><span class="footer-separator"></span><span class="deck-muted" id="deck-description">Port of arrival</span></div>
     <div class="preview-nav" id="preview-nav" aria-label="Preview islands"><span id="preview-index">01 <b>/</b> 05</span><button class="footer-arrow" id="prev-place" title="Previous island" aria-label="Preview previous island"><span data-icon="left" data-size="17"></span></button><button class="footer-arrow" id="next-place" title="Next island" aria-label="Preview next island"><span data-icon="right" data-size="17"></span></button></div>
+    <div class="deck-flight" id="deck-shore" hidden><span class="key-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk</span><span class="key-help">Click a path to walk there</span><span class="key-help">Drag to look</span></div>
     <div class="deck-flight" id="deck-flight" hidden><span class="key-help"><kbd>A</kbd><kbd>D</kbd> Turn</span><span class="key-help"><kbd>W</kbd><kbd>S</kbd> Climb / descend</span><span class="key-help"><kbd>Shift</kbd> Boost</span></div>
   </footer>
   <dialog id="panel" aria-labelledby="panel-title"><div id="panel-inner"></div></dialog>

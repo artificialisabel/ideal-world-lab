@@ -248,3 +248,42 @@ dialog.crew-dialog { width:min(650px,calc(100vw - 32px)); }
   .cover-actions { margin-top:12px; }
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+#shore-hud { position:absolute; inset:0; pointer-events:none; }
+#shore-hud button { pointer-events:auto; }
+#viewport:focus { outline:none; }
+.shore-panel .route-light { background:#58855c; }
+#shore-grid { margin-left:auto; }
+.shore-actions { flex-wrap:wrap; justify-content:flex-end; }
+.landing-hud { position:absolute; bottom:25px; left:50%; transform:translateX(-50%); background:#f9f6e9f0; border:1px solid #8f9d8b; border-radius:5px; padding:13px 18px; display:flex; gap:18px; align-items:center; max-width:95%; }
+.landing-hud>div { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; }
+.landing-hud .quiet-link { font-size:11px; white-space:nowrap; }
+.atlas-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+.atlas-actions .primary,.atlas-actions .secondary { margin:0; min-height:37px; font-size:12px; padding:8px 10px; }
+.journal-list { display:grid; gap:0; margin:17px 0 0; border-top:1px solid var(--line); }
+.journal-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+.journal-seal { flex:none; height:23px; width:23px; display:grid; place-items:center; border:1px solid #b5c4ad; border-radius:50%; color:#7c937e; }
+.journal-seal.found { background:#e7dac1; color:#a65c35; border-color:#bc9c72; }
+.journal-title { flex:1; font:500 13px 'DM Sans',sans-serif; }
+.journal-go,.journal-read { display:inline-flex; align-items:center; gap:4px; background:transparent; color:var(--ink); border:1px solid #b8c3af; border-radius:3px; padding:5px 8px; font-size:11px; }
+.journal-read { color:var(--red); border-color:transparent; }
+.journal-go:hover,.journal-read:hover { background:#ecebdc; }
+.discovery-quote { font:400 italic 25px/1.25 var(--serif)!important; }
+body:not([data-mode="flight"]):not([data-mode="shore"]) .touch-controls { display:none; }
+body[data-mode="shore"] .touch-boost { display:none; }
+@media(max-width:650px){
+  .flight-actions { gap:3px; }
+  .hud-button { gap:5px; padding:7px 9px; font-size:11px; }
+  .hud-icon { width:32px; }
+  .land-button [data-icon] { display:none; }
+  .shore-actions { max-width:calc(100% - 110px); }
+  .landing-hud { width:max-content; padding:10px 13px; gap:10px; }
+  .landing-hud>div { font-size:11px; }
+  #shore-approach { bottom:130px; }
+}
+.talk-tabs { display:flex; gap:19px; border-bottom:1px solid var(--line); margin:16px 0 4px; }
+.talk-tab { padding:8px 0; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--soft); font-size:12px; font-weight:600; }
+.talk-tab.active { border-color:var(--red); color:var(--red); }
+#talk-pages details { border-bottom:1px solid #d7dbca; }
+#talk-pages summary { cursor:pointer; padding:12px 3px; font:500 13px 'DM Sans',sans-serif; }
+#talk-pages details p { margin:0 0 12px; font:400 20px/1.32 var(--serif); }
+#talk-pages .locked-story { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--soft); }

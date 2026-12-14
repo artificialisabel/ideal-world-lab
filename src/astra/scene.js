@@ -3,6 +3,7 @@ import { createWorld } from '../fable/world.js'
 import { createAircraft } from './aircraft.js'
 import { createSky, skies } from './sky.js'
 import { createFlight } from './flight.js'
+import { createShore } from './shore.js'
 import { byId, gridRef } from '../app/places.js'
 
 const deg = T.MathUtils.degToRad
@@ -33,6 +34,8 @@ export async function openScene(host, options) {
   scene.add(plane.group)
   const flight=createFlight(world)
   const {state}=flight
+  const shore=createShore(world,scene)
+  let landing=null, photoFrom='flight'
   for(const id of options.lit) flight.beacons[id]?.setLit(true)
 
   let mode='cover', preview='haven', paused=false, elapsed=0, previous=0, lastHud=-1, smoothCamera=false
@@ -51,7 +54,7 @@ export async function openScene(host, options) {
   }
   function updateProjection() {
     camera.clearViewOffset()
-    camera.fov=mode==='flight'?57:mode==='photo'?46:43
+    camera.fov=['flight','landing'].includes(mode)?57:mode==='shore'?54:mode==='photo'?46:43
     if(mode==='cover') {
       const portrait=width<=650 || width/height<.95
       camera.setViewOffset(width,height,portrait?0:-.184*width,portrait?.155*height:0,width,height)
@@ -103,14 +106,81 @@ export async function openScene(host, options) {
     target.copy(photoTarget)
     sky.lightAt(photoTarget)
   }
+  function shoreCamera(dt,immediate=false) {
+    const s=shore.state
+    target.copy(s.pos);target.y+=1.13
+    const boom=s.zoom*(width/height<.9?1.16:1), horizontal=Math.cos(s.elevation)*boom
+    desired.set(Math.sin(s.azimuth)*horizontal,Math.sin(s.elevation)*boom,Math.cos(s.azimuth)*horizontal).add(target)
+    eye.copy(desired)
+    // Keep the camera on the visitor's side of nearby buildings.
+    for(let i=2;i<=10;i++) {
+      const f=i/10
+      temp.lerpVectors(target,desired,f)
+      if(flight.floorAt(temp.x,temp.z)-1.9>temp.y) {
+        eye.lerpVectors(target,desired,Math.max(.29,f-.15));eye.y+=.3
+        break
+      }
+    }
+    if(immediate||reduced){camera.position.copy(eye);aim.copy(target)}
+    else{camera.position.lerp(eye,1-Math.exp(-dt*9));aim.lerp(target,1-Math.exp(-dt*12))}
+    camera.lookAt(aim);sky.lightAt(s.pos)
+  }
+  function land(id) {
+    if(mode==='shore'&&shore.state.id===id)return
+    if(mode==='shore')takeOff()
+    if(mode==='photo')closePhoto()
+    if(mode==='cover')start(id)
+    const pad=shore.padFor(id),p=byId[id]
+    const out=new T.Vector3(pad.x-p.x,0,pad.z-p.z).normalize()
+    const finish=pad.clone();finish.y+=.93
+    const distance=state.pos.distanceTo(finish)
+    const lift=clamp(distance*.15+5,8,27)
+    const a=state.pos.clone().add(new T.Vector3(-Math.sin(state.yaw)*9,lift,-Math.cos(state.yaw)*9))
+    const b=finish.clone().addScaledVector(out,17);b.y+=Math.min(18,lift*.68)
+    landing={id,pad,curve:new T.CubicBezierCurve3(state.pos.clone(),a,b,finish),
+      time:0,duration:clamp(distance/14,3.6,15),yaw:Math.atan2(out.x,out.z)}
+    mode='landing';paused=false;flight.clear();updateProjection()
+  }
+  function finishLanding() {
+    state.pos.copy(landing.curve.v3);state.yaw=landing.yaw;state.pitch=state.bank=state.speed=0
+    plane.group.position.copy(state.pos);plane.group.rotation.set(0,state.yaw,0,'YXZ')
+    plane.setParked(true)
+    const id=landing.id;landing=null
+    shore.enter(id);mode='shore';updateProjection();shoreCamera(0,true)
+    options.onArrival(id)
+  }
+  function approachPad(dt) {
+    if(!landing)return
+    landing.time+=dt
+    const f=Math.min(1,landing.time/landing.duration)
+    const t=1-Math.pow(1-f,1.45)
+    landing.curve.getPointAt(t,state.pos);landing.curve.getTangentAt(t,temp)
+    const yaw=Math.atan2(-temp.x,-temp.z)
+    const delta=Math.atan2(Math.sin(yaw-state.yaw),Math.cos(yaw-state.yaw))
+    state.yaw+=delta*(1-Math.exp(-dt*5));state.bank=clamp(delta*.6,-.37,.37)*(1-f)
+    state.pitch=clamp(temp.y*.5,-.24,.24)*(1-f)
+    state.speed=(1-f)*14
+    chaseCamera(dt)
+    if(f===1)finishLanding()
+  }
+  function takeOff() {
+    const id=shore.state.id||state.course, pad=shore.padFor(id),p=byId[id]
+    shore.exit();plane.setParked(false);landing=null
+    flight.launch(id)
+    const out=new T.Vector3(pad.x-p.x,0,pad.z-p.z).normalize()
+    state.pos.copy(pad).addScaledVector(out,7);state.pos.y+=6.2
+    state.yaw=Math.atan2(out.x,out.z);state.speed=5;flight.plot(id)
+    mode='flight';paused=false;updateProjection();smoothCamera=false;chaseCamera(0);smoothCamera=true
+  }
   function start(id) {
-    preview=id;mode='flight';paused=false;flight.launch(id);updateProjection()
+    shore.exit();plane.setParked(false);landing=null;preview=id;mode='flight';paused=false;flight.launch(id);updateProjection()
     smoothCamera=false;chaseCamera(0);smoothCamera=true;lastHud=-1
   }
-  function showCover(id) {mode='cover';preview=id;paused=false;flight.clear();updateProjection();lastHud=-1}
+  function showCover(id) {shore.exit();plane.setParked(false);landing=null;mode='cover';preview=id;paused=false;flight.clear();updateProjection();lastHud=-1}
   function openPhoto() {
-    if(mode!=='flight') return
-    mode='photo';flight.clear()
+    if(mode!=='flight'&&mode!=='shore') return
+    photoFrom=mode;mode='photo';flight.clear();shore.clear()
+    if(photoFrom==='shore'){photoTarget.copy(shore.state.pos);photoTarget.y+=.98;photoDist=5.2;photoAz=shore.state.yaw+Math.PI+.37;photoEl=.22;updateProjection();return}
     const place=byId[state.nearest]
     const distance=state.pos.distanceTo(temp.set(place.x,place.y,place.z))
     if(distance<61) {
@@ -123,28 +193,31 @@ export async function openScene(host, options) {
     }
     updateProjection()
   }
-  function closePhoto() {mode='flight';updateProjection();smoothCamera=false;chaseCamera(0);smoothCamera=true}
-  function setPaused(v) {paused=v;flight.clear();drag=null}
+  function closePhoto() {mode=photoFrom;updateProjection();if(mode==='shore'){shoreCamera(0,true);return mode}smoothCamera=false;chaseCamera(0);smoothCamera=true;return mode}
+  function setPaused(v) {paused=v;flight.clear();shore.clear();drag=null}
 
   const pointers=new Map()
   let pinch=0
   function span() {const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
   host.addEventListener('pointerdown',e=>{
-    if(paused || mode==='cover' || e.button!==0) return
+    if(paused || !['flight','shore','photo'].includes(mode) || e.button!==0) return
     host.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
-    drag={x:e.clientX,y:e.clientY,id:e.pointerId}
-    if(mode==='photo' && pointers.size===2) pinch=span()
+    drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId,moved:false}
+    if((mode==='photo'||mode==='shore') && pointers.size===2) pinch=span()
   })
   host.addEventListener('pointermove',e=>{
     if(!pointers.has(e.pointerId)||!drag) return
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
-    if(mode==='photo') {
+    if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)drag.moved=true
+    if(mode==='photo'||mode==='shore') {
       if(pointers.size===2) {
         const distance=span()
-        if(pinch>1 && distance>1) photoDist=clamp(photoDist*pinch/distance,6,160)
+        if(pinch>1 && distance>1) {if(mode==='photo')photoDist=clamp(photoDist*pinch/distance,3.2,160);else shore.zoom(pinch/distance)}
+        drag.moved=true
         pinch=distance
-      } else {
+      } else if(mode==='shore')shore.orbit(e.clientX-drag.x,e.clientY-drag.y)
+      else {
         photoAz-=(e.clientX-drag.x)*.007
         photoEl=clamp(photoEl+(e.clientY-drag.y)*.004,-.45,1.36)
       }
@@ -154,16 +227,26 @@ export async function openScene(host, options) {
       flight.stick.y=clamp((drag.y-e.clientY)/70,-1,1)
     }
   })
+  const raycaster=new T.Raycaster(),ndc=new T.Vector2()
   function release(e) {
+    if(mode==='shore'&&drag&&!drag.moved&&pointers.size===1&&e.type==='pointerup'&&!paused) {
+      const rect=host.getBoundingClientRect()
+      ndc.set((e.clientX-rect.left)/width*2-1,-(e.clientY-rect.top)/height*2+1)
+      raycaster.setFromCamera(ndc,camera)
+      const island=world.islands.find(i=>i.id===shore.state.id)
+      const hit=raycaster.intersectObject(island.group,true).find(h=>h.object.isMesh&&!h.object.material.transparent)
+      if(hit)shore.walkTo(hit.point.x,hit.point.z)
+    }
     pointers.delete(e.pointerId)
     if(pointers.size) {
       const [id,p]=pointers.entries().next().value
-      drag={id,...p}
+      drag={id,...p,sx:p.x,sy:p.y,moved:true}
     } else {drag=null;flight.stick.x=0;flight.stick.y=0}
   }
   host.addEventListener('pointerup',release);host.addEventListener('pointercancel',release)
   host.addEventListener('wheel',e=>{
-    if(mode==='photo'&&!paused) {e.preventDefault();photoDist=clamp(photoDist*Math.exp(e.deltaY*.001),6,160)}
+    if(mode==='photo'&&!paused) {e.preventDefault();photoDist=clamp(photoDist*Math.exp(e.deltaY*.001),3.2,160)}
+    if(mode==='shore'&&!paused){e.preventDefault();shore.zoom(Math.exp(e.deltaY*.001))}
   },{passive:false})
   function setSky(i) {sky.applySky(i);return skies[i].name}
   function marker() {
@@ -183,16 +266,18 @@ export async function openScene(host, options) {
     } else if(mode==='flight') {
       if(!paused) flight.update(dt)
       chaseCamera(dt)
-    } else {
+    } else if(mode==='landing') {if(!paused)approachPad(dt)}
+    else if(mode==='shore'){if(!paused)shore.update(dt,elapsed);shoreCamera(dt)}
+    else {
       postcardCamera();camera.position.copy(eye);camera.lookAt(target)
     }
-    plane.update(elapsed,mode==='cover'?7:state.speed)
+    if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
     world.update(paused?0:dt,elapsed)
-    if(world.avatar?.lookAt) world.avatar.lookAt(plane.group.position)
+    if(world.avatar?.lookAt) world.avatar.lookAt(mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.state.pos:plane.group.position)
     sky.update(elapsed,camera)
     renderer.render(scene,camera)
     if(now-lastHud>95 || lastHud===-1) {
-      options.onFrame(state,mode==='flight'?marker():null,mode)
+      options.onFrame(state,mode==='flight'?marker():null,mode,shore.state,landing)
       lastHud=now
     }
   }
@@ -202,14 +287,14 @@ export async function openScene(host, options) {
     await document.fonts.ready
     renderer.render(scene,camera)
     const out=document.createElement('canvas')
-    const w=1440,h=Math.round(w*height/width)
-    const border=30, footer=105
+    const w=1440,border=30,footer=105
+    const h=Math.round((w-2*border)*height/width)
     out.width=w;out.height=h+border*2+footer
     const c=out.getContext('2d')
     c.fillStyle='#f8f3e2';c.fillRect(0,0,out.width,out.height)
     c.drawImage(renderer.domElement,border,border,w-border*2,h)
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
-    const p=byId[state.nearest]
+    const p=byId[photoFrom==='shore'?shore.state.id:state.nearest]
     c.fillText(p.name,border,border+h+62)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
     c.fillText('COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)
@@ -221,7 +306,7 @@ export async function openScene(host, options) {
     a.href=url;a.download='Common Sky — '+p.name+'.png';a.click()
     setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
-  return {start,showCover,setPaused,openPhoto,closePhoto,savePostcard,setSky,flight,world,
+  return {start,showCover,land,takeOff,finishLanding,shore,setPaused,openPhoto,closePhoto,savePostcard,setSky,flight,world,
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get skyName(){return skies[sky.preset].name},
     backend:renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2',

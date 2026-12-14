@@ -17,3 +17,7 @@ A small sun-powered plane, five floating islands, and airways that belong to eve
 Run `npm ci` followed by `npm run dev`. The development server uses port 5102. Run `npm run build` to generate the Pages site in `dist/`.
 
 The Three.js WebGPURenderer selects WebGPU when available and falls back to WebGL 2. Add `?renderer=webgl` to exercise the fallback, or `?island=orchard` to open a particular island view. The GitHub Actions workflow builds and publishes pushes to main.
+
+## Island walks
+
+Use the atlas’s **Visit on foot** button or press L during a flight to land. Walk with WASD, a touch stick, or a click on a path. Drag to orbit the camera. Press J for the local notebook. Each entry offers a walking route to a landmark, where E records the story. Fable waits in the harbor’s Story Circle with questions to answer and a fable for every lit beacon. Press L to return to the Sunlark.

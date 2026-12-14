@@ -19,7 +19,11 @@ export function createAircraft() {
   const brass = color(0xdba255, { metalness: 0.38, roughness: 0.48 })
   const hide = color(0x674534)
   const eye = color(0xffedac, { emissive: 0xffba48, emissiveIntensity: 0.45 })
-  const batches = new Map()
+  const hullBatches = new Map()
+  const pilotBatches = new Map()
+  let batches = hullBatches
+  const pilot = new T.Group()
+  body.add(pilot)
 
   function piece(geometry, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
     const matrix = new T.Matrix4().compose(
@@ -140,6 +144,7 @@ export function createAircraft() {
   // Open cockpit and its navigator. Astra has a dark glass face and a pair of small warm eyes.
   ellipsoid(0,.44,.43,.39,.14,.52,hide)
   ellipsoid(0,.52,.42,.31,.12,.39,ink)
+  batches = pilotBatches
   ellipsoid(0,.72,.51,.215,.32,.18,teal)
   ellipsoid(0,1.06,.49,.266,.253,.246,cream)
   ellipsoid(0,1.06,.305,.215,.145,.093,ink)
@@ -152,18 +157,19 @@ export function createAircraft() {
   rod([-.12,1.25,.52],[-.18,1.48,.57],.013,ink)
   ellipsoid(-.18,1.49,.57,.04,.04,.04,orange)
   ellipsoid(0,.868,.49,.22,.081,.19,red)
+  batches = hullBatches
   ellipsoid(0,-.04,-2.04,.35,.35,.08,ink)
   for (let i = 0; i < 9; i++) {
     const a = i/9*TAU
     rod([Math.cos(a)*.19,Math.sin(a)*.19,-2.07],[Math.cos(a)*.35,Math.sin(a)*.35,-2.07],.077,brass,.067)
   }
   ellipsoid(0,.003,-2.20,.125,.125,.18,brass)
-  for (const [material, shapes] of batches) {
+  for (const [parts,parent] of [[hullBatches,body],[pilotBatches,pilot]]) for (const [material, shapes] of parts) {
     const merged = mergeGeometries(shapes)
     const mesh = new T.Mesh(merged,material)
     mesh.castShadow = true
     mesh.receiveShadow = true
-    body.add(mesh)
+    parent.add(mesh)
     for (const geo of shapes) geo.dispose()
   }
   const propeller = new T.Group()
@@ -180,7 +186,7 @@ export function createAircraft() {
   body.add(propeller)
   const scarf = new T.Mesh(new T.PlaneGeometry(.15, .70, 1, 6).rotateX(Math.PI/2).translate(.11,.86,.95), red.clone())
   scarf.material.side = T.DoubleSide
-  body.add(scarf)
+  pilot.add(scarf)
   const cloth = scarf.geometry.attributes.position
   const rest = cloth.array.slice()
   function update(t, speed) {
@@ -192,5 +198,5 @@ export function createAircraft() {
     }
     cloth.needsUpdate = true
   }
-  return { group: craft, body, update }
+  return { group: craft, body, update, setParked(value) { pilot.visible = !value } }
 }

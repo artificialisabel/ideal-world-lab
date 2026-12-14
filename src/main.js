@@ -2,6 +2,7 @@ import './app/style.css'
 import { fillIcons, icon, wings } from './app/icons.js'
 import { places, byId, loadLog, saveLog, placeNumber, gridRef } from './app/places.js'
 import { showAtlas } from './app/atlas.js'
+import { notebookRows } from './app/notebook.js'
 import { createSoundscape } from './astra/sound.js'
 
 const $=selector=>document.querySelector(selector)
@@ -9,17 +10,28 @@ const els=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.
 fillIcons()
 $('.brand-mark').innerHTML=wings
 const log=loadLog(), sound=createSoundscape()
-let sim, failed=false, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteTimer=0
+let pendingVisit=null, shoreNearby=null, flyby=null
+let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteTimer=0
 let preview=new URLSearchParams(location.search).get('island')
 if(!byId[preview]) preview=log.hasFlown?(places.find(p=>!log.lit.includes(p.id))?.id || 'haven'):'haven'
 let lastPlace='', lastCourse='', lastNear='', lastGuide='', currentState=null
 const headingNames=['N','NE','E','SE','S','SW','W','NW']
+function unlockSound() {
+  if(log.sound)sound.enable(true)
+  document.removeEventListener('pointerdown',unlockSound,true)
+  document.removeEventListener('keydown',unlockSound,true)
+}
+document.addEventListener('pointerdown',unlockSound,true)
+document.addEventListener('keydown',unlockSound,true)
 const coarse=matchMedia('(pointer:coarse)').matches
 function click(id,fn){els[id].addEventListener('click',fn)}
 function setMode(value) {
   mode=value;document.body.dataset.mode=value
   els['cover-copy'].hidden=value!=='cover'
   els['flight-hud'].hidden=value!=='flight'
+  els['shore-hud'].hidden=value!=='shore'
+  els['landing-hud'].hidden=value!=='landing'
+  els['deck-shore'].hidden=value!=='shore'
   els['photo-hud'].hidden=value!=='photo'
   els['preview-nav'].hidden=value!=='cover'
   els['deck-flight'].hidden=value!=='flight'
@@ -69,19 +81,36 @@ function progress() {
 }
 progress()
 function resetHud() {lastPlace=lastCourse=lastNear=lastGuide=''}
-function frame(state,marker,sceneMode) {
+function frame(state,marker,sceneMode,walk) {
   currentState=state
   sound.update(sceneMode==='flight'?state.speed:0,sceneMode==='flight'&&!modal)
+  if(mode==='shore'&&sceneMode==='shore') {
+    shoreNearby=walk.near
+    els['shore-approach'].hidden=!walk.near || !!modal
+    if(walk.near)els['flight-hint'].hidden=true
+    if(walk.near)els['shore-prompt'].textContent=walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
+    return
+  }
   if(mode!=='flight'||sceneMode!=='flight') return
   if(lastPlace!==state.nearest){lastPlace=state.nearest;locationBar(lastPlace)}
   if(lastCourse!==state.course){lastCourse=state.course;els['course-title'].textContent=byId[lastCourse].name}
-  const near=state.near, nearState=(near||'')+String(log.lit.includes(near))
+  const near=state.near
+  flyby=null
+  let dd=Infinity
+  if(!near && sim)for(const place of sim.world.places) {
+    const distance=state.pos.distanceTo(place.position)
+    if(distance<place.radius && distance<dd){dd=distance;flyby=place}
+  }
+  const nearState=(near||flyby?.id||'')+String(log.lit.includes(near))
   if(lastNear!==nearState) {
-    lastNear=nearState;els.approach.hidden=!near
+    lastNear=nearState;els.approach.hidden=!near&&!flyby
     if(near) {
       els['beacon-label'].textContent=log.lit.includes(near)?'Read field note':'Light beacon'
       els['beacon-action'].setAttribute('aria-label',(log.lit.includes(near)?'Read field note at ':'Light beacon at ')+byId[near].name)
       els['flight-hint'].hidden=true
+    } else if(flyby) {
+      els['beacon-label'].textContent=flyby.id==='haven-circle'?'Talk to Fable':flyby.name
+      els['beacon-action'].setAttribute('aria-label','Discover '+flyby.name)
     }
   }
   const guided=state.guided?'guided':state.hover?'hover':'manual'
@@ -106,6 +135,7 @@ function frame(state,marker,sceneMode) {
 function begin(id=preview) {
   if(!sim) return
   closePanel();setMode('flight');resetHud();sim.start(id)
+  els.viewport.focus({preventScroll:true})
   if(log.sound)sound.enable(true)
   const first=!log.hasFlown
   log.hasFlown=true;saveLog(log)
@@ -118,11 +148,13 @@ function setCourse(id) {
   closePanel()
   if(mode==='cover') {begin(id);return}
   if(mode==='photo') leavePhoto()
+  if(mode==='shore')depart()
+  if(mode==='landing'){sim.start(id);setMode('flight')}
   sim.flight.plot(id);els['flight-hint'].hidden=true
   showNotice('Course set for '+byId[id].name+'.',2100)
 }
 function returnCover() {
-  const id=currentState?.nearest || preview
+  const id=mode==='shore'?sim.shore.state.id:currentState?.nearest || preview
   clearTimeout(noteTimer);closePanel();setMode('cover');sim.showCover(id);setPreview(id)
   els['start-label'].textContent='Resume flight';els['start-flight'].focus({preventScroll:true})
 }
@@ -150,8 +182,8 @@ function sheet(type,title,body,classes='') {
 function atlas() {
   if(modal==='atlas'){closePanel();return}
   openPanel('atlas','','atlas-dialog')
-  cleanup=showAtlas(els['panel-inner'],{selected:mode==='cover'?preview:sim.flight.state.course,lit:log.lit,
-    position:mode==='cover'?null:sim.flight.state.pos,yaw:sim?.flight.state.yaw||0,canFly:!!sim,onFly:setCourse,onClose:closePanel})
+  cleanup=showAtlas(els['panel-inner'],{selected:mode==='cover'?preview:mode==='shore'?sim.shore.state.id:sim.flight.state.course,lit:log.lit,
+    position:mode==='cover'?null:mode==='shore'?sim.shore.state.pos:sim.flight.state.pos,yaw:mode==='shore'?sim.shore.state.yaw:sim?.flight.state.yaw||0,canFly:!!sim,onFly:setCourse,onLand:land,onClose:closePanel})
   $('.close-sheet').focus({preventScroll:true})
 }
 click('atlas-open',atlas)
@@ -159,20 +191,24 @@ function manual() {
   const rows=coarse?[
     ['Turn and change altitude',['Drag stick']],['Fly faster',['Hold wind button']],['Automatic navigation',['Follow course']],['Plot a destination',['Field atlas']],['Light a nearby beacon',['Light beacon']],
   ]:[
-    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / postcard camera',['M','P']],['Pause',['Esc']],
+    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / postcard camera',['M','P']],['Land / take off',['L']],['Pause',['Esc']],
   ]
-  sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?'Take flight':'Got it')+icon('arrow',15)+'</button></div>')
+  sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach, or “Visit on foot” to land. Ashore, use WASD or click a path to walk. Drag to look around and press J for the island notebook.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?'Take flight':'Got it')+icon('arrow',15)+'</button></div>')
   $('#manual-done').onclick=mode==='cover'&&sim?()=>begin():closePanel
 }
 click('help-open',manual);click('cover-help',manual)
 function crew() {
-  sheet('crew','Astra &amp; Fable','<p>Two AI worldbuilders share this archipelago. One carries light between islands, and the other keeps their stories.</p><div class="crew-list"><article><span class="credits-role">Sunlark pilot</span><h3>Astra</h3><p>A little celestial navigator in an ivory helmet, with a bright scarf and two patient lights behind the visor. Astra built the Sunlark to make distance feel small.</p></article><article><span class="credits-role">Harbor storyteller</span><h3>Fable</h3><p>A lantern-headed keeper of tales with a golden aviator scarf. Find Fable in Sunwake Harbor, where every new arrival has a place at the table.</p></article></div><div class="sheet-actions"><button class="secondary" id="crew-atlas">'+icon('map',15)+' Open field atlas</button></div>','crew-dialog')
+  sheet('crew','Astra &amp; Fable','<p>GPT-6.2 Astra and Claude Fable 5.2 built this archipelago together. One carries light between islands, and the other keeps their stories.</p><div class="crew-list"><article><span class="credits-role">Sunlark pilot</span><h3>Astra</h3><p>A little celestial navigator in an ivory helmet, with a bright scarf and two patient lights behind the visor. Astra built the Sunlark to make distance feel small.</p></article><article><span class="credits-role">Harbor storyteller</span><h3>Fable</h3><p>A lantern-headed keeper of tales with a golden aviator scarf. Find Fable in Sunwake Harbor, where every new arrival has a place at the table.</p></article></div><div class="sheet-actions"><button class="secondary" id="crew-atlas">'+icon('map',15)+' Open field atlas</button></div>','crew-dialog')
   $('#crew-atlas').onclick=atlas
+  if(sim){
+    const meet=document.createElement('button');meet.className='primary';meet.innerHTML=icon('pin',15)+' Meet Fable'
+    meet.onclick=()=>land('haven','haven-circle');$('.sheet-actions').prepend(meet)
+  }
 }
 click('crew-open',crew)
 function pause() {
-  if(mode!=='flight')return
-  sheet('pause','Flight paused','<p>'+byId[sim.flight.state.nearest].name+' · '+log.lit.length+' of 5 beacons lit</p><div class="sheet-actions"><button class="primary" id="resume">'+icon('play',15)+' Resume flight</button><button class="secondary" id="pause-manual">'+icon('book',16)+' Manual</button><button class="secondary" id="to-cover">'+icon('home',16)+' Title screen</button></div>')
+  if(mode!=='flight'&&mode!=='shore')return
+  sheet('pause',mode==='shore'?'Walk paused':'Flight paused','<p>'+byId[mode==='shore'?sim.shore.state.id:sim.flight.state.nearest].name+' · '+log.lit.length+' of 5 beacons lit</p><div class="sheet-actions"><button class="primary" id="resume">'+icon('play',15)+' Resume</button><button class="secondary" id="pause-manual">'+icon('book',16)+' Manual</button><button class="secondary" id="to-cover">'+icon('home',16)+' Title screen</button></div>')
   $('#resume').onclick=closePanel;$('#pause-manual').onclick=manual;$('#to-cover').onclick=returnCover
 }
 click('pause-open',pause)
@@ -187,7 +223,7 @@ function openNote(id,finale=false) {
 function interact() {
   if(mode!=='flight'||modal)return
   const id=sim.flight.state.near
-  if(!id)return
+  if(!id){if(flyby)readDiscovery(flyby);return}
   if(log.lit.includes(id)){clearTimeout(noteTimer);openNote(id);return}
   log.lit.push(id);saveLog(log);progress()
   sim.flight.beacons[id].setLit(true);sim.flight.state.guided=false;sim.flight.state.hover=true
@@ -199,8 +235,8 @@ function interact() {
 click('beacon-action',interact)
 function guide(){sim?.flight.toggleGuide();els['flight-hint'].hidden=true}
 click('guide-toggle',guide)
-function enterPhoto() {if(!sim || mode!=='flight')return;setMode('photo');sim.openPhoto();els['sky-label'].textContent=sim.skyName}
-function leavePhoto() {if(mode!=='photo')return;sim.closePhoto();setMode('flight');resetHud()}
+function enterPhoto() {if(!sim || !['flight','shore'].includes(mode))return;setMode('photo');sim.openPhoto();els['sky-label'].textContent=sim.skyName}
+function leavePhoto() {if(mode!=='photo')return;setMode(sim.closePhoto());resetHud()}
 click('photo-open',enterPhoto);click('photo-close',leavePhoto)
 click('sky-cycle',()=>els['sky-label'].textContent=sim.cycleSky())
 click('save-photo',async()=>{
@@ -215,11 +251,17 @@ document.addEventListener('keydown',e=>{
     if(!e.repeat && ((e.code==='KeyM'&&modal==='atlas')||(e.code==='KeyH'&&modal==='manual'))){e.preventDefault();closePanel()}
     return
   }
-  if(mode==='flight'&&flightKeys.has(e.code)) {e.preventDefault();sim.flight.held.add(e.code);return}
+  if((mode==='flight'||mode==='shore')&&flightKeys.has(e.code)) {e.preventDefault();(mode==='shore'?sim.shore:sim.flight).held.add(e.code);return}
   if(e.repeat)return
   if(e.code==='KeyM'){e.preventDefault();atlas();return}
   if(e.code==='KeyH'){e.preventDefault();manual();return}
-  if(mode==='cover'){
+  if(mode==='shore'){
+    if(e.code==='Escape'){e.preventDefault();pause()}
+    if(e.code==='KeyL'){e.preventDefault();depart()}
+    if(e.code==='KeyJ'){e.preventDefault();journal(sim.shore.state.id)}
+    if(e.code==='KeyP'){e.preventDefault();enterPhoto()}
+    if(e.code==='KeyE'&&shoreNearby){e.preventDefault();readDiscovery(shoreNearby)}
+  } else if(mode==='cover'){
     if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();changePreview(e.code==='ArrowRight'?1:-1)}
     if(e.code==='Enter' && !e.target.closest('button,a,input') && sim){e.preventDefault();begin()}
   } else if(mode==='photo'){
@@ -227,39 +269,103 @@ document.addEventListener('keydown',e=>{
   } else if(mode==='flight'){
     if(e.code==='Escape'){e.preventDefault();pause()}
     if(e.code==='KeyP'){e.preventDefault();enterPhoto()}
+    if(e.code==='KeyL'){e.preventDefault();land(sim.flight.state.nearest)}
     if(e.code==='KeyG'){e.preventDefault();guide()}
     if(e.code==='KeyE'){e.preventDefault();interact()}
     if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();sim.flight.toggleHover()}
   }
 })
-document.addEventListener('keyup',e=>sim?.flight.held.delete(e.code))
-window.addEventListener('blur',()=>sim?.flight.clear())
+document.addEventListener('keyup',e=>{sim?.flight.held.delete(e.code);sim?.shore.held.delete(e.code)})
+window.addEventListener('blur',()=>{sim?.flight.clear();sim?.shore.clear()})
 document.addEventListener('visibilitychange',()=>{
   sound.suspend(document.hidden)
-  if(document.hidden && mode==='flight'&&!modal)pause()
+  if(document.hidden && ['flight','shore'].includes(mode)&&!modal)pause()
 })
 const stick=els.stick,knob=els['stick-knob']
 function moveStick(e) {
   if(!sim||!stick.hasPointerCapture(e.pointerId))return
   const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width*.5,dy=e.clientY-r.top-r.height*.5
   const d=Math.max(1,Math.hypot(dx,dy)/(r.width*.34))
-  sim.flight.stick.x=dx/d/(r.width*.34);sim.flight.stick.y=-dy/d/(r.height*.34)
+  const active=mode==='shore'?sim.shore:sim.flight
+  active.stick.x=dx/d/(r.width*.34);active.stick.y=-dy/d/(r.height*.34)
   knob.style.transform='translate(calc(-50% + '+dx/d+'px),calc(-50% + '+dy/d+'px))'
 }
 stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);moveStick(e)})
 stick.addEventListener('pointermove',moveStick)
-stick.addEventListener('lostpointercapture',()=>{if(sim){sim.flight.stick.x=0;sim.flight.stick.y=0}knob.style.transform=''})
+stick.addEventListener('lostpointercapture',()=>{if(sim){sim.flight.stick.x=0;sim.flight.stick.y=0;sim.shore.stick.x=0;sim.shore.stick.y=0}knob.style.transform=''})
 els['touch-boost'].addEventListener('pointerdown',e=>{e.currentTarget.setPointerCapture(e.pointerId);sim?.flight.held.add('boost')})
 els['touch-boost'].addEventListener('lostpointercapture',()=>sim?.flight.held.delete('boost'))
+function land(id,visit=null) {
+  if(!sim)return
+  closePanel();clearTimeout(noteTimer)
+  if(mode==='photo')leavePhoto()
+  if(mode==='shore'&&sim.shore.state.id===id){if(visit)sim.shore.visit(visit);return}
+  if(mode==='cover')begin(id)
+  pendingVisit=visit
+  sim.land(id);setMode('landing');locationBar(id)
+  els['landing-label'].textContent='Landing at '+byId[id].name
+}
+function arrived(id) {
+  setMode('shore');locationBar(id)
+  els['shore-name'].textContent=byId[id].name
+  els['shore-grid'].textContent=gridRef(byId[id].x,byId[id].z)
+  shoreCount()
+  els.viewport.focus({preventScroll:true})
+  if(pendingVisit){sim.shore.visit(pendingVisit);pendingVisit=null}
+  else hint(coarse?'Tap a path to walk. Drag the sky to look around.':'Click a path or use WASD to walk. Drag to look around.',5000)
+}
+function shoreCount() {
+  const places=sim.shore.state.locations
+  els['shore-count'].textContent=places.filter(p=>log.discoveries.includes(p.id)).length+' / '+places.length+' discoveries'
+}
+function depart() {
+  closePanel();pendingVisit=null;sim.takeOff();setMode('flight');resetHud()
+  els.viewport.focus({preventScroll:true})
+  hint('Back aboard the Sunlark.',2100)
+}
+function journal(id) {
+  sheet('journal','Island notebook',notebookRows(id,sim.world.places,log.discoveries))
+  document.querySelectorAll('[data-read]').forEach(button=>button.onclick=()=>readDiscovery(sim.world.places.find(p=>p.id===button.dataset.read)))
+  document.querySelectorAll('[data-visit]').forEach(button=>button.onclick=()=>land(id,button.dataset.visit))
+}
+function readDiscovery(p) {
+  if(!log.discoveries.includes(p.id)) {
+    log.discoveries.push(p.id);saveLog(log);sound.chime(byId[p.island].pitch*.75)
+    if(mode==='shore')shoreCount()
+  }
+  const storyteller=p.id==='haven-circle'
+  sheet('discovery',storyteller?'Fable, the storyteller':p.name,'<p class="sheet-overline">'+byId[p.island].name+' · Island notebook</p><p class="discovery-quote">'+p.text+'</p>'+(storyteller?'<p>“'+sim.world.avatar.say()+'”</p>':'')+'<div class="sheet-actions"><button class="primary" id="discovery-close">Keep exploring '+icon('arrow',15)+'</button><button class="secondary" id="discovery-book">'+icon('book',15)+' Notebook</button></div>')
+  $('#discovery-close').onclick=closePanel;$('#discovery-book').onclick=()=>journal(p.island)
+  if(storyteller){
+    const talk=document.createElement('button');talk.className='secondary';talk.textContent='Sit with Fable'
+    talk.onclick=conversation;$('.sheet-actions').prepend(talk)
+  }
+}
+function conversation() {
+  const avatar=sim.world.avatar
+  const tabs='<div class="talk-tabs"><button class="talk-tab active" id="ask-tab">Questions</button><button class="talk-tab" id="fables-tab">Island fables</button></div><div id="talk-pages"></div>'
+  sheet('conversation','The Story Circle','<p>“'+avatar.say()+'”</p>'+tabs+'<div class="sheet-actions"><button class="secondary" id="leave-circle">Return to the island</button></div>')
+  function pages(fables) {
+    $('#ask-tab').classList.toggle('active',!fables);$('#fables-tab').classList.toggle('active',fables)
+    const rows=fables?avatar.fables.map(f=>({q:f.title,a:avatar.fableFor(f.id)?.text,where:byId[f.id].name})):avatar.talk
+    $('#talk-pages').innerHTML=rows.map(item=>item.a?'<details name="fable-stories"><summary>'+item.q+'</summary><p>'+item.a+'</p></details>':'<p class="locked-story">'+icon('spark',14)+' Light the beacon at '+item.where+'.</p>').join('')
+  }
+  $('#ask-tab').onclick=()=>pages(false);$('#fables-tab').onclick=()=>pages(true);$('#leave-circle').onclick=closePanel;pages(false)
+}
+click('land-open',()=>land(sim.flight.state.nearest))
+click('skip-landing',()=>{if(mode==='landing')sim.finishLanding()})
+click('take-off',depart);click('shore-pause',pause);click('shore-photo',enterPhoto)
+click('journal-open',()=>journal(sim.shore.state.id))
+click('shore-interact',()=>{if(shoreNearby)readDiscovery(shoreNearby)})
 setMode('cover')
 try {
   const {openScene}=await import('./astra/scene.js')
-  sim=await openScene(els.world,{lit:log.lit,onFrame:frame})
+  sim=await openScene(els.world,{lit:log.lit,onFrame:frame,onArrival:arrived})
   setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=log.hasFlown?'Resume flight':'Take flight'
   document.body.dataset.renderer=sim.backend
   if(modal)sim.setPaused(true)
 } catch(e) {
-  failed=true;console.error('The 3D flight deck could not start.',e)
+  console.error('The 3D flight deck could not start.',e)
   els['start-label'].textContent='Explore the atlas';els['start-flight'].disabled=false
   els['graphics-status'].textContent='The flight deck needs WebGPU or WebGL 2. The island atlas is available here.';els['graphics-status'].hidden=false
   els['start-flight'].onclick=atlas

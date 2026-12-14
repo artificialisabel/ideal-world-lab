@@ -5,7 +5,7 @@ const bounds = { left:-140,right:166,top:-195,bottom:92 }
 const norm = p => [(p.x-bounds.left)/(bounds.right-bounds.left),(p.z-bounds.top)/(bounds.bottom-bounds.top)]
 const coast = (a,seed) => 1+.086*Math.cos(a*3+seed)+.061*Math.sin(a*5-seed*.6)+.038*Math.sin(a*8+seed*.7)
 
-export function showAtlas(container,{selected,lit,position,yaw,onFly,onClose,canFly}) {
+export function showAtlas(container,{selected,lit,position,yaw,onFly,onLand,onClose,canFly}) {
   container.innerHTML='<div class="atlas-head"><div><h2 id="panel-title">Field atlas</h2><span class="atlas-counter">'+lit.length+' of 5 beacons lit</span></div><button class="close-sheet" aria-label="Close atlas">'+icon('close',16)+'</button></div><div class="atlas-layout"><div class="chart" aria-label="Chart of the five islands"><canvas aria-hidden="true"></canvas></div><article class="atlas-details" aria-live="polite"></article></div><div class="atlas-foot"><span>'+icon('compass',14)+' Common Sky archipelago</span><span id="atlas-grid"></span></div>'
   container.querySelector('.close-sheet').onclick=onClose
   const chart=container.querySelector('.chart'), canvas=chart.querySelector('canvas')
@@ -27,9 +27,9 @@ export function showAtlas(container,{selected,lit,position,yaw,onFly,onClose,can
     }
     const p=byId[id], isLit=lit.includes(id)
     container.querySelector('#atlas-grid').textContent='Grid '+gridRef(p.x,p.z)
-    container.querySelector('.atlas-details').innerHTML='<div class="atlas-type">Island '+placeNumber(p.id)+' / '+p.kind+'</div><h3>'+p.name+'</h3><p>'+p.description+'</p><div class="atlas-status">'+icon(isLit?'sun':'spark',15)+(isLit?'Beacon alight':'Unlit beacon')+'</div>'+(isLit?'<p class="atlas-note">'+p.note+'</p>':'')+(canFly?'<button class="primary" id="atlas-fly">'+icon('plane',16)+' Fly here '+icon('arrow',15)+'</button>':'')
+    container.querySelector('.atlas-details').innerHTML='<div class="atlas-type">Island '+placeNumber(p.id)+' / '+p.kind+'</div><h3>'+p.name+'</h3><p>'+p.description+'</p><div class="atlas-status">'+icon(isLit?'sun':'spark',15)+(isLit?'Beacon alight':'Unlit beacon')+'</div>'+(isLit?'<p class="atlas-note">'+p.note+'</p>':'')+(canFly?'<div class="atlas-actions"><button class="primary" id="atlas-fly">'+icon('plane',16)+' Fly here</button><button class="secondary" id="atlas-land">'+icon('pin',15)+' Visit on foot</button></div>':'')
     const fly=container.querySelector('#atlas-fly')
-    if(fly) fly.onclick=()=>onFly(id)
+    if(fly) {fly.onclick=()=>onFly(id);container.querySelector('#atlas-land').onclick=()=>onLand(id)}
     draw()
   }
   function draw() {

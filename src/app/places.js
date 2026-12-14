@@ -40,7 +40,10 @@ export function loadLog() {
   let data = {}
   try { data = JSON.parse(localStorage.getItem(storageKey)) || {} } catch {}
   const valid = list => [...new Set(Array.isArray(list) ? list.filter(id => byId[id]) : [])]
-  return { lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
+  const discoveries = Array.isArray(data.discoveries)
+    ? [...new Set(data.discoveries.filter(id => typeof id === 'string' && /^[a-z0-9-]{1,60}$/.test(id)))]
+    : []
+  return { discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
 }
 
 export function saveLog(log) {

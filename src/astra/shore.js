@@ -1,0 +1,217 @@
+import * as T from 'three/webgpu'
+import { createNavigator } from './navigator.js'
+
+const clamp=T.MathUtils.clamp
+const TAU=Math.PI*2
+const dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]
+
+// A small navigation grid is baked on the first landing. Walkable triangles
+// include real steps, docks and paths. Walls, trunks and railings block travel.
+function survey(island,pad) {
+  const stride=.48
+  const half=Math.max(island.radius*1.52,Math.hypot(pad.x-island.center.x,pad.z-island.center.z)+4)
+  const n=Math.ceil(2*half/stride)+1, ox=island.center.x-half,oz=island.center.z-half
+  const ground=new Float32Array(n*n).fill(-Infinity),ref=new Float32Array(n*n),wall=new Uint8Array(n*n)
+  const cell=(x,z)=>{const i=Math.round((x-ox)/stride),j=Math.round((z-oz)/stride);return i<0||j<0||i>=n||j>=n?-1:j*n+i}
+  const coords=id=>({x:ox+(id%n)*stride,z:oz+Math.floor(id/n)*stride})
+  for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++) {
+    const x=ox+ix*stride,z=oz+iz*stride
+    ref[iz*n+ix]=Math.hypot(x-island.center.x,z-island.center.z)>island.radius*.95?pad.y:island.heightAt(x,z)
+  }
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),ab=new T.Vector3(),ac=new T.Vector3(),normal=new T.Vector3()
+  function blockEdge(from,to,low,high) {
+    const length=Math.hypot(to.x-from.x,to.z-from.z)
+    const steps=Math.max(1,Math.ceil(length/(stride*.68)))
+    for(let i=0;i<=steps;i++) {
+      const t=i/steps,id=cell(from.x+(to.x-from.x)*t,from.z+(to.z-from.z)*t)
+      if(id>=0 && low<ref[id]+1.38 && high>ref[id]+.52)wall[id]=1
+    }
+  }
+  island.group.updateWorldMatrix(true,true)
+  island.group.traverse(mesh=>{
+    if(!mesh.isMesh || !mesh.castShadow || mesh.material.transparent)return
+    const pos=mesh.geometry.attributes.position,idx=mesh.geometry.index
+    function read(out,k){out.fromBufferAttribute(pos,idx?idx.getX(k):k).applyMatrix4(mesh.matrixWorld)}
+    for(let i=0;i<(idx?.count??pos.count);i+=3) {
+      read(a,i);read(b,i+1);read(c,i+2)
+      const low=Math.min(a.y,b.y,c.y),high=Math.max(a.y,b.y,c.y)
+      if(high<island.topY-3 || low>island.topY+12)continue
+      normal.crossVectors(ab.subVectors(b,a),ac.subVectors(c,a)).normalize()
+      if(Math.abs(normal.y)<.55 && high-low>.29) {
+        blockEdge(a,b,low,high);blockEdge(b,c,low,high);blockEdge(c,a,low,high)
+      }
+      if(normal.y<.52)continue
+      const det=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z)
+      if(Math.abs(det)<.00001)continue
+      const x0=Math.max(0,Math.ceil((Math.min(a.x,b.x,c.x)-ox)/stride)),x1=Math.min(n-1,Math.floor((Math.max(a.x,b.x,c.x)-ox)/stride))
+      const z0=Math.max(0,Math.ceil((Math.min(a.z,b.z,c.z)-oz)/stride)),z1=Math.min(n-1,Math.floor((Math.max(a.z,b.z,c.z)-oz)/stride))
+      for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++) {
+        const px=ox+ix*stride-c.x,pz=oz+iz*stride-c.z
+        const u=((b.z-c.z)*px+(c.x-b.x)*pz)/det,v=((c.z-a.z)*px+(a.x-c.x)*pz)/det
+        if(u<-.0001||v<-.0001||u+v>1.0001)continue
+        const y=c.y+(a.y-c.y)*u+(b.y-c.y)*v,id=iz*n+ix
+        if(y>=ref[id]-1.55 && y<=ref[id]+.57)ground[id]=Math.max(ground[id],y)
+        else if(y>ref[id]+.57 && y<ref[id]+1.45)wall[id]=1
+      }
+    }
+  })
+  const connected=new Int32Array(n*n).fill(-1),queue=new Int32Array(n*n)
+  let count=0,best=-1,largest=0
+  const valid=i=>i>=0&&i<n*n&&!wall[i]&&Number.isFinite(ground[i])
+  function next(i,dx,dz) {
+    const x=i%n+dx,z=Math.floor(i/n)+dz
+    if(x<0||z<0||x>=n||z>=n)return -1
+    const j=z*n+x
+    if(!valid(j)||Math.abs(ground[j]-ground[i])>.74)return -1
+    if(dx&&dz&&(!valid(i+dx)||!valid(i+dz*n)))return -1
+    return j
+  }
+  for(let i=0;i<n*n;i++) {
+    if(!valid(i)||connected[i]!==-1)continue
+    let head=0,tail=1;queue[0]=i;connected[i]=count
+    while(head<tail) {
+      const here=queue[head++]
+      for(const [dx,dz] of dirs) {
+        const j=next(here,dx,dz)
+        if(j>=0&&connected[j]===-1){connected[j]=count;queue[tail++]=j}
+      }
+    }
+    if(tail>largest){largest=tail;best=count}count++
+  }
+  if(best===-1)throw new Error('No walkable ground on '+island.id)
+  function safe(x,z) {const i=cell(x,z);return i!==-1&&connected[i]===best}
+  const candidates=[]
+  for(let i=0;i<n*n;i++)if(connected[i]===best)candidates.push(i)
+  function closest(x,z) {
+    const direct=cell(x,z)
+    if(direct>=0&&connected[direct]===best)return direct
+    let out=candidates[0],bestD=Infinity
+    for(const i of candidates){const p=coords(i),d=(p.x-x)**2+(p.z-z)**2;if(d<bestD){bestD=d;out=i}}
+    return out
+  }
+  function clearLine(a,b) {
+    const d=Math.hypot(a.x-b.x,a.z-b.z),steps=Math.ceil(d/(stride*.60))
+    let last=ground[cell(a.x,a.z)]
+    for(let k=1;k<=steps;k++){const f=k/steps,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f, id=cell(x,z)
+      if(id<0||connected[id]!==best||Math.abs(ground[id]-last)>.74)return false;last=ground[id]}
+    return true
+  }
+  function path(from,x,z) {
+    const start=closest(from.x,from.z),end=closest(x,z)
+    if(start===end)return [coords(end)]
+    const parents=new Int32Array(n*n).fill(-1)
+    queue[0]=start;parents[start]=start
+    let head=0,tail=1
+    while(head<tail&&parents[end]===-1) {
+      const here=queue[head++]
+      for(const [dx,dz] of dirs) {
+        const j=next(here,dx,dz)
+        if(j>=0&&connected[j]===best&&parents[j]===-1){parents[j]=here;queue[tail++]=j}
+      }
+    }
+    if(parents[end]===-1)return []
+    const raw=[]
+    for(let p=end;p!==start;p=parents[p])raw.push(coords(p))
+    raw.push(coords(start));raw.reverse()
+    const route=[]
+    let anchor=0
+    while(anchor<raw.length-1) {
+      let i=anchor+1
+      while(i+1<raw.length && clearLine(raw[anchor],raw[i+1]))i++
+      route.push(raw[i]);anchor=i
+    }
+    return route
+  }
+  return {safe,closest,coords,path,height(x,z){return ground[closest(x,z)]}}
+}
+
+export function createShore(world,scene) {
+  const avatar=createNavigator()
+  scene.add(avatar.group)
+  const cache=new Map(),held=new Set(),stick={x:0,y:0},pos=new T.Vector3()
+  const state={pos,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
+  let map,route=[],goal=null
+  const ringMat=new T.MeshBasicMaterial({color:0xffdf8e,transparent:true,opacity:.85,side:T.DoubleSide,depthWrite:false})
+  const ring=new T.Mesh(new T.RingGeometry(.36,.42,32).rotateX(-Math.PI/2),ringMat)
+  ring.visible=false;scene.add(ring)
+  const glowMaterial=new T.MeshBasicMaterial({color:0xc67643,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false})
+  const disk=new T.Mesh(new T.CircleGeometry(.39,32).rotateX(-Math.PI/2),glowMaterial);ring.add(disk)
+
+  function padFor(id) {
+    const pad=world.landingPads.find(p=>p.id===id)
+    if(pad)return pad.position.clone()
+    const island=world.islands.find(i=>i.id===id)
+    const x=island.center.x+island.radius*.52,z=island.center.z+island.radius*.53
+    return new T.Vector3(x,island.heightAt(x,z)+.1,z)
+  }
+  function clear(){held.clear();stick.x=stick.y=0}
+  function enter(id) {
+    state.id=id;const island=world.islands.find(i=>i.id===id),pad=padFor(id)
+    if(!cache.has(id))cache.set(id,survey(island,pad))
+    map=cache.get(id)
+    const toward=new T.Vector3().subVectors(island.center,pad).setY(0).normalize()
+    const gate=world.landingPads.find(p=>p.id===id)?.shore || pad
+    const spawn=map.coords(map.closest(gate.x+toward.x*1.6,gate.z+toward.z*1.6))
+    pos.set(spawn.x,map.height(spawn.x,spawn.z),spawn.z)
+    state.yaw=Math.atan2(-toward.x,-toward.z);state.azimuth=state.yaw
+    state.elevation=.42;state.zoom=9.6;state.speed=0;state.goTo=null
+    route=[];goal=null;clear()
+    state.locations=world.places.filter(p=>p.island===id && !p.secret).map(p=>{
+      const point=map.coords(map.closest(p.position.x,p.position.z))
+      return {...p,point}
+    })
+    avatar.group.visible=true;avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;measure()
+  }
+  function exit(){clear();route=[];goal=null;avatar.group.visible=false;ring.visible=false}
+  function walkTo(x,z,id=null) {
+    route=map.path(pos,x,z)
+    if(route.length===0)return
+    goal=route[route.length-1];state.goTo=id
+    ring.position.set(goal.x,map.height(goal.x,goal.z)+.06,goal.z);ring.visible=true
+  }
+  function visit(id) {const p=state.locations.find(v=>v.id===id);if(p)walkTo(p.point.x,p.point.z,id)}
+  function measure() {
+    let best=null,dist=Infinity
+    for(const p of state.locations) {
+      const d=Math.hypot(pos.x-p.point.x,pos.z-p.point.z)
+      if(d<dist && d<clamp(p.radius*.57,2.25,4.0)){dist=d;best=p}
+    }
+    state.near=best
+  }
+  function move(dx,dz) {
+    const x=pos.x+dx,z=pos.z+dz
+    if(map.safe(x,z)){pos.x=x;pos.z=z;return true}
+    if(map.safe(x,pos.z)){pos.x=x;return Math.abs(dx)>.0001}
+    if(map.safe(pos.x,z)){pos.z=z;return Math.abs(dz)>.0001}
+    return false
+  }
+  function update(dt,t) {
+    let turn=Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft'))+stick.x
+    let up=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'))+stick.y
+    const mag=Math.hypot(turn,up)
+    let dx=0,dz=0,speed=held.has('ShiftLeft')||held.has('ShiftRight')?6.3:4.1
+    if(mag>.06){
+      const k=Math.max(1,mag);turn/=k;up/=k
+      dx=Math.cos(state.azimuth)*turn-Math.sin(state.azimuth)*up
+      dz=-Math.sin(state.azimuth)*turn-Math.cos(state.azimuth)*up
+      route=[];goal=null;ring.visible=false;state.goTo=null
+    } else if(route.length) {
+      const dest=route[0],x=dest.x-pos.x,z=dest.z-pos.z,distance=Math.hypot(x,z)
+      if(distance>.001){dx=x/distance;dz=z/distance;speed=Math.min(speed,distance/Math.max(.001,dt))}
+      if(distance<.24){route.shift();if(!route.length){goal=null;ring.visible=false;state.goTo=null}}
+    }
+    const moving=(dx||dz)&&move(dx*dt*speed,dz*dt*speed)
+    if(moving) {
+      const angle=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(angle-state.yaw),Math.cos(angle-state.yaw))
+      state.yaw+=delta*(1-Math.exp(-dt*13))
+    }
+    state.speed=moving?speed:0
+    pos.y=T.MathUtils.damp(pos.y,map.height(pos.x,pos.z),14,dt)
+    avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;avatar.update(dt,t,state.speed)
+    if(goal)ring.scale.setScalar(1+Math.sin(t*4)*.10)
+    measure()
+  }
+  function orbit(dx,dy){state.azimuth=(state.azimuth-dx*.007)%TAU;state.elevation=clamp(state.elevation+dy*.004,.12,1.20)}
+  function zoom(factor){state.zoom=clamp(state.zoom*factor,4.2,16)}
+  return {state,avatar,held,stick,padFor,enter,exit,clear,walkTo,visit,update,orbit,zoom}
+}
