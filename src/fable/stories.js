@@ -35,6 +35,8 @@ export const PLACES = [
     text: 'Hung from the lowest bough so that anyone can reach it. There is no queue, only a habit of noticing who has not had a turn.' },
   { id: 'orchard-rows', island: 'orchard', at: [-9.5, 1.5, 6.5], radius: 5, name: 'The Picking Rows',
     text: 'The ladders are left against the trees on purpose. Fruit you cannot reach is for someone taller, or for the birds.' },
+  { id: 'orchard-seeds', island: 'orchard', at: [14.7, 2, 5.7], radius: 4, name: 'The Seed Library',
+    text: 'Take a packet, plant it anywhere, bring back a handful in autumn. The drawer marked "Mystery" is always the first one empty.' },
   { id: 'orchard-barrow', island: 'orchard', at: [5.2, 1.5, -3.6], radius: 4, name: 'The Windfall Barrow',
     text: 'Bruised pears go in the barrow, and the barrow goes to the bakery. Nothing here is thrown away for being imperfect.' },
 

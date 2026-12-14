@@ -209,24 +209,26 @@ export function buildOrchard(kit, def) {
     }
   }
   rowTrees.forEach(([x, z, k], n) => {
+    // one tree is left out to open a clearing in front of the Seed Library (built into a scrap builder so the rng order is unchanged)
+    const T_ = Math.hypot(x - 15.7, z - 7.0) < 1.5 ? new Builder() : B;
     const fruit = ((k % 2) + 2) % 2 ? PAL.coral : PAL.canvas;
-    kit.tree(B, x, heightAt(x, z) - 0.05, z, 0.95 + rng() * 0.25, { rng, trunk: 1.3, leaf: n % 2 ? 0x4fae7f : 0x3f9f7a, leaf2: n % 3 ? 0x6cc58a : PAL.teal, fruit });
+    kit.tree(T_, x, heightAt(x, z) - 0.05, z, 0.95 + rng() * 0.25, { rng, trunk: 1.3, leaf: n % 2 ? 0x4fae7f : 0x3f9f7a, leaf2: n % 3 ? 0x6cc58a : PAL.teal, fruit });
     // tidy mulch ring
-    B.cyl(0.62, 0.7, 0.4, 8, { pos: [x, heightAt(x, z) - 0.14, z], color: 0x8c6a4f, jitter: 0.1 });
+    T_.cyl(0.62, 0.7, 0.4, 8, { pos: [x, heightAt(x, z) - 0.14, z], color: 0x8c6a4f, jitter: 0.1 });
     if (n % 4 === 1) { // ladder leaning on the tree
       const ry = rng() * 6.28;
-      B.push({ pos: [x, heightAt(x, z), z], rot: [0, ry, 0] });
-      B.push({ pos: [0, 0, 1.25], rot: [-0.38, 0, 0] });
-      B.box(0.07, 2.9, 0.07, { pos: [-0.27, 1.45, 0], color: PAL.wood });
-      B.box(0.07, 2.9, 0.07, { pos: [0.27, 1.45, 0], color: PAL.wood });
-      for (let s = 0; s < 6; s++) B.box(0.6, 0.06, 0.06, { pos: [0, 0.35 + s * 0.45, 0], color: PAL.canvasLight });
-      B.pop(); B.pop();
+      T_.push({ pos: [x, heightAt(x, z), z], rot: [0, ry, 0] });
+      T_.push({ pos: [0, 0, 1.25], rot: [-0.38, 0, 0] });
+      T_.box(0.07, 2.9, 0.07, { pos: [-0.27, 1.45, 0], color: PAL.wood });
+      T_.box(0.07, 2.9, 0.07, { pos: [0.27, 1.45, 0], color: PAL.wood });
+      for (let s = 0; s < 6; s++) T_.box(0.6, 0.06, 0.06, { pos: [0, 0.35 + s * 0.45, 0], color: PAL.canvasLight });
+      T_.pop(); T_.pop();
     }
     if (n % 3 === 0) { // basket of fruit
       const a = rng() * 6.28, bx = x + Math.cos(a) * 1.4, bz = z + Math.sin(a) * 1.4, by = heightAt(bx, bz);
-      B.cyl(0.34, 0.26, 0.36, 7, { pos: [bx, by + 0.18, bz], color: 0xd9a55f, jitter: 0.08 });
-      B.torus(0.34, 0.04, 4, 8, { pos: [bx, by + 0.36, bz], rot: [Math.PI / 2, 0, 0], color: PAL.wood });
-      for (let f = 0; f < 4; f++) B.octa(0.13, { pos: [bx + (rng() - 0.5) * 0.3, by + 0.42, bz + (rng() - 0.5) * 0.3], color: fruit });
+      T_.cyl(0.34, 0.26, 0.36, 7, { pos: [bx, by + 0.18, bz], color: 0xd9a55f, jitter: 0.08 });
+      T_.torus(0.34, 0.04, 4, 8, { pos: [bx, by + 0.36, bz], rot: [Math.PI / 2, 0, 0], color: PAL.wood });
+      for (let f = 0; f < 4; f++) T_.octa(0.13, { pos: [bx + (rng() - 0.5) * 0.3, by + 0.42, bz + (rng() - 0.5) * 0.3], color: fruit });
     }
   });
 
@@ -308,6 +310,57 @@ export function buildOrchard(kit, def) {
     B.pop();
   }
 
+  // ---- The Seed Library: a cabinet of little drawers by the path in from the jetty ----
+  {
+    const SX = 12.6, SZ = 5.4, ry = 1.42, // faces visitors walking in from the jetty
+      y = heightAt(SX, SZ) - 0.1;
+    B.push({ pos: [SX, y, SZ], rot: [0, ry, 0] });
+    for (const sx of [-1.05, 1.05]) B.box(0.16, 1.0, 0.16, { pos: [sx, 0.5, 0], color: PAL.woodDark });
+    B.box(2.5, 1.45, 0.62, { pos: [0, 1.62, 0], color: PAL.wood });
+    B.box(2.66, 0.1, 0.78, { pos: [0, 0.92, 0.04], color: PAL.woodDark });
+    B.gable(2.9, 0.7, 1.0, { pos: [0, 2.34, 0.04], color: PAL.coral });
+    B.box(2.9, 0.06, 1.04, { pos: [0, 2.34, 0.04], color: PAL.coralDeep });
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) B.ball(0.04, 0, { pos: [-0.886 + c * 0.59, 1.031 + r * 0.355, 0.345], color: PAL.gold });
+    // seed packets, a trowel pot and a watering can on the ledge
+    [[-1.0, PAL.canvas], [-0.82, PAL.coralSoft], [-0.64, PAL.ivory], [0.7, PAL.lilac]].forEach(([px, col], i) => B.box(0.13, 0.19, 0.03, { pos: [px, 1.07, 0.36], rot: [-0.25, 0, (i - 1.5) * 0.06], color: col }));
+    B.cyl(0.13, 0.1, 0.22, 7, { pos: [1.02, 1.08, 0.3], color: PAL.tealDeep });
+    B.box(0.03, 0.3, 0.03, { pos: [1.02, 1.3, 0.3], rot: [0, 0, 0.2], color: PAL.woodDark });
+    B.cyl(0.16, 0.18, 0.3, 8, { pos: [1.75, 0.15, 0.3], color: PAL.teal });
+    B.cyl(0.03, 0.04, 0.34, 5, { pos: [1.98, 0.22, 0.3], rot: [0, 0, -0.9], color: PAL.teal });
+    // seedlings in pots at its feet
+    [[-1.6, 0.5], [-1.9, 0.0], [-0.3, 0.75], [0.4, 0.7]].forEach(([px, pz], i) => {
+      B.cyl(0.14, 0.1, 0.18, 7, { pos: [px, 0.12, pz], color: i % 2 ? 0xc9744a : 0xb9623c });
+      C.tris([px, 0.2, pz, px - 0.16, 0.48, pz + 0.03, px - 0.02, 0.36, pz, px, 0.2, pz, px + 0.15, 0.52, pz - 0.03, px + 0.02, 0.36, pz], { color: i % 2 ? 0x53b98c : PAL.grassLight });
+    });
+    B.pop();
+    // front panel: title and twelve labelled drawers, readable up close
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 592;
+    const x = c.getContext('2d');
+    x.fillStyle = '#c98f5a'; x.fillRect(0, 0, 1024, 592);
+    x.fillStyle = '#fff3dc'; x.fillRect(16, 14, 992, 112);
+    x.strokeStyle = '#2fa39a'; x.lineWidth = 4; x.strokeRect(24, 22, 976, 96);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#243b3a'; x.font = 'italic 62px "Instrument Serif", Georgia, "Times New Roman", serif';
+    x.fillText('The Seed Library', 512, 58);
+    x.fillStyle = '#b5532f'; x.font = '600 19px "DM Sans", Helvetica, Arial, sans-serif';
+    x.fillText('TAKE A PACKET · PLANT IT ANYWHERE · BRING BACK A HANDFUL'.split('').join(' '), 512, 100);
+    const LABELS = ['Tomatoes that forgive', 'Beans for beginners', 'Shade, eventually', 'Sunflowers (tall tales)', 'Apples from pips: patience', 'Mystery — plant and see', 'Wildflowers for verges', 'Pumpkins for sharing', 'Herbs for soup', 'Kite-string peas', "Next year's", 'Returned, with thanks'];
+    LABELS.forEach((t, i) => {
+      const col = i % 4, row = Math.floor(i / 4), dx = 16 + col * 250, dy = 140 + row * 150;
+      x.fillStyle = '#b9794a'; x.fillRect(dx, dy, 242, 140);
+      x.strokeStyle = '#7a4a28'; x.lineWidth = 5; x.strokeRect(dx + 3, dy + 3, 236, 134);
+      x.fillStyle = '#fff3dc'; x.fillRect(dx + 18, dy + 18, 206, 58);
+      x.strokeStyle = '#8a5a1c'; x.lineWidth = 2; x.strokeRect(dx + 18, dy + 18, 206, 58);
+      x.fillStyle = '#34504e';
+      let size = 25; x.font = `italic ${size}px "Instrument Serif", Georgia, "Times New Roman", serif`;
+      while (x.measureText(t).width > 194 && size > 13) { size -= 1; x.font = `italic ${size}px "Instrument Serif", Georgia, "Times New Roman", serif`; }
+      x.fillText(t, dx + 121, dy + 48);
+    });
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.42, 1.4), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+    panel.position.set(SX + Math.sin(ry) * 0.317, y + 1.62, SZ + Math.cos(ry) * 0.317); panel.rotation.y = ry; panel.receiveShadow = true;
+    group.add(panel);
+  }
   kit.ledges(B, isl, { seed: 211, count: 13, strata: 10, maxK: 3 });
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));
