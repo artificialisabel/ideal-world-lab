@@ -89,7 +89,7 @@ export function createAmbient(kit, islandDefs, { clouds = false } = {}) {
   const isletInfo = [];
   islets.forEach(([x, y, z, r], i) => {
     const B = new Builder(), G = new Builder(), C = new Builder();
-    const isl = kit.island(B, { radius: r, seed: 300 + i * 13, depth: r * 2.1, hills: 0.5, lobes: 0.16, rings: 4, segments: 14, underRings: 5, shards: 2 });
+    const isl = kit.island(B, { radius: r, seed: 300 + i * 13, depth: r * 2.1, hills: 0.5, lobes: 0.16, rings: 4, segments: 14, underRings: 5, shards: 2, tufts: 30, vines: 6 });
     const h0 = isl.heightAt(0, 0);
     const kind = i % 4;
     if (kind === 0 || kind === 2) {

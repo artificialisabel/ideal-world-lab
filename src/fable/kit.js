@@ -360,6 +360,33 @@ export function createKit(THREE) {
         colorFn: underColor, jitter: 0.1,
       });
     }
+    // Grass tufts: tiny crossed blades scattered wherever the ground is still plain grass
+    // (paths, sand and pond beds are skipped by reading the ground colour).
+    const tufts = opts.tufts === undefined ? Math.round(R * R * 1.1) : opts.tufts;
+    if (tufts) {
+      const trng = makeRng(seed * 17 + 3);
+      const tc = new THREE.Color();
+      const P = new THREE.Vector3();
+      const put = (x, y, z, r, g, b) => {
+        P.set(x, y, z); if (B.base) P.applyMatrix4(B.base);
+        B.pos.push(P.x, P.y, P.z); B.nor.push(0, 1, 0); B.col.push(r, g, b);
+      };
+      for (let i = 0; i < tufts; i++) {
+        const th = trng() * 6.28, r = Math.sqrt(trng()) * edgeAt(th) * 0.94;
+        const x = Math.cos(th) * r, z = Math.sin(th) * r, y = heightAt(x, z) - 0.02;
+        topColor(x, y, z, tc, 0, 1);
+        if (tc.g < tc.r * 1.22 || tc.g < tc.b * 1.02) continue; // not grass here
+        const k = 0.86 + trng() * 0.34, h = trng.range(0.2, 0.38), w = trng.range(0.14, 0.24), a0 = trng() * 3.14;
+        const cr = tc.r * k, cg = tc.g * (k + 0.06), cb = tc.b * k;
+        for (let bl = 0; bl < 3; bl++) {
+          const a = a0 + bl * 2.1, dx = Math.cos(a) * w, dz = Math.sin(a) * w;
+          const tx = x + Math.cos(a + 1.3) * 0.08, tz = z + Math.sin(a + 1.3) * 0.08;
+          put(x - dx, y, z - dz, cr * 0.8, cg * 0.8, cb * 0.8); put(x + dx, y, z + dz, cr * 0.8, cg * 0.8, cb * 0.8); put(tx, y + h, tz, cr * 1.12, cg * 1.12, cb * 1.05);
+          put(x + dx, y, z + dz, cr * 0.8, cg * 0.8, cb * 0.8); put(x - dx, y, z - dz, cr * 0.8, cg * 0.8, cb * 0.8); put(tx, y + h, tz, cr * 1.12, cg * 1.12, cb * 1.05);
+        }
+      }
+    }
+
     // Hanging vines and root-threads around the rim, so the islands feel alive from below.
     const vines = opts.vines === undefined ? Math.round(R * 1.5) : opts.vines;
     const vrng = makeRng(seed * 31 + 5);
