@@ -26,7 +26,7 @@ sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
 scene.add(sun, sun.target);
 
-const world = createWorld({ THREE, scene, renderer });
+const world = createWorld({ THREE, scene, renderer, devClouds: q.get('clouds') === '1' });
 scene.add(world.group);
 window.world = world;
 
@@ -37,9 +37,11 @@ c.y += Number(q.get('up') || 6);
 const az = THREE.MathUtils.degToRad(Number(q.get('az') || 45));
 const el = THREE.MathUtils.degToRad(Number(q.get('el') || 22));
 const dist = Number(q.get('dist') || (isl ? 85 : 330));
+if (q.get('at')) { const [ax, ay, az_] = q.get('at').split(',').map(Number); c.set(ax, ay, az_); }
 camera.position.set(c.x + Math.sin(az) * Math.cos(el) * dist, c.y + Math.sin(el) * dist, c.z + Math.cos(az) * Math.cos(el) * dist);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(c); controls.update();
+if (q.get('look') === '1') world.avatar.lookAt(camera.position);
 sun.position.set(c.x + 60, c.y + 110, c.z + 45); sun.target.position.copy(c);
 const sc = sun.shadow.camera; const S = isl ? 48 : 200;
 sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();

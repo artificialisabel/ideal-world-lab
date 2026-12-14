@@ -170,6 +170,21 @@ export function createKit(THREE) {
       return this;
     }
 
+    // Copy another builder's triangles in, transformed (lets you build at the origin, then place).
+    append(other, opts = {}) {
+      const m = compose(opts);
+      if (this.base) m.premultiply(this.base);
+      _nm.getNormalMatrix(m);
+      const P = other.pos, N = other.nor;
+      for (let i = 0; i < P.length; i += 3) {
+        _a.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(m);
+        this.pos.push(_a.x, _a.y, _a.z);
+        _n.set(N[i], N[i + 1], N[i + 2]).applyMatrix3(_nm).normalize();
+        this.nor.push(_n.x, _n.y, _n.z);
+      }
+      for (let i = 0; i < other.col.length; i++) this.col.push(other.col[i]);
+      return this;
+    }
     box(w, h, d, o) { return this.add(new THREE.BoxGeometry(w, h, d), o); }
     cyl(rt, rb, h, seg = 10, o = {}) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!o.open, o.thetaStart || 0, o.thetaLength === undefined ? Math.PI * 2 : o.thetaLength), o); }
     cone(r, h, seg = 8, o) { return this.add(new THREE.ConeGeometry(r, h, seg), o); }

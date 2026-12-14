@@ -2,6 +2,7 @@
 // harbor houses round a little plaza, and a sky-dock reaching out toward +X/+Z.
 import { PAL, makeRng } from '../kit.js';
 import { createLight } from '../beacon.js';
+import { buildStoryCircle } from '../avatar.js';
 
 export function buildHaven(kit, def) {
   const { THREE, Builder } = kit;
@@ -240,7 +241,7 @@ export function buildHaven(kit, def) {
   // braces back to the cliff
   for (const z of [25, 29.5, 34]) {
     for (const sx of [-1.25, 1.25]) {
-      B.box(0.2, 0.2, 7.5, { pos: [sx, -2.7, z - 2.6], rot: [0.75, 0, 0], color: PAL.woodDark });
+      B.box(0.2, 0.2, 4.2, { pos: [sx, -1.55, z - 1.45], rot: [0.75, 0, 0], color: PAL.woodDark });
     }
     B.box(2.9, 0.18, 0.2, { pos: [0, -0.3, z], color: PAL.woodDark });
   }
@@ -249,8 +250,11 @@ export function buildHaven(kit, def) {
   B.cyl(4.6, 4.3, 0.3, 10, { pos: [0, -0.06, padZ], colorFn: (x, y, z, c, nx, ny) => { c.set(ny > 0.5 ? 0xc4905f : PAL.woodDark); }, jitter: 0.06 });
   B.torus(3.3, 0.22, 4, 20, { pos: [0, 0.07, padZ], rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.25], color: PAL.coral });
   B.torus(1.5, 0.2, 4, 14, { pos: [0, 0.07, padZ], rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.25], color: PAL.ivory });
-  B.box(0.2, 0.2, 9, { pos: [-2.2, -3.2, padZ - 3.2], rot: [0.8, 0.2, 0], color: PAL.woodDark });
-  B.box(0.2, 0.2, 9, { pos: [2.2, -3.2, padZ - 3.2], rot: [0.8, -0.2, 0], color: PAL.woodDark });
+  B.box(0.2, 0.2, 5, { pos: [-2.2, -1.8, padZ - 1.8], rot: [0.8, 0.2, 0], color: PAL.woodDark });
+  B.box(0.2, 0.2, 5, { pos: [2.2, -1.8, padZ - 1.8], rot: [0.8, -0.2, 0], color: PAL.woodDark });
+  // a keel beam under the whole dock so the braces have something to hold
+  B.box(0.3, 0.3, dockR1 - dockR0 + 3, { pos: [0, -3.1, (dockR0 + dockR1) / 2 - 1.5], color: PAL.woodDark });
+  for (const z of [22, 26.5, 31]) B.box(0.18, 3.0, 0.18, { pos: [0, -1.6, z - 0.2], color: PAL.woodDark });
   // mooring posts with rope caps and lamps
   const postPts = [];
   for (let i = 0; i < 6; i++) {
@@ -318,16 +322,22 @@ export function buildHaven(kit, def) {
     C.tris([a.x, a.y, a.z, boatHome.x, boatHome.y + 0.3, boatHome.z, boatHome.x, boatHome.y + 0.36, boatHome.z], { color: PAL.canvasLight });
   }
 
+  // Fable's story circle on the plaza edge
+  const AV = { x: 12.6, z: 7.0 };
+  const avFacing = Math.atan2(1, 1); // toward the dock and the opening camera
+  buildStoryCircle(kit, B, G, AV.x, heightAt(AV.x, AV.z), AV.z, avFacing);
+
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));
   group.add(G.build(kit.materials.glow, { cast: false, receive: false }));
 
-  const avatarSpot = new THREE.Vector3(12.2, heightAt(12.2, 7.2), 7.2);
+  const avatarSpot = new THREE.Vector3(AV.x, heightAt(AV.x, AV.z) + 0.05, AV.z);
 
   return {
     group, heightAt,
     beacon: { local: lampLocal, radius: 7, light },
-    avatarSpot,
+    avatarSpot, avatarYaw: avFacing,
+    landingPad: { local: new THREE.Vector3(0, dockY + 0.12, padZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA), radius: 4.3 },
     update(dt, t) {
       light.update(dt, t);
       fallTex.offset.y = (t * 0.55) % 1;
