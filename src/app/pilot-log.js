@@ -1,0 +1,29 @@
+import { places } from './places.js'
+import { parcels } from './parcels.js'
+import { courses } from './courses.js'
+import { icon } from './icons.js'
+
+export function showPilotLog({sheet,log,locations,canFly,openBook,openPost,openTrails,openFerry,openStars,read}) {
+  const source=import.meta.env.BASE_URL+'plates/'
+  const islands=places.map(p=>{
+    const known=locations.filter(site=>site.island===p.id&&!site.secret)
+    const read=known.filter(site=>log.discoveries.includes(site.id)).length
+    const lit=log.lit.includes(p.id)
+    return '<button class="log-island" data-book="'+p.id+'"><img src="'+source+p.id+'.webp" alt=""><span><b>'+p.name+'</b><small>'+read+' / '+known.length+' stories</small></span><span class="log-lamp'+(lit?' lit':'')+'" aria-label="'+(lit?'Beacon lit':'Beacon unlit')+'">'+icon(lit?'sun':'spark',15)+'</span></button>'
+  }).join('')
+  const sightings=locations.filter(p=>p.secret&&log.discoveries.includes(p.id))
+  const entries=sightings.map(p=>'<button data-sighting="'+p.id+'">'+p.name+' '+icon('right',13)+'</button>').join('')
+  function activity(id,glyph,title,value) {
+    return '<button class="log-activity" id="'+id+'"><span class="activity-symbol">'+icon(glyph,18)+'</span><span><b>'+title+'</b><small>'+value+'</small></span>'+icon('right',14)+'</button>'
+  }
+  const activities=activity('log-post','mail','Sky post',log.delivered.length+' of '+parcels.length+' stamps')+
+    (canFly?activity('log-trails','wind','Wind trails',Object.keys(log.best).length+' of '+courses.length+' flown')+
+    activity('log-ferry','ferry','Island ferry',log.ferryStops.length+' of 5 ports punched'):'')+
+    activity('log-stars','spark','Starfall telescope',log.chart?'Your saved constellation':'Draw a constellation')
+  sheet('pilot-log','Pilot log','<div class="log-spread"><section><h3>Island notebooks</h3><div class="log-islands">'+islands+'</div></section><section><h3>Passages &amp; keepsakes</h3><div>'+activities+'</div></section></div><div class="log-sightings"><h3>Airborne sightings</h3>'+(entries?'<div>'+entries+'</div>':'<p>Look under the islands and above the clouds. The Sunlark records a sighting when you fly close.</p>')+'</div>','log-dialog')
+  document.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>openBook(b.dataset.book))
+  document.querySelectorAll('[data-sighting]').forEach(b=>b.onclick=()=>read(locations.find(p=>p.id===b.dataset.sighting)))
+  document.querySelector('#log-post').onclick=openPost
+  document.querySelector('#log-stars').onclick=openStars
+  if(canFly){document.querySelector('#log-trails').onclick=openTrails;document.querySelector('#log-ferry').onclick=openFerry}
+}

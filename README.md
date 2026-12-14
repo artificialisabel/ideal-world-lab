@@ -39,3 +39,7 @@ Choose Starfall Observatory in the atlas and open its telescope. Connect three t
 ## Returning to the islands
 
 The title screen resumes your last flight or island walk, including the walking camera. Beacon lights, notebook entries, postal stamps, aircraft paint, wind-trail records, and the star chart stay in the current browser. Sound settings include a volume control. With sound on, each island has its own soundscape, and the Low Chimes ring when a plane approaches.
+
+## Public sky ferry
+
+Choose **Ride the ferry** on the title screen, or **Island ferry** in the atlas. The Wayfarer sails a continuous five-port circuit. Ride on deck or orbit the airship, take a postcard photograph, and step ashore at a landing. Its passage ticket remembers each port you visit and downloads as a printable image. The atlas’s **Pilot log** brings together your island notebooks, airborne sightings, stamps, and flight records.

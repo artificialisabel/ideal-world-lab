@@ -22,6 +22,7 @@ export function createPostOffice({log,sim,mode,sheet,close,land,course,write,rin
     return Math.hypot(here.x-target.point.x,here.z-target.point.z)<3.8
   }
   function currentIsland() {
+    if(mode()==='ferry')return sim().ferry.state.from
     if(mode()==='shore')return sim().shore.state.id
     return sim()?.flight.state.nearest || 'haven'
   }

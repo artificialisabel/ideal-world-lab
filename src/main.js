@@ -1,7 +1,9 @@
 import './app/style.css'
 import { fillIcons, icon, wings } from './app/icons.js'
-import { places, byId, loadLog, saveLog, placeNumber, gridRef } from './app/places.js'
+import { places, byId, loadLog, saveLog, refreshLog, placeNumber, gridRef } from './app/places.js'
 import { showAtlas } from './app/atlas.js'
+import { showPilotLog } from './app/pilot-log.js'
+import { showTimetable,saveTicket,ferryCaption } from './app/wayfarer.js'
 import { firstChart,readSharedChart,chartLink } from './app/stars.js'
 import { chartEditor } from './app/chart-editor.js'
 import { createWorkshop } from './app/workshop.js'
@@ -20,6 +22,7 @@ const log=loadLog(), sound=createSoundscape()
 sound.setVolume(log.volume)
 let guestChart=readSharedChart(location.hash),currentChart=guestChart||log.chart||firstChart
 let postOffice,workshop,trailHud=''
+let ferryKey=''
 let pendingVisit=null, shoreNearby=null, flyby=null
 let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteTimer=0
 let preview=new URLSearchParams(location.search).get('island')
@@ -46,6 +49,7 @@ function setMode(value) {
   els['deck-shore'].hidden=value!=='shore'
   els['photo-hud'].hidden=value!=='photo'
   els['stars-hud'].hidden=value!=='stars'
+  els['ferry-hud'].hidden=value!=='ferry'
   els['preview-nav'].hidden=value!=='cover'
   els['deck-flight'].hidden=value!=='flight'
   els['place-marker'].hidden=true
@@ -66,7 +70,7 @@ function setPreview(id) {
   locationBar(id)
   if(sim)els['start-label'].textContent=resumeLabel()
 }
-function resumeLabel(){return log.checkpoint?.island===preview?(log.checkpoint.mode==='shore'?'Resume walk':'Resume flight'):'Take flight'}
+function resumeLabel(){return log.checkpoint?.island===preview?(log.checkpoint.mode==='ferry'?'Resume passage':log.checkpoint.mode==='shore'?'Resume walk':'Resume flight'):'Take flight'}
 function changePreview(step) {
   const i=places.findIndex(p=>p.id===preview)
   setPreview(places[(i+step+places.length)%places.length].id)
@@ -107,11 +111,12 @@ function resetHud() {
 function frame(state,marker,sceneMode,walk,bearings) {
   currentState=state
   const now=performance.now()
-  if(!modal && (sceneMode==='flight'||sceneMode==='shore') && now-lastSavedAt>3500)checkpoint()
+  if(!modal && ['flight','shore','ferry'].includes(sceneMode) && now-lastSavedAt>3500)checkpoint()
   if(log.sound){
     const isWalk=sceneMode==='shore',isFlight=sceneMode==='flight',isStars=sceneMode==='stars'
-    const island=isWalk?walk.id:isStars?'observatory':sceneMode==='cover'?preview:state.nearest
-    const here=isWalk?walk.pos:state.pos,p=byId[island]||byId.haven
+    const sailing=sceneMode==='ferry'&&sim?.ferry.state
+    const island=sailing?(sailing.docked||sailing.progress<.5?sailing.from:sailing.to):isWalk?walk.id:isStars?'observatory':sceneMode==='cover'?preview:state.nearest
+    const here=sailing?sailing.position:isWalk?walk.pos:state.pos,p=byId[island]||byId.haven
     const closeTo=id=>{
       if(!isFlight||!sim)return false
       const site=sim.world.places.find(s=>s.id===id)
@@ -122,6 +127,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
       steps:isWalk&&!modal?walk.speed:0,chimes:closeTo('mill-chimes'),whale:closeTo('sky-whale'),
     })
   }
+  if(mode==='ferry'&&sceneMode==='ferry'&&sim){ferryHud();return}
   if(mode==='stars'&&sceneMode==='stars'&&bearings) {
     els['telescope-readout'].textContent='AZ '+String(bearings.az).padStart(3,'0')+'°  /  ALT '+bearings.el+'°'
     return
@@ -226,6 +232,7 @@ function beginDefault(){
   if(!sim)return
   if(!saved||saved.island!==preview){begin();return}
   closePanel();setMode(saved.mode);resetHud();sim.restoreCheckpoint(saved);locationBar(saved.island)
+  if(saved.mode==='ferry'){ferryKey='';ferryHud();els['ferry-view'].lastElementChild.textContent=saved.deck?'Outside view':'Deck view'}
   els.viewport.focus({preventScroll:true});if(log.sound)sound.enable(true)
   showNotice('Welcome back to '+byId[saved.island].name+'.',2000)
 }
@@ -234,7 +241,7 @@ function setCourse(id) {
   if(!sim) return
   if(mode==='stars')leaveStars()
   sim.trails.stop();resetHud();closePanel()
-  if(mode==='cover') {begin(id);return}
+  if(mode==='cover'||mode==='ferry') {begin(id);return}
   if(mode==='photo') leavePhoto()
   if(mode==='shore')depart()
   if(mode==='landing'){sim.cancelLanding(id);setMode('flight')}
@@ -268,11 +275,62 @@ function sheet(type,title,body,classes='') {
   openPanel(type,'<section class="sheet"><div class="sheet-header"><h2 id="panel-title">'+title+'</h2>'+closeMarkup+'</div>'+body+'</section>',classes)
   $('.close-sheet').onclick=closePanel
 }
+function currentIsland() {
+  if(mode==='cover')return preview
+  if(mode==='stars')return 'observatory'
+  if(mode==='ferry')return sim.ferry.state.from
+  if(mode==='shore')return sim.shore.state.id
+  return sim.flight.state.course
+}
+function pilotLog() {
+  showPilotLog({sheet,log,locations:sim?.world.places||PLACES,canFly:!!sim,
+    openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
+}
+function timetable(id=currentIsland()){
+  if(!sim)return
+  showTimetable({sheet,log,selected:id,board:boardFerry,async download(button){
+    button.disabled=true
+    try{await saveTicket(log);showNotice('Passage ticket saved.')}
+    catch{showNotice('Your browser could not save this ticket.')}
+    finally{button.disabled=false}
+  }})
+}
+function boardFerry(id){
+  closePanel();clearTimeout(noteTimer);pendingVisit=null;ferryKey=''
+  if(mode==='stars')leaveStars()
+  sim.boardFerry(id);setMode('ferry');ferryHud();checkpoint()
+  els['ferry-view'].lastElementChild.textContent='Deck view'
+  els.viewport.focus({preventScroll:true})
+  if(log.sound)sound.enable(true)
+}
+function ferryHud(){
+  const s=sim.ferry.state,key=s.from+String(s.docked)
+  if(key!==ferryKey){
+    ferryKey=key;locationBar(s.docked?s.from:s.to)
+    els['ferry-status'].textContent=s.docked?'At the landing':'Next landing'
+    els['ferry-port'].textContent=byId[s.docked?s.from:s.to].name
+    els['ferry-caption'].textContent=ferryCaption(s)
+    els['ferry-next'].textContent=s.docked?'Depart now':'Skip to landing'
+    els['ferry-ashore'].hidden=!s.docked
+    if(s.docked&&!log.ferryStops.includes(s.from)){
+      log.ferryStops.push(s.from);log.hasFlown=true;saveLog(log)
+      sound.chime(byId[s.from].pitch*.75,log.ferryStops.length===5)
+    }
+  }
+  els['ferry-eta'].textContent=(s.docked?'Departs':'Arrives')+' in '+Math.ceil(s.remaining)+' s'
+  els['ferry-progress'].style.width=(s.docked?100:s.progress*100)+'%'
+}
+click('ferry-ashore',()=>sim.disembark())
+click('ferry-next',()=>{if(sim.ferry.state.docked)sim.ferry.depart();else sim.ferry.nextPort();ferryHud()})
+click('ferry-menu',()=>timetable(sim.ferry.state.from))
+click('ferry-view',()=>{els['ferry-view'].lastElementChild.textContent=sim.ferry.switchView()?'Outside view':'Deck view'})
+click('ferry-photo',()=>saveCard(els['ferry-photo']))
 function atlas() {
   if(modal==='atlas'){closePanel();return}
   openPanel('atlas','','atlas-dialog')
-  cleanup=showAtlas(els['panel-inner'],{selected:mode==='stars'?'observatory':mode==='cover'?preview:mode==='shore'?sim.shore.state.id:sim.flight.state.course,lit:log.lit,
-    position:mode==='cover'||mode==='stars'?null:mode==='shore'?sim.shore.state.pos:sim.flight.state.pos,yaw:mode==='shore'?sim.shore.state.yaw:sim?.flight.state.yaw||0,canFly:!!sim,onFly:setCourse,onLand:land,onNotebook:journal,onObserve:watchStars,onClose:closePanel})
+  cleanup=showAtlas(els['panel-inner'],{selected:currentIsland(),lit:log.lit,
+    position:mode==='ferry'?sim.ferry.state.position:mode==='cover'||mode==='stars'?null:mode==='shore'?sim.shore.state.pos:sim.flight.state.pos,yaw:mode==='ferry'?sim.ferry.group.rotation.y:mode==='shore'?sim.shore.state.yaw:sim?.flight.state.yaw||0,canFly:!!sim,onFly:setCourse,onLand:land,onNotebook:journal,onObserve:watchStars,onFerry:timetable,onLog:pilotLog,onClose:closePanel})
   $('.close-sheet').focus({preventScroll:true})
 }
 click('atlas-open',atlas)
@@ -289,7 +347,7 @@ function manual() {
     options.onclick=()=>workshop.settings();$('.sheet-actions').append(options)
   }
 }
-click('help-open',manual);click('cover-help',manual)
+click('help-open',manual);click('cover-ferry',()=>sim?timetable(preview):pilotLog())
 function crew() {
   sheet('crew','Astra &amp; Fable','<p>GPT-6.2 Astra and Claude Fable 5.2 built this archipelago together. One carries light between islands, and the other keeps their stories.</p><div class="crew-list"><article><img class="crew-portrait" src="'+import.meta.env.BASE_URL+'plates/astra.webp" alt="Astra in an ivory flight helmet and teal jacket"><span class="credits-role">Sunlark pilot</span><h3>Astra</h3><p>A little celestial navigator in an ivory helmet, with a bright scarf and two patient lights behind the visor. Astra built the Sunlark to make distance feel small.</p></article><article><img class="crew-portrait" src="'+import.meta.env.BASE_URL+'plates/fable.webp" alt="Fable holding an open book beneath a crown of sparks"><span class="credits-role">Harbor storyteller</span><h3>Fable</h3><p>A lantern-headed keeper of tales with a golden aviator scarf. Find Fable in Sunwake Harbor, where every new arrival has a place at the table.</p></article></div><div class="sheet-actions"><button class="secondary" id="crew-atlas">'+icon('map',15)+' Open field atlas</button></div>','crew-dialog')
   $('#crew-atlas').onclick=atlas
@@ -362,6 +420,12 @@ document.addEventListener('keydown',e=>{
     const pan={ArrowLeft:[18,0],ArrowRight:[-18,0],ArrowUp:[0,18],ArrowDown:[0,-18]}[e.code]
     if(pan){e.preventDefault();sim.panSky(...pan)}
     if(e.code==='Equal'||e.code==='Minus'){e.preventDefault();sim.telescopeZoom(e.code==='Equal'?.88:1.12)}
+  } else if(mode==='ferry'){
+    if(e.code==='Escape'){e.preventDefault();timetable(sim.ferry.state.from)}
+    if(e.code==='KeyV'){e.preventDefault();els['ferry-view'].click()}
+    if(e.code==='KeyP'){e.preventDefault();els['ferry-photo'].click()}
+    if(e.code==='KeyL'&&sim.ferry.state.docked){e.preventDefault();sim.disembark()}
+    if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();sim.ferry.orbit(e.code==='ArrowLeft'?28:-28,0)}
   } else if(mode==='shore'){
     if(e.code==='Escape'){e.preventDefault();pause()}
     if(e.code==='KeyL'){e.preventDefault();depart()}
@@ -415,6 +479,7 @@ function land(id,visit=null) {
   closePanel();clearTimeout(noteTimer)
   if(mode==='stars')leaveStars()
   if(mode==='photo')leavePhoto()
+  if(mode==='ferry'){pendingVisit=visit;sim.disembark(id);return}
   if(mode==='shore'&&sim.shore.state.id===id){if(visit)walkToVisit(id,visit);return}
   if(mode==='cover')begin(id)
   pendingVisit=visit
@@ -463,6 +528,10 @@ function readDiscovery(p) {
   const storyteller=p.id==='haven-circle'
   sheet('discovery',storyteller?'Fable, the storyteller':p.name,'<p class="sheet-overline">'+byId[p.island].name+' · Island notebook</p><p class="discovery-quote">'+p.text+'</p>'+(storyteller?'<p>“'+sim.world.avatar.say()+'”</p>':'')+'<div class="sheet-actions"><button class="primary" id="discovery-close">Keep exploring '+icon('arrow',15)+'</button><button class="secondary" id="discovery-book">'+icon('book',15)+' Notebook</button></div>')
   $('#discovery-close').onclick=closePanel;$('#discovery-book').onclick=()=>journal(p.island)
+  if(sim&&(/dock|jetty|berth/.test(p.id))){
+    const ferry=document.createElement('button');ferry.className='secondary';ferry.textContent='Island ferry'
+    ferry.onclick=()=>timetable(p.island);$('.sheet-actions').append(ferry)
+  }
   if(p.id==='obs-dome'||p.id==='obs-armillary'){
     const watch=document.createElement('button');watch.className='secondary';watch.textContent='Look through the telescope'
     watch.onclick=watchStars;$('.sheet-actions').prepend(watch)
@@ -517,6 +586,7 @@ function leaveStars() {
   if(mode!=='stars')return
   const back=sim.unwatch();setMode(back);resetHud()
   if(back==='cover')setPreview(preview)
+  else if(back==='ferry'){ferryKey='';ferryHud()}
   else if(back==='shore')locationBar(sim.shore.state.id)
   else locationBar(sim.flight.state.nearest)
   els.viewport.focus({preventScroll:true})
@@ -565,12 +635,17 @@ click('journal-open',()=>journal(sim.shore.state.id))
 click('shore-interact',()=>{if(shoreNearby)readDiscovery(shoreNearby)})
 window.addEventListener('storage',event=>{
   if(event.key!=='common-sky-log-v1')return
-  const fresh=loadLog()
-  Object.assign(log,fresh);progress();postalStatus();soundUI()
+  const {livery,cockpit,quality,sky,sound:wasOn}=log
+  refreshLog(log);progress();postalStatus();soundUI()
+  if(log.sound&&!wasOn&&!document.hidden&&navigator.userActivation?.hasBeenActive)sound.enable(true)
   sound.setVolume(log.volume)
   if(!log.sound)sound.enable(false)
   if(sim){
     sim.post.sync(log)
+    if(livery!==log.livery)sim.setLivery(log.livery)
+    if(cockpit!==log.cockpit)sim.setCockpit(log.cockpit)
+    if(quality!==log.quality)sim.setQuality(log.quality)
+    if(sky!==log.sky)sim.setSky(log.sky)
     if(!guestChart){currentChart=log.chart||firstChart;sim.setChart(currentChart);els['observed-name'].textContent=currentChart.name}
     for(const b of sim.world.beacons)b.setLit(log.lit.includes(b.id))
     if(mode==='shore')shoreCount()
@@ -580,14 +655,16 @@ setMode('cover')
 try {
   const {openScene}=await import('./astra/scene.js')
   sim=await openScene(els.world,{log,chart:currentChart,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail})
-  els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=resumeLabel()
+  els['cover-ferry'].textContent='Ride the ferry';els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=resumeLabel()
   document.body.dataset.renderer=sim.backend
   if(modal)sim.setPaused(true)
   else if(guestChart)watchStars()
 } catch(e) {
   els.world.querySelector('canvas')?.remove()
   console.error('The 3D flight deck could not start.',e)
+  els['cover-ferry'].textContent='Pilot log'
   els['start-label'].textContent='Explore the atlas';els['start-flight'].disabled=false
   els['graphics-status'].textContent='The flight deck needs WebGPU or WebGL 2. The island atlas is available here.';els['graphics-status'].hidden=false
   els['start-flight'].onclick=atlas
+  if(guestChart&&!modal)editChart()
 }

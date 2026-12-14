@@ -41,17 +41,21 @@ export const placeNumber = id => String(places.findIndex(p => p.id === id) + 1).
 const storageKey = 'common-sky-log-v1'
 
 function readCheckpoint(data) {
-  if(!data || !['flight','shore'].includes(data.mode) || !byId[data.island])return null
+  if(!data || !byId[data.island])return null
+  const number=(v,min,max,fallback)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback
+  if(data.mode==='ferry')return {mode:'ferry',island:data.island,clock:number(data.clock,0,240,0),
+    underway:data.underway===true,deck:data.deck===true,angle:number(data.angle,-10000,10000,.56),
+    elevation:number(data.elevation,-.65,1.15,.22),distance:number(data.distance,.75,2.3,1)}
+  if(!['flight','shore'].includes(data.mode))return null
   if(!Array.isArray(data.pos)||data.pos.length!==3||!data.pos.every(Number.isFinite))return null
   const [x,y,z]=data.pos
   if(x< -235||x>250||z< -290||z>210||y< -63||y>95)return null
-  const number=(v,min,max,fallback)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback
   return {mode:data.mode,island:data.island,pos:[x,y,z],yaw:number(data.yaw,-Math.PI,Math.PI,0),
     course:byId[data.course]?data.course:data.island,guided:data.guided===true,hover:data.hover===true,
     speed:number(data.speed,0,25,7),azimuth:number(data.azimuth,-Math.PI,Math.PI,0),
     elevation:number(data.elevation,.12,1.2,.42),zoom:number(data.zoom,4.2,16,9.6)}
 }
-export function loadLog() {
+function readLog() {
   let data = {}
   try { data = JSON.parse(localStorage.getItem(storageKey)) || {} } catch {}
   const valid = list => [...new Set(Array.isArray(list) ? list.filter(id => byId[id]) : [])]
@@ -61,18 +65,51 @@ export function loadLog() {
   const best={}
   for(const [id,time] of Object.entries(data.best||{}))if(courseById[id]&&Number.isFinite(time)&&time>0)best[id]=time
   const livery=getLivery(data.livery).id
-  return { ...readPost(data), chart:validChart(data.chart), checkpoint:readCheckpoint(data.checkpoint), volume:Number.isFinite(data.volume)?Math.max(0,Math.min(1,data.volume)):.66, best, livery, cockpit:data.cockpit===true,
+  return { ...readPost(data), ferryStops:valid(data.ferryStops), chart:validChart(data.chart), checkpoint:readCheckpoint(data.checkpoint), volume:Number.isFinite(data.volume)?Math.max(0,Math.min(1,data.volume)):.66, best, livery, cockpit:data.cockpit===true,
     quality:['auto','full','light'].includes(data.quality)?data.quality:'auto',
     sky:[0,1,2].includes(data.sky)?data.sky:0, discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
 }
 
+// Remember the fields this tab actually edited. A periodic position save must
+// preserve a parcel loaded, or a constellation drawn, in another open tab.
+const baselines = new WeakMap()
+const personal = ['cargo','chart','checkpoint','volume','livery','cockpit','quality','sky','sound']
+const collections = ['lit','discoveries','delivered','ferryStops']
+
+function remember(log) {
+  baselines.set(log,Object.fromEntries(personal.map(key=>[key,JSON.stringify(log[key])])))
+  return log
+}
+
+export function loadLog() {
+  return remember(readLog())
+}
+
+function mergeCollections(log,other) {
+  for(const key of collections)log[key]=[...new Set([...other[key],...log[key]])]
+  for(const [id,time] of Object.entries(other.best))log.best[id]=Math.min(log.best[id]||Infinity,time)
+  log.hasFlown=log.hasFlown||other.hasFlown
+  if(log.delivered.includes(log.cargo))log.cargo=null
+}
+
+export function refreshLog(log) {
+  const fresh=readLog()
+  const merged={...fresh,best:{...fresh.best}}
+  mergeCollections(merged,log)
+  Object.assign(log,merged)
+  remember(log)
+  if(JSON.stringify(fresh)!==JSON.stringify(merged))saveLog(log)
+}
+
 export function saveLog(log) {
   try {
-    const other=loadLog()
-    for (const key of ['lit','discoveries','delivered'])log[key]=[...new Set([...other[key],...log[key]])]
-    for(const [id,time] of Object.entries(other.best))log.best[id]=Math.min(log.best[id]||Infinity,time)
-    if(log.delivered.includes(log.cargo))log.cargo=null
+    const other=readLog(),previous=baselines.get(log)
+    if(previous)for(const key of personal){
+      if(JSON.stringify(log[key])===previous[key])log[key]=other[key]
+    }
+    mergeCollections(log,other)
     localStorage.setItem(storageKey, JSON.stringify(log))
+    remember(log)
   } catch {}
 }
 

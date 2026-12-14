@@ -5,9 +5,11 @@ const bounds = { left:-140,right:166,top:-195,bottom:92 }
 const norm = p => [(p.x-bounds.left)/(bounds.right-bounds.left),(p.z-bounds.top)/(bounds.bottom-bounds.top)]
 const coast = (a,seed) => 1+.086*Math.cos(a*3+seed)+.061*Math.sin(a*5-seed*.6)+.038*Math.sin(a*8+seed*.7)
 
-export function showAtlas(container,{selected,lit,position,yaw,onFly,onLand,onNotebook,onObserve,onClose,canFly}) {
-  container.innerHTML='<div class="atlas-head"><div><h2 id="panel-title">Field atlas</h2><span class="atlas-counter">'+lit.length+' of 5 beacons lit</span></div><button class="close-sheet" aria-label="Close atlas">'+icon('close',16)+'</button></div><div class="atlas-layout"><div class="chart" aria-label="Chart of the five islands"><canvas aria-hidden="true"></canvas></div><article class="atlas-details" aria-live="polite"></article></div><div class="atlas-foot"><span>'+icon('compass',14)+' Common Sky archipelago</span><span id="atlas-grid"></span></div>'
+export function showAtlas(container,{selected,lit,position,yaw,onFly,onLand,onNotebook,onObserve,onFerry,onLog,onClose,canFly}) {
+  container.innerHTML='<div class="atlas-head"><div><h2 id="panel-title">Field atlas</h2><span class="atlas-counter">'+lit.length+' of 5 beacons lit</span></div><button class="close-sheet" aria-label="Close atlas">'+icon('close',16)+'</button></div><div class="atlas-layout"><div class="chart" aria-label="Chart of the five islands"><canvas aria-hidden="true"></canvas></div><article class="atlas-details" aria-live="polite"></article></div><div class="atlas-foot"><span>'+icon('compass',14)+' Common Sky archipelago</span><div class="atlas-links"><button id="atlas-log">Pilot log</button>'+(canFly?'<button id="atlas-ferry">'+icon('ferry',14)+' Island ferry</button>':'')+'</div><span id="atlas-grid"></span></div>'
   container.querySelector('.close-sheet').onclick=onClose
+  if(canFly)container.querySelector('#atlas-ferry').onclick=()=>onFerry(selected)
+  container.querySelector('#atlas-log').onclick=onLog
   const chart=container.querySelector('.chart'), canvas=chart.querySelector('canvas')
   const pins=new Map()
   for(const place of places) {

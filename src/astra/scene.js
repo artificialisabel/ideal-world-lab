@@ -6,6 +6,7 @@ import { createFlight } from './flight.js'
 import { createConstellation } from './constellation.js'
 import { firstChart } from '../app/stars.js'
 import { createTrails } from './trails.js'
+import { createFerry } from './ferry.js'
 import { createWake } from './wake.js'
 import { getLivery } from '../app/courses.js'
 import { createSkyPost } from './post.js'
@@ -39,6 +40,7 @@ export async function openScene(host, options) {
   constellation.set(activeChart)
   const world=createWorld({THREE:T,scene,renderer})
   scene.add(world.group)
+  const ferry=createFerry(world,scene)
   const plane=createAircraft()
   scene.add(plane.group)
   const shore=createShore(world,scene)
@@ -77,7 +79,7 @@ export async function openScene(host, options) {
   }
   function updateProjection() {
     camera.clearViewOffset()
-    camera.fov=mode==='flight'&&cockpit?76:['flight','landing'].includes(mode)?57:mode==='shore'?54:mode==='photo'?46:43
+    camera.fov=mode==='flight'&&cockpit?76:['flight','landing'].includes(mode)?57:mode==='shore'?54:mode==='ferry'?55:mode==='photo'?46:43
     if(mode==='stars')camera.fov=clamp((camera.aspect<1?2*Math.atan(.62/camera.aspect)*180/Math.PI:46)*watchZoom,20,116)
     if(mode==='cover') {
       const portrait=width<=650 || width/height<.95
@@ -203,6 +205,7 @@ export async function openScene(host, options) {
   }
   function snapshot() {
     const effective=mode==='photo'?photoFrom:mode==='stars'?watchFrom:mode
+    if(effective==='ferry')return ferry.snapshot()
     if(effective!=='shore'&&effective!=='flight')return null
     const walk=effective==='shore',s=walk?shore.state:state
     const round=v=>Math.round(v*100)/100
@@ -213,7 +216,9 @@ export async function openScene(host, options) {
   }
   function restoreCheckpoint(saved) {
     trails.stop();resetView();landing=null;paused=false
-    if(saved.mode==='shore'){
+    if(saved.mode==='ferry'){
+      boardFerry(saved.island);ferry.restore(saved)
+    }else if(saved.mode==='shore'){
       moorAt(saved.island);shore.restore(saved);mode='shore';updateProjection();shoreCamera(0,true)
       options.onArrival(saved.island,true)
     }else{
@@ -235,6 +240,15 @@ export async function openScene(host, options) {
     state.speed=(1-f)*14
     chaseCamera(dt)
     if(f===1)finishLanding()
+  }
+  function boardFerry(id) {
+    trails.stop();resetView();shore.exit();flight.clear();landing=null
+    moorAt(id);ferry.board(id);mode='ferry';paused=false;updateProjection()
+    ferry.cameraView(camera,width/height<1);sky.lightAt(ferry.state.position);lastHud=-1
+  }
+  function disembark(id=ferry.state.from) {
+    moorAt(id);shore.enter(id);mode='shore';updateProjection();shoreCamera(0,true)
+    options.onArrival(id)
   }
   function takeOff() {
     const id=shore.state.id||state.course, pad=shore.padFor(id),p=byId[id]
@@ -273,23 +287,24 @@ export async function openScene(host, options) {
   let pinch=0
   function span() {const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
   host.addEventListener('pointerdown',e=>{
-    if(paused || !['flight','shore','photo','stars'].includes(mode) || e.button!==0) return
+    if(paused || !['flight','shore','photo','stars','ferry'].includes(mode) || e.button!==0) return
     host.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
     drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId,moved:false}
-    if((mode==='photo'||mode==='shore'||mode==='stars') && pointers.size===2) pinch=span()
+    if((mode==='photo'||mode==='shore'||mode==='stars'||mode==='ferry') && pointers.size===2) pinch=span()
   })
   host.addEventListener('pointermove',e=>{
     if(!pointers.has(e.pointerId)||!drag) return
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
     if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)drag.moved=true
-    if(mode==='photo'||mode==='shore'||mode==='stars') {
+    if(mode==='photo'||mode==='shore'||mode==='stars'||mode==='ferry') {
       if(pointers.size===2) {
         const distance=span()
-        if(pinch>1 && distance>1) {if(mode==='stars')telescopeZoom(pinch/distance);else if(mode==='photo')photoDist=clamp(photoDist*pinch/distance,3.2,160);else shore.zoom(pinch/distance)}
+        if(pinch>1 && distance>1) {if(mode==='ferry')ferry.zoom(pinch/distance);else if(mode==='stars')telescopeZoom(pinch/distance);else if(mode==='photo')photoDist=clamp(photoDist*pinch/distance,3.2,160);else shore.zoom(pinch/distance)}
         drag.moved=true
         pinch=distance
-      } else if(mode==='stars')panSky(e.clientX-drag.x,e.clientY-drag.y)
+      } else if(mode==='ferry')ferry.orbit(e.clientX-drag.x,e.clientY-drag.y)
+      else if(mode==='stars')panSky(e.clientX-drag.x,e.clientY-drag.y)
       else if(mode==='shore')shore.orbit(e.clientX-drag.x,e.clientY-drag.y)
       else {
         photoAz-=(e.clientX-drag.x)*.007
@@ -320,6 +335,7 @@ export async function openScene(host, options) {
   host.addEventListener('pointerup',release);host.addEventListener('pointercancel',release)
   host.addEventListener('wheel',e=>{
     if(mode==='photo'&&!paused) {e.preventDefault();photoDist=clamp(photoDist*Math.exp(e.deltaY*.001),3.2,160)}
+    if(mode==='ferry'&&!paused){e.preventDefault();ferry.zoom(Math.exp(e.deltaY*.001))}
     if(mode==='stars'&&!paused){e.preventDefault();telescopeZoom(Math.exp(e.deltaY*.001))}
     if(mode==='shore'&&!paused){e.preventDefault();shore.zoom(Math.exp(e.deltaY*.001))}
   },{passive:false})
@@ -347,7 +363,7 @@ export async function openScene(host, options) {
     return {az:((Math.round(az*180/Math.PI)%360)+360)%360,el:Math.round(el*180/Math.PI)}
   }
   let bearings=null
-  function setSky(i) {dirty=true;sky.applySky(i);return skies[i].name}
+  function setSky(i) {dirty=true;if(mode==='stars')watchSky=i;else sky.applySky(i);return skies[i].name}
   function marker() {
     temp.copy(trails.target||flight.beacons[state.course].position)
     if(!trails.active)temp.y+=2.8
@@ -379,7 +395,7 @@ export async function openScene(host, options) {
         sky.setLightweight(adaptiveCap<1.05);slowTime=0
       }
     }
-    if(!paused) elapsed+=dt
+    if(!paused){elapsed+=dt;ferry.update(dt,elapsed)}
     if(mode==='cover') {
       coverCamera(elapsed)
       camera.position.copy(eye);camera.lookAt(target)
@@ -387,7 +403,8 @@ export async function openScene(host, options) {
       if(!paused)flight.update(dt)
       chaseCamera(dt)
       if(!paused){wake.update(dt,plane.group,camera,state.speed);trails.update(dt,elapsed,state.pos)}
-    } else if(mode==='stars'){bearings=telescopeCamera()}
+    } else if(mode==='ferry'){ferry.cameraView(camera,width/height<1);sky.lightAt(ferry.state.position)}
+    else if(mode==='stars'){bearings=telescopeCamera()}
     else if(mode==='landing') {if(!paused)approachPad(dt)}
     else if(mode==='shore'){if(!paused)shore.update(dt,elapsed);shoreCamera(dt)}
     else {
@@ -395,7 +412,7 @@ export async function openScene(host, options) {
     }
     if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
     world.update(paused?0:dt,elapsed)
-    if(world.avatar?.lookAt) world.avatar.lookAt(mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.state.pos:plane.group.position)
+    if(world.avatar?.lookAt) world.avatar.lookAt(mode==='ferry'?ferry.state.position:mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.state.pos:plane.group.position)
     sky.update(elapsed,camera);constellation.update(elapsed,camera,sky.preset===2,mode==='stars')
     renderer.render(scene,camera)
     if(now-lastHud>95 || lastHud===-1) {
@@ -419,8 +436,8 @@ export async function openScene(host, options) {
     c.fillStyle='#f8f3e2';c.fillRect(0,0,out.width,out.height)
     c.drawImage(renderer.domElement,border,border,w-border*2,h)
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
-    const p=byId[photoFrom==='shore'?shore.state.id:state.nearest]
-    const watching=mode==='stars',title=watching?activeChart.name:p.name
+    const p=byId[mode==='ferry'?ferry.state.from:photoFrom==='shore'?shore.state.id:state.nearest]
+    const watching=mode==='stars',title=watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.name
     c.fillText(title,border,border+h+62,w-2*border)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
     c.fillText(watching?'COMMON SKY  /  STARFALL OBSERVATORY':'COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)
@@ -432,7 +449,7 @@ export async function openScene(host, options) {
     a.href=url;a.download='Common Sky — '+title.replace(/[\/:*?"<>|]/g,'-')+'.png';a.click()
     setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
-  return {start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,closePhoto,savePostcard,setSky,flight,world,
+  return {ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,closePhoto,savePostcard,setSky,flight,world,
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get skyName(){return skies[sky.preset].name},get skyIndex(){return sky.preset},
     backend:renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2',

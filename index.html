@@ -32,7 +32,7 @@
       <p>Fly between five floating islands. Carry a little light from one harbor to the next.</p>
       <div class="cover-actions">
         <button id="start-flight" class="primary" disabled><span data-icon="plane" data-size="17"></span><span id="start-label">Preparing flight</span><span class="action-arrow" data-icon="arrow" data-size="17"></span></button>
-        <button id="cover-help" class="quiet-link">Flight manual</button>
+        <button id="cover-ferry" class="quiet-link">Pilot log</button>
       </div>
       <p id="graphics-status" class="graphics-status" role="status" hidden></p>
     </section>
@@ -77,6 +77,23 @@
         <button class="touch-boost" id="touch-boost" aria-label="Hold to boost"><span data-icon="wind"></span></button>
       </div>
 
+    <section id="ferry-hud" class="ferry-hud" aria-label="Wayfarer passenger deck" hidden>
+      <div class="route-panel ferry-call">
+        <div class="route-top"><span data-icon="ferry" data-size="16"></span><span id="ferry-status">At the landing</span></div>
+        <h2 id="ferry-port">Sunwake Harbor</h2>
+        <div class="route-bottom" id="ferry-eta"></div>
+        <div class="ferry-progress"><i id="ferry-progress"></i></div>
+      </div>
+      <div class="flight-actions ferry-tools">
+        <button class="hud-button" id="ferry-view"><span data-icon="eye" data-size="16"></span><span>Deck view</span></button>
+        <button class="hud-icon" id="ferry-photo" title="Save ferry postcard" aria-label="Save ferry postcard"><span data-icon="camera" data-size="17"></span></button>
+        <button class="hud-icon" id="ferry-menu" title="Passage ticket" aria-label="Open passage ticket"><span data-icon="ferry" data-size="17"></span></button>
+      </div>
+      <div class="ferry-passenger">
+        <p id="ferry-caption"></p>
+        <div><button class="primary" id="ferry-ashore"><span data-icon="pin" data-size="15"></span> Step ashore</button><button class="hud-button" id="ferry-next">Leave harbor</button></div>
+      </div>
+    </section>
     <section id="stars-hud" class="stars-hud" aria-label="Starfall telescope" hidden>
       <div class="lens-vignette"></div>
       <div class="telescope-readout" id="telescope-readout"></div>
