@@ -19,6 +19,8 @@ export const PLACES = [
     text: 'Seven cushions. There is always one more cushion than there are listeners, so no one arrives to a full circle.' },
   { id: 'haven-pond', island: 'haven', at: [-11.5, 1, 10.5], radius: 5, name: 'Fallwater Pond',
     text: 'The water falls into the clouds here and comes home as rain over the Archive. Nothing given away is lost.' },
+  { id: 'haven-log', island: 'haven', at: [-5.3, 5.2, -2.0], radius: 3.5, name: 'The Lamp Log',
+    text: 'The keeper\'s log has the same entry on every page: lit again tonight, not by me.' },
   { id: 'haven-terraces', island: 'haven', at: [-0.5, 3, -1.5], radius: 5, name: 'The Terrace Gardens',
     text: 'Take what you need. Plant what you can. The sign has never needed a third line.' },
   { id: 'haven-under', island: 'haven', at: [7.7, -11.5, -19], radius: 8, name: 'The Under-Lantern', secret: true,

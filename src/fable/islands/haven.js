@@ -476,6 +476,52 @@ export function buildHaven(kit, def) {
     group.add(sign);
   }
 
+  // ---- Top terrace: the keeper's lamp log and a bench with the best view in the harbour ----
+  {
+    const TOP = TERR[TERR.length - 1][1];
+    const la = 1.45, lr0 = 4.05, lx = HILL.x + Math.cos(la) * lr0, lz = HILL.z + Math.sin(la) * lr0, lry = Math.atan2(Math.cos(la), Math.sin(la));
+    B.push({ pos: [lx, TOP, lz], rot: [0, lry, 0] }); // local +Z points away from the lighthouse, toward the reader
+    B.cyl(0.14, 0.26, 1.0, 6, { pos: [0, 0.5, 0], color: PAL.woodDark });
+    B.push({ pos: [0, 1.1, 0.03], rot: [0.5, 0, 0] });
+    B.box(1.25, 0.07, 0.86, { color: PAL.tealDeep });
+    B.box(1.15, 0.05, 0.78, { pos: [0, 0.05, 0], color: PAL.ivory });
+    B.pop();
+    B.pop();
+    const c = document.createElement('canvas'); c.width = 768; c.height = 512;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff6e2'; x.fillRect(0, 0, 768, 512);
+    x.fillStyle = 'rgba(52,80,78,0.25)'; x.fillRect(383, 14, 2, 484);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const serif = (px) => `italic ${px}px "Instrument Serif", Georgia, "Times New Roman", serif`;
+    x.fillStyle = '#b5532f'; x.font = '600 20px "DM Sans", Helvetica, Arial, sans-serif';
+    x.fillText('LAMP LOG'.split('').join(String.fromCharCode(0x200a)), 192, 60);
+    x.fillStyle = '#d9513f'; x.fillRect(152, 84, 80, 3);
+    x.fillStyle = '#243b3a'; x.font = serif(40);
+    ['Lit again tonight.', 'Not by me.'].forEach((t, i) => x.fillText(t, 192, 160 + i * 52));
+    x.fillStyle = '#34504e'; x.font = serif(30);
+    ['A stranger carried', 'the flame up from', 'the harbour,', 'as usual.'].forEach((t, i) => x.fillText(t, 192, 290 + i * 40));
+    x.fillStyle = '#243b3a'; x.font = serif(34);
+    ['I only keep', 'the glass clean.'].forEach((t, i) => x.fillText(t, 576, 130 + i * 46));
+    x.fillStyle = '#2f8f88'; x.font = serif(28);
+    ['Tomorrow, the same,', 'I hope.'].forEach((t, i) => x.fillText(t, 576, 280 + i * 38));
+    x.fillStyle = '#b5532f'; x.font = serif(30); x.fillText('— the Keeper', 576, 420);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const holder = new THREE.Group();
+    holder.position.set(lx, TOP + 1.1, lz); holder.rotation.y = lry;
+    const tilt = new THREE.Group(); tilt.position.set(0, 0, 0.03); tilt.rotation.x = 0.5;
+    const pg = new THREE.Mesh(new THREE.PlaneGeometry(1.13, 0.76), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+    pg.rotation.x = -Math.PI / 2; pg.position.y = 0.08; pg.receiveShadow = true;
+    tilt.add(pg); holder.add(tilt); group.add(holder);
+    // bench looking out over the plaza and the dock
+    const ba = 0.12, br = 4.55, bx = HILL.x + Math.cos(ba) * br, bz = HILL.z + Math.sin(ba) * br;
+    B.push({ pos: [bx, TOP, bz], rot: [0, Math.atan2(Math.cos(ba), Math.sin(ba)), 0] });
+    B.box(1.5, 0.08, 0.46, { pos: [0, 0.46, 0], color: PAL.wood });
+    B.box(1.5, 0.42, 0.07, { pos: [0, 0.82, -0.22], rot: [-0.14, 0, 0], color: PAL.wood });
+    for (const sx of [-0.65, 0.65]) { B.box(0.08, 0.46, 0.4, { pos: [sx, 0.23, 0], color: PAL.woodDark }); B.box(0.07, 0.62, 0.07, { pos: [sx, 0.74, -0.23], rot: [-0.14, 0, 0], color: PAL.woodDark }); }
+    kit.cat(B, 0.45, 0.5, 0.02, 0.4, 0xe9a23b);
+    B.pop();
+  }
+
   // ---- Cliff ledges: overhanging strata and mossy shelves round the keel ----
   kit.ledges(B, isl, { seed: 577, skip: (p) => Math.hypot(p.x - NOOK.x, p.z - NOOK.z) < 9 && p.y < -7 }); // keep the Under-Lantern's approach clear
 
