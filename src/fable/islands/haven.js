@@ -48,7 +48,18 @@ export function buildHaven(kit, def) {
     for (let i = TERR.length - 1; i >= 0; i--) if (d < TERR[i][0]) return TERR[i][1];
     return -1;
   };
-  const heightAt = (x, z) => Math.max(isl.heightAt(x, z), terraceAt(x, z));
+  // the stairs count as a ramp, so walkers (and the nav survey) can climb them
+  const stairAt = (x, z) => {
+    const dx = x - HILL.x, dz = z - HILL.z;
+    if (Math.abs(dx - dz) * Math.SQRT1_2 > 1.1 || dx + dz < 0) return -1;
+    const d = Math.hypot(dx, dz);
+    for (let i = TERR.length - 1; i >= 0; i--) {
+      const [r, h] = TERR[i];
+      if (d >= r && d < r + 1.53) return h - 1.2 * ((d - r) / 1.5);
+    }
+    return -1;
+  };
+  const heightAt = (x, z) => Math.max(isl.heightAt(x, z), terraceAt(x, z), stairAt(x, z));
 
   // ---- Terraced hill ------------------------------------------------
   const gTop = new THREE.Color(PAL.grassLight), gTop2 = new THREE.Color(PAL.grass);
@@ -244,6 +255,8 @@ export function buildHaven(kit, def) {
     B.box(2.8 + (i % 3 === 0 ? 0.15 : 0), 0.14, 0.48, { pos: [0, 0, z], rot: [0, (rng() - 0.5) * 0.03, 0], color: i % 2 ? PAL.wood : 0xb98455, jitter: 0.08 });
   }
   for (const sx of [-1.25, 1.25]) B.box(0.2, 0.22, dockR1 - dockR0, { pos: [sx, -0.16, (dockR0 + dockR1) / 2], color: PAL.woodDark });
+  // a continuous sub-deck under the planks: closes the gaps so the walk survey sees one unbroken floor
+  B.box(2.6, 0.06, dockR1 - dockR0 + 0.6, { pos: [0, -0.05, (dockR0 + dockR1) / 2 + 0.3], color: PAL.woodDark });
   // braces back to the cliff
   for (const z of [25, 29.5, 34]) {
     for (const sx of [-1.25, 1.25]) {
