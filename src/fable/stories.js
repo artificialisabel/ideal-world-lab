@@ -27,11 +27,11 @@ export const PLACES = [
     text: 'The bees are not employed. They are neighbours who happen to be generous.', anchor: 'hives' },
 
   // --- Rain Archive ---
-  { id: 'archive-rotunda', island: 'archive', at: [0, 6, 0], radius: 9, name: 'The Rain Archive',
+  { id: 'archive-rotunda', island: 'archive', at: [1, 7, -4], radius: 9, name: 'The Rain Archive',
     text: 'Every story is kept here, including the ones that turned out to be wrong, carefully labelled as such.', anchor: 'rotunda' },
-  { id: 'archive-cloud', island: 'archive', at: [0, 14, 0], radius: 7, name: 'The Kept Cloud',
+  { id: 'archive-cloud', island: 'archive', at: [-10, 13, 6.5], radius: 7, name: 'The Kept Cloud',
     text: 'It only rains on the roof and the ferns. The cloud was asked nicely, a long time ago, and agreed.', anchor: 'cloud' },
-  { id: 'archive-nooks', island: 'archive', at: [0, 1.5, 0], radius: 5, name: 'The Reading Nooks',
+  { id: 'archive-nooks', island: 'archive', at: [8.6, 2, 12.6], radius: 5, name: 'The Reading Nooks',
     text: 'No door, no desk, no due date. If you fall asleep on a book someone will lend you an umbrella.', anchor: 'nooks' },
 
   // --- Windward Mill ---
@@ -43,11 +43,11 @@ export const PLACES = [
     text: 'Every child is given string. What they tie to the other end is entirely up to them.', anchor: 'kites' },
 
   // --- Starfall Observatory ---
-  { id: 'obs-dome', island: 'observatory', at: [0, 6, 0], radius: 8, name: 'Starfall Observatory',
+  { id: 'obs-dome', island: 'observatory', at: [6, 7, -2], radius: 8, name: 'Starfall Observatory',
     text: 'The telescope is never locked. The log book has one rule: write down what you saw, not what you hoped.', anchor: 'dome' },
-  { id: 'obs-armillary', island: 'observatory', at: [0, 3, 0], radius: 5, name: 'The Armillary',
+  { id: 'obs-armillary', island: 'observatory', at: [-8.5, 4, 3], radius: 5, name: 'The Armillary',
     text: 'It models the sky as well as anyone understands it. There is a drawer of spare rings for when we learn more.', anchor: 'armillary' },
-  { id: 'obs-crystals', island: 'observatory', at: [0, 1.5, 0], radius: 4.5, name: 'The Fallen Stars',
+  { id: 'obs-crystals', island: 'observatory', at: [2, 1.5, 10], radius: 6, name: 'The Fallen Stars',
     text: 'They landed gently and were not put in a case. You may sit beside one for as long as you like.', anchor: 'crystals' },
 ];
 

@@ -337,7 +337,7 @@ export function buildOrchard(kit, def) {
 
   let litTarget = 0, k = 0;
   return {
-    group, heightAt,
+    group, heightAt, edgeAt: isl.edgeAt,
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {

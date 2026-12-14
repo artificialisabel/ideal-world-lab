@@ -13,6 +13,7 @@ import { createKit, PAL } from './kit.js';
 import { createFableAvatar } from './avatar.js';
 import { createAmbient } from './ambient.js';
 import { createLinks } from './links.js';
+import { addLandingPad } from './pad.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
@@ -28,6 +29,10 @@ export const ISLANDS = [
   { id: 'mill', name: 'Windward Mill', x: 104, topY: 5, z: -76, radius: 24 },
   { id: 'observatory', name: 'Starfall Observatory', x: 98, topY: 18, z: 32, radius: 19 },
 ];
+
+// Compass angle (radians, atan2(z, x) in island-local space) of each island's sky-jetty,
+// chosen to face the incoming route from Haven while keeping clear of landmarks.
+const PAD_ANGLE = { orchard: 0.26, archive: 1.75, mill: 2.88, observatory: 3.18 };
 
 const BUILDERS = { haven: buildHaven, orchard: buildOrchard, archive: buildArchive, mill: buildMill, observatory: buildObservatory };
 
@@ -55,7 +60,12 @@ export function createWorld(ctx) {
       id: def.id, name: def.name, center, radius: def.radius, topY: def.topY, group: isl.group,
       heightAt: (x, z) => def.topY + isl.heightAt(x - def.x, z - def.z),
     });
-    if (isl.landingPad) landingPads.push({ id: def.id, position: isl.landingPad.local.clone().add(center), radius: isl.landingPad.radius });
+    if (!isl.landingPad && isl.edgeAt && PAD_ANGLE[def.id] !== undefined) {
+      const pad = addLandingPad(kit, isl.group, { edgeAt: isl.edgeAt, heightAt: isl.heightAt, angle: PAD_ANGLE[def.id] });
+      isl.landingPad = pad;
+      updaters.push(pad.update);
+    }
+    if (isl.landingPad) landingPads.push({ id: def.id, position: isl.landingPad.local.clone().add(center), radius: isl.landingPad.radius, shore: (isl.landingPad.shoreLocal || isl.landingPad.local).clone().add(center) });
     if (isl.beacon) {
       const b = isl.beacon;
       beacons.push({

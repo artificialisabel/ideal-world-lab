@@ -399,7 +399,7 @@ export function buildHaven(kit, def) {
     group, heightAt,
     beacon: { local: lampLocal, radius: 7, light },
     avatarSpot, avatarYaw: avFacing,
-    landingPad: { local: new THREE.Vector3(0, dockY + 0.12, padZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA), radius: 4.3 },
+    landingPad: { local: new THREE.Vector3(0, dockY + 0.12, padZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA), radius: 4.3, shoreLocal: new THREE.Vector3(0, dockY - 0.3, dockR0 - 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA) },
     update(dt, t) {
       light.update(dt, t);
       wake += ((light.lit ? 1 : 0) - wake) * Math.min(1, dt * 1.2);

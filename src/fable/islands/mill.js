@@ -442,7 +442,7 @@ export function buildMill(kit, def) {
   placeKites(0); placePins(0);
 
   return {
-    group, heightAt,
+    group, heightAt, edgeAt: isl.edgeAt,
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {
