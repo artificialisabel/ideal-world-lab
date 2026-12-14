@@ -281,6 +281,23 @@ export function buildHaven(kit, def) {
   // signal mast with golden canvas shade at the pad
   B.cyl(0.09, 0.12, 5.2, 6, { pos: [-3.4, 2.6, padZ - 1.2], color: PAL.woodDark });
   B.box(1.6, 0.08, 0.08, { pos: [-2.7, 4.9, padZ - 1.2], color: PAL.woodDark });
+  // The Sunlark's berth: Astra's workbench at the edge of the pad — tools, a spare
+  // propeller, an oil can, and a plan of the plane pinned to a board.
+  B.push({ pos: [3.45, 0.09, padZ - 1.5], rot: [0, 1.99, 0] });
+  B.box(1.9, 0.1, 0.75, { pos: [0, 0.82, 0], color: PAL.wood, jitter: 0.06 });
+  for (const sx of [-0.85, 0.85]) for (const sz of [-0.3, 0.3]) B.box(0.09, 0.8, 0.09, { pos: [sx, 0.4, sz], color: PAL.woodDark });
+  B.box(1.7, 0.06, 0.6, { pos: [0, 0.28, 0], color: PAL.woodDark });
+  B.box(0.5, 0.26, 0.3, { pos: [-0.5, 1.0, 0.05], color: PAL.coral }); B.box(0.2, 0.05, 0.05, { pos: [-0.5, 1.17, 0.05], color: PAL.slate });
+  B.cyl(0.09, 0.11, 0.2, 6, { pos: [0.15, 0.97, 0.12], color: PAL.teal }); B.cyl(0.015, 0.03, 0.22, 4, { pos: [0.27, 1.07, 0.12], rot: [0, 0, -0.9], color: PAL.teal });
+  B.box(0.34, 0.04, 0.07, { pos: [0.55, 0.89, -0.1], rot: [0, 0.4, 0], color: PAL.slate }); B.box(0.07, 0.04, 0.3, { pos: [0.7, 0.89, 0.12], rot: [0, 0.2, 0], color: PAL.woodDark });
+  // plan board behind the bench
+  B.box(0.07, 2.0, 0.07, { pos: [-0.7, 1.0, 0.5], color: PAL.woodDark }); B.box(0.07, 2.0, 0.07, { pos: [0.7, 1.0, 0.5], color: PAL.woodDark });
+  B.box(1.6, 1.0, 0.05, { pos: [0, 1.62, 0.5], color: PAL.ivory });
+  B.box(1.0, 0.05, 0.02, { pos: [0, 1.7, 0.46], color: PAL.tealDeep }); B.box(0.12, 0.5, 0.02, { pos: [0, 1.62, 0.46], color: PAL.tealDeep });
+  B.box(0.36, 0.04, 0.02, { pos: [0, 1.4, 0.46], color: PAL.tealDeep }); B.box(0.22, 0.04, 0.02, { pos: [0, 1.88, 0.46], rot: [0, 0, 0.5], color: PAL.coral });
+  // spare propeller leaning on the bench
+  B.box(0.16, 1.5, 0.05, { pos: [1.15, 0.72, 0.1], rot: [0.1, 0, -0.22], color: PAL.canvas }); B.cyl(0.09, 0.09, 0.1, 6, { pos: [1.15, 0.72, 0.1], rot: [Math.PI / 2, 0, 0], color: PAL.coralDeep });
+  B.pop();
   B.pop();
 
   // windsock (animated) at the mast top
