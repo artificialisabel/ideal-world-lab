@@ -19,11 +19,11 @@ export const PLACES = [
     text: 'Take what you need. Plant what you can. The sign has never needed a third line.' },
 
   // --- Canopy Orchard ---
-  { id: 'orchard-tree', island: 'orchard', at: [0, 9, 0], radius: 9, name: 'The Grandmother Tree',
+  { id: 'orchard-tree', island: 'orchard', at: [-3, 9, -3], radius: 9, name: 'The Grandmother Tree',
     text: 'Planted by someone who knew they would never sit in its shade. That is the whole trick of orchards.' },
-  { id: 'orchard-table', island: 'orchard', at: [0, 1.5, 0], radius: 5, name: 'The Long Table',
+  { id: 'orchard-table', island: 'orchard', at: [9.8, 2, -7.2], radius: 5, name: 'The Long Table',
     text: 'It has no head and no foot. Strangers are seated in the middle, where the bread is.', anchor: 'table' },
-  { id: 'orchard-hives', island: 'orchard', at: [0, 1.5, 0], radius: 4, name: 'The Hives',
+  { id: 'orchard-hives', island: 'orchard', at: [-13, 1.5, -8], radius: 4.5, name: 'The Hives',
     text: 'The bees are not employed. They are neighbours who happen to be generous.', anchor: 'hives' },
 
   // --- Rain Archive ---
@@ -35,11 +35,11 @@ export const PLACES = [
     text: 'No door, no desk, no due date. If you fall asleep on a book someone will lend you an umbrella.', anchor: 'nooks' },
 
   // --- Windward Mill ---
-  { id: 'mill-windmill', island: 'mill', at: [0, 8, 0], radius: 9, name: 'The Windward Mill',
+  { id: 'mill-windmill', island: 'mill', at: [-3, 9, -6], radius: 9, name: 'The Windward Mill',
     text: 'The wind is free, so the flour is free, so the bread is free. The miller checked the sums twice.', anchor: 'windmill' },
-  { id: 'mill-bakery', island: 'mill', at: [0, 1.5, 0], radius: 5, name: 'The Dawn Bakery',
+  { id: 'mill-bakery', island: 'mill', at: [10.8, 2, 7.6], radius: 5, name: 'The Dawn Bakery',
     text: 'First loaf goes to whoever looks like they need it. Nobody asks how the baker can tell.', anchor: 'bakery' },
-  { id: 'mill-kites', island: 'mill', at: [0, 14, 0], radius: 7, name: 'The Kite Field',
+  { id: 'mill-kites', island: 'mill', at: [6, 17, 3], radius: 8, name: 'The Kite Field',
     text: 'Every child is given string. What they tie to the other end is entirely up to them.', anchor: 'kites' },
 
   // --- Starfall Observatory ---

@@ -8,13 +8,13 @@ export function createLinks(kit, beacons) {
   group.name = 'fable-links';
   const order = ['haven', 'orchard', 'archive', 'mill', 'observatory'];
   const byId = Object.fromEntries(beacons.map((b) => [b.id, b]));
-  const geo = new THREE.OctahedronGeometry(0.6, 0);
+  const geo = new THREE.OctahedronGeometry(0.3, 0);
   const dummy = new THREE.Object3D();
   const N = 60;
   const links = [];
 
   const mkMesh = (count, color) => {
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
     const mesh = new THREE.InstancedMesh(geo, mat, count);
     mesh.frustumCulled = false; mesh.castShadow = false; mesh.visible = false;
     mesh.renderOrder = 4;
@@ -28,10 +28,10 @@ export function createLinks(kit, beacons) {
     const p0 = a.position.clone(), p2 = b.position.clone();
     const mid = p0.clone().add(p2).multiplyScalar(0.5);
     mid.y = Math.max(p0.y, p2.y) + 26 + p0.distanceTo(p2) * 0.12;
-    const { mesh, mat } = mkMesh(N, i % 2 ? 0xffd27a : 0xffb38a);
+    const { mesh, mat } = mkMesh(N, i % 2 ? 0xffb43d : 0xff9566);
     links.push({ a, b, p0, p1: mid, p2, mesh, mat, k: 0, seed: i * 1.7 });
   }
-  const crown = mkMesh(70, 0xffe2a8);
+  const crown = mkMesh(70, 0xffc24a);
   let crownK = 0;
   const C = new THREE.Vector3(40, 0, -52);
   const _p = new THREE.Vector3();
