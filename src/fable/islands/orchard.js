@@ -210,7 +210,7 @@ export function buildOrchard(kit, def) {
   }
   rowTrees.forEach(([x, z, k], n) => {
     // one tree is left out to open a clearing in front of the Seed Library (built into a scrap builder so the rng order is unchanged)
-    const T_ = Math.hypot(x - 15.7, z - 7.0) < 1.5 ? new Builder() : B;
+    const T_ = Math.hypot(x - 15.7, z - 7.0) < 1.5 || Math.hypot(x - 17.3, z - 3.4) < 1.5 ? new Builder() : B; // (both stood on the walk in from the jetty)
     const fruit = ((k % 2) + 2) % 2 ? PAL.coral : PAL.canvas;
     kit.tree(T_, x, heightAt(x, z) - 0.05, z, 0.95 + rng() * 0.25, { rng, trunk: 1.3, leaf: n % 2 ? 0x4fae7f : 0x3f9f7a, leaf2: n % 3 ? 0x6cc58a : PAL.teal, fruit });
     // tidy mulch ring
