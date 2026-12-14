@@ -183,7 +183,7 @@ export function buildObservatory(kit, def) {
   // keeper's hut tucked behind the drum
   {
     // back wall flush against the drum (it must not poke into the Star Room)
-    kit.house(B, OBS.x + 2.97, OBS.top - 0.1, OBS.z + 4.03, { w: 2.2, d: 2.0, h: 1.7, roof: PAL.coralDeep, door: PAL.tealDeep, rotY: 0.635, chimney: true });
+    kit.house(B, OBS.x + 3.05, OBS.top - 0.1, OBS.z + 4.15, { w: 2.2, d: 1.5, h: 1.7, roof: PAL.coralDeep, door: PAL.tealDeep, rotY: 0.635, chimney: true });
   }
   // railing round the platform edge (gap at the stairs)
   for (let i = 0; i < 26; i++) {
@@ -212,7 +212,8 @@ export function buildObservatory(kit, def) {
     }
   }
 
-  // star charts on the Star Room wall (one atlas, one draw call)
+  // star charts on the Star Room wall
+  let starChart = null;
   {
     const PANELS = [
       { title: 'The Unnamed Stars', sub: 'free to a good home — name one, tell the keeper', pts: null },
@@ -220,16 +221,17 @@ export function buildObservatory(kit, def) {
       { title: 'The Sunlark', sub: 'five stars, flying east', pts: [[120, 170], [220, 150], [330, 130], [250, 80], [240, 215]], lines: [[0, 1], [1, 2], [3, 1], [1, 4]] },
     ];
     const PW = 512, PH = 352, c = document.createElement('canvas'); c.width = PW; c.height = PH * 3;
-    const x = c.getContext('2d');
+    const c0 = document.createElement('canvas'); c0.width = PW; c0.height = PH; // 'The Unnamed Stars' has its own canvas (Astra draws visitors' constellations on it)
     const cr = makeRng(4242);
     const P = [], U = [];
-    PANELS.forEach((pn, k) => {
-      const y0 = k * PH;
+    const paint = (x, pn, y0, stars) => {
       x.fillStyle = '#18224a'; x.fillRect(0, y0, PW, PH);
       x.strokeStyle = '#e9b949'; x.lineWidth = 6; x.strokeRect(8, y0 + 8, PW - 16, PH - 16);
       x.strokeStyle = 'rgba(233,185,73,0.35)'; x.lineWidth = 1.5;
+      x.save(); x.beginPath(); x.rect(12, y0 + 12, PW - 24, PH - 24); x.clip();
       for (let r = 60; r < 330; r += 60) { x.beginPath(); x.arc(256, y0 + 150, r, 0, 6.3); x.stroke(); }
-      for (let i = 0; i < 70; i++) { x.fillStyle = i % 5 ? 'rgba(255,240,200,0.75)' : '#bfe9ff'; x.beginPath(); x.arc(20 + cr() * 472, y0 + 20 + cr() * 250, 0.8 + cr() * 1.8, 0, 6.3); x.fill(); }
+      x.restore();
+      for (const [sx, sy, sr2, blue] of stars) { x.fillStyle = blue ? '#bfe9ff' : 'rgba(255,240,200,0.75)'; x.beginPath(); x.arc(sx, y0 + sy, sr2, 0, 6.3); x.fill(); }
       if (pn.pts) {
         x.strokeStyle = '#ffe2a0'; x.lineWidth = 2.5;
         for (const [a, b] of pn.lines) { x.beginPath(); x.moveTo(pn.pts[a][0], y0 + pn.pts[a][1]); x.lineTo(pn.pts[b][0], y0 + pn.pts[b][1]); x.stroke(); }
@@ -241,8 +243,27 @@ export function buildObservatory(kit, def) {
       x.fillText(pn.title, 256, y0 + 292);
       x.fillStyle = '#e9b949'; x.font = '600 15px "DM Sans", Helvetica, Arial, sans-serif';
       x.fillText(pn.sub.toUpperCase().split('').join(' '), 256, y0 + 326);
-      const a = charts[k], sa = Math.sin(a), ca = Math.cos(a), r = RI - 0.07;
-      const cx = OBS.x + sa * r, cy = OBS.top + 2.0, cz = OBS.z + ca * r, hx = -ca * 0.95, hz = sa * 0.95, hy = 0.653;
+    };
+    const x = c.getContext('2d');
+    const CW = 1.9, CH = 1.306;
+    PANELS.forEach((pn, k) => {
+      const stars = [];
+      for (let i = 0; i < 70; i++) stars.push([20 + cr() * 472, 20 + cr() * 250, 0.8 + cr() * 1.8, i % 5 === 0]);
+      // the wall is round and the charts are flat, so they hang a little proud of it in brass frames
+      const a = charts[k], sa = Math.sin(a), ca = Math.cos(a), r = RI - 0.36;
+      const cx = OBS.x + sa * r, cy = OBS.top + 2.0, cz = OBS.z + ca * r, hx = -ca * CW / 2, hz = sa * CW / 2, hy = CH / 2;
+      B.box(CW + 0.14, CH + 0.14, 0.06, { pos: [cx + sa * 0.04, cy, cz + ca * 0.04], rot: [0, a, 0], color: BRASS_D });
+      if (k === 0) {
+        const redraw = () => paint(c0.getContext('2d'), pn, 0, stars);
+        redraw();
+        const tex0 = new THREE.CanvasTexture(c0); tex0.colorSpace = THREE.SRGBColorSpace; tex0.anisotropy = 8;
+        const m0 = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshStandardMaterial({ map: tex0, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex0, emissiveIntensity: 0.45 }));
+        m0.position.set(cx, cy, cz); m0.rotation.y = a + Math.PI; m0.name = 'star-chart-unnamed';
+        group.add(m0);
+        starChart = { mesh: m0, canvas: c0, texture: tex0, redraw, stars, width: CW, height: CH, localCenter: new THREE.Vector3(cx, cy, cz), localNormal: new THREE.Vector3(-sa, 0, -ca) };
+        return;
+      }
+      paint(x, pn, k * PH, stars);
       const v0 = 1 - (k + 1) / 3, v1 = 1 - k / 3;
       P.push(cx - hx, cy - hy, cz - hz, cx + hx, cy - hy, cz + hz, cx + hx, cy + hy, cz + hz, cx - hx, cy - hy, cz - hz, cx + hx, cy + hy, cz + hz, cx - hx, cy + hy, cz - hz);
       U.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1);
@@ -473,7 +494,7 @@ export function buildObservatory(kit, def) {
   let litTarget = 0, litK = 0;
   const baseYaw = -0.3;
   return {
-    group, heightAt, edgeAt: isl.edgeAt,
+    group, heightAt, edgeAt: isl.edgeAt, starChart,
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {

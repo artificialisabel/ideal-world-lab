@@ -9,7 +9,9 @@
 //       places: [{id, island, name, text, position: Vector3, radius}],  // discoveries + story lines
 //       avatar.say() -> string (depends on lit beacon count), avatar.lines, avatar.about,
 //       avatar.fables [{id, title, text}], avatar.fableFor(islandId), avatar.talk [{q, a}],
-//       setVisitor(worldVec3) — Fable and the islanders turn to greet the visitor }
+//       setVisitor(worldVec3) — Fable and the islanders turn to greet the visitor,
+//       starChartFrame: {mesh, canvas (512x352), texture, redraw(), stars [[x, y, r, blue]], center, normal, width, height, plotArea}
+//         — the 'Unnamed Stars' chart on the Star Room wall; draw on canvas, then texture.needsUpdate = true }
 // The host adds `group` to the scene. heightAt takes WORLD x/z and returns world y.
 import { createKit, PAL } from './kit.js';
 import { createFableAvatar } from './avatar.js';
@@ -149,6 +151,15 @@ export function createWorld(ctx) {
   avatar.say = () => FABLE_LINES[Math.min(FABLE_LINES.length - 1, beacons.filter((b) => b.lit).length)];
 
   // Small discoveries with a line of story each (world-space positions).
+  // 'The Unnamed Stars' chart in the Star Room: a 512x352 canvas on its own mesh, for Astra to draw visitors' constellations on.
+  // Draw on frame.canvas (call frame.redraw() first to restore the blank chart), then set frame.texture.needsUpdate = true.
+  let starChartFrame = null;
+  if (built.observatory && built.observatory.starChart) {
+    const sc = built.observatory.starChart, g = built.observatory.group;
+    starChartFrame = { island: 'observatory', place: 'obs-starroom', mesh: sc.mesh, canvas: sc.canvas, texture: sc.texture, redraw: sc.redraw, stars: sc.stars,
+      width: sc.width, height: sc.height, center: sc.localCenter.clone().add(g.position), normal: sc.localNormal.clone(), plotArea: { x: 16, y: 16, w: 480, h: 250 } };
+  }
+
   const places = PLACES.filter((p) => built[p.island]).map((p) => {
     const isl = islands.find((i) => i.id === p.island);
     const anchors = built[p.island].anchors || {};
@@ -199,7 +210,7 @@ export function createWorld(ctx) {
 
   return {
     groundAt,
-    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, kit, PAL,
+    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
     setVisitor: (p) => avatar.lookAt(p),
     update(dt, t) { for (const u of updaters) u(dt, t); },
