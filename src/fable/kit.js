@@ -423,6 +423,7 @@ export function createKit(THREE) {
     const win = (wx, wy, wz, ry) => {
       B.push({ pos: [wx, wy, wz], rot: [0, ry, 0] });
       B.box(0.6, 0.6, 0.08, { color: 0x34506b });
+      if (o.glow) { o.glow.base = B.base; o.glow.box(0.5, 0.5, 0.02, { pos: [0, 0, 0.045], color: 0xffd58a }); o.glow.base = null; }
       B.box(0.66, 0.08, 0.12, { pos: [0, -0.34, 0.02], color: PAL.woodDark });
       B.box(0.14, 0.6, 0.06, { pos: [-0.39, 0, 0.02], color: door });
       B.box(0.14, 0.6, 0.06, { pos: [0.39, 0, 0.02], color: door });

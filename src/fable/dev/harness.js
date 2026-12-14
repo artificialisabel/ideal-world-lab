@@ -56,7 +56,7 @@ renderer.setAnimationLoop(() => {
   if (fixedT !== null) { world.update(frames < 60 ? 0.2 : 0, Number(fixedT)); }
   else world.update(dt, t);
   renderer.render(scene, camera);
-  if (++frames === 8) window.__ready = true;
+  if (++frames === 8) { window.__ready = true; const r = renderer.info.render; window.__info = { tris: r.triangles, calls: r.drawCalls, frameCalls: r.frameCalls }; }
 });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 window.__backend = renderer.backend && renderer.backend.constructor.name;

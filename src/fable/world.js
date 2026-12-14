@@ -5,11 +5,14 @@
 //       islands: [{id, name, center: Vector3, radius, topY, heightAt(x, z)}],
 //       beacons: [{id, position: Vector3, radius, setLit(bool), lit}],
 //       avatar: {group, position, lookAt(worldVec3 | null)},   // Fable; turns & waves at the target
-//       landingPads: [{id, position: Vector3, radius}] }
+//       landingPads: [{id, position: Vector3, radius}],
+//       places: [{id, island, name, text, position: Vector3, radius}],  // discoveries + story lines
+//       avatar.say() -> string (depends on lit beacon count), avatar.lines, avatar.about }
 // The host adds `group` to the scene. heightAt takes WORLD x/z and returns world y.
 import { createKit, PAL } from './kit.js';
 import { createFableAvatar } from './avatar.js';
 import { createAmbient } from './ambient.js';
+import { PLACES, FABLE_LINES, FABLE_ABOUT } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
 import { buildArchive } from './islands/archive.js';
@@ -74,13 +77,26 @@ export function createWorld(ctx) {
   group.add(avatar.group);
   updaters.push(avatar.update);
 
+  avatar.lines = FABLE_LINES;
+  avatar.about = FABLE_ABOUT;
+  /** What Fable says right now, given how many beacons are lit. */
+  avatar.say = () => FABLE_LINES[Math.min(FABLE_LINES.length - 1, beacons.filter((b) => b.lit).length)];
+
+  // Small discoveries with a line of story each (world-space positions).
+  const places = PLACES.filter((p) => built[p.island]).map((p) => {
+    const isl = islands.find((i) => i.id === p.island);
+    const anchors = built[p.island].anchors || {};
+    const local = p.anchor && anchors[p.anchor] ? anchors[p.anchor] : new THREE.Vector3(p.at[0], p.at[1], p.at[2]);
+    return { id: p.id, island: p.island, name: p.name, text: p.text, radius: p.radius, position: local.clone().add(isl.center) };
+  });
+
   // Clouds, islets, birds, balloons.
   const ambient = createAmbient(kit, ISLANDS, { clouds: ctx.devClouds === true });
   group.add(ambient.group);
   updaters.push(ambient.update);
 
   return {
-    group, islands, beacons, avatar, landingPads, ambient, kit, PAL,
+    group, islands, beacons, avatar, landingPads, places, ambient, kit, PAL,
     update(dt, t) { for (const u of updaters) u(dt, t); },
   };
 }

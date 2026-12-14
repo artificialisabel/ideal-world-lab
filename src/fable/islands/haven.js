@@ -11,6 +11,7 @@ export function buildHaven(kit, def) {
   const B = new Builder();
   const C = new Builder(); // canvas / double-sided
   const G = new Builder(); // glow bits
+  const W = new Builder(); // window light, fades in when the beacon is lit
 
   const HILL = { x: -6, z: -7 };
   const TERR = [[10.2, 1.2], [7.7, 2.4], [5.3, 3.6]];
@@ -103,6 +104,7 @@ export function buildHaven(kit, def) {
   for (let i = 0; i < 5; i++) {
     const a = Math.PI / 4 + i * 1.9, y = 4.4 + i * 2.1, r = 2.55 - ((y - 0.9) / bh) * 0.135 - 0.02;
     B.box(0.55, 0.8, 0.22, { pos: [Math.sin(a) * r, y, Math.cos(a) * r], rot: [0, a, 0], color: 0x34506b });
+    W.base = B.base; W.box(0.45, 0.7, 0.02, { pos: [Math.sin(a) * (r + 0.115), y, Math.cos(a) * (r + 0.115)], rot: [0, a, 0], color: 0xffd58a }); W.base = null;
     B.box(0.7, 0.1, 0.3, { pos: [Math.sin(a) * r, y - 0.45, Math.cos(a) * r], rot: [0, a, 0], color: PAL.ivoryShade });
   }
   // gallery
@@ -143,7 +145,7 @@ export function buildHaven(kit, def) {
     { x: 8.5, z: 17.5, w: 2.4, d: 2.2, h: 1.9, roof: PAL.coralSoft, tx: 8, tz: 8 },
   ];
   for (const h of houses) {
-    kit.house(B, h.x, heightAt(h.x, h.z) - 0.1, h.z, { ...h, rotY: face(h.x, h.z, h.tx, h.tz) });
+    kit.house(B, h.x, heightAt(h.x, h.z) - 0.1, h.z, { ...h, rotY: face(h.x, h.z, h.tx, h.tz), glow: W });
   }
   // well / fountain in the plaza
   const py = heightAt(8, 8);
@@ -322,6 +324,59 @@ export function buildHaven(kit, def) {
     C.tris([a.x, a.y, a.z, boatHome.x, boatHome.y + 0.3, boatHome.z, boatHome.x, boatHome.y + 0.36, boatHome.z], { color: PAL.canvasLight });
   }
 
+  // ---- Everyday life: market stalls, gardens, benches, sheep -----------
+  const stall = (x, z, ry, colA, goods) => {
+    const y = heightAt(x, z);
+    B.push({ pos: [x, y, z], rot: [0, ry, 0] });
+    B.box(2.2, 0.8, 1.0, { pos: [0, 0.4, 0], color: PAL.wood, jitter: 0.06 });
+    B.box(2.4, 0.08, 1.2, { pos: [0, 0.84, 0], color: PAL.woodDark });
+    for (const sx of [-1.05, 1.05]) for (const sz of [-0.5, 0.5]) B.box(0.09, 2.3, 0.09, { pos: [sx, 1.15, sz], color: PAL.woodDark });
+    for (let i = 0; i < 8; i++) B.box(0.32, 0.05, 1.7, { pos: [-1.12 + i * 0.32, 2.42 - 0.0, 0.1], rot: [0.22, 0, 0], color: i % 2 ? PAL.ivory : colA });
+    for (let i = 0; i < 6; i++) B.ball(0.15, 0, { pos: [-0.8 + i * 0.32, 0.98, (i % 2) * 0.3 - 0.1], color: goods[i % goods.length] });
+    B.pop();
+  };
+  stall(19.2, 10.8, face(19.2, 10.8, 12, 9), PAL.coral, [PAL.coral, PAL.canvas, PAL.grassLight]);
+  stall(20.6, 6.6, face(20.6, 6.6, 12, 7), PAL.teal, [PAL.ivory, PAL.gold, PAL.berry]);
+  stall(5.6, 20.6, face(5.6, 20.6, 8, 12), PAL.canvas, [PAL.coralSoft, PAL.lilac, PAL.canvasLight]);
+  // kitchen garden beside the pond cottage: neat rows in a fenced plot
+  for (let r = 0; r < 5; r++) {
+    for (let k = 0; k < 7; k++) {
+      const x = -9.5 + k * 0.85 - r * 0.25, z = 17.6 + r * 0.95 - k * 0.3;
+      if (Math.hypot(x, z) > 21.5) continue;
+      const y = heightAt(x, z);
+      B.box(0.7, 0.14, 0.5, { pos: [x, y + 0.04, z], rot: [0, 0.34, 0], color: 0x8c6a4f });
+      if (r % 2) B.ball(0.2, 0, { pos: [x, y + 0.22, z], color: k % 2 ? PAL.grassLight : PAL.grassDeep });
+      else B.cone(0.13, 0.4, 5, { pos: [x, y + 0.32, z], color: r === 0 ? PAL.coral : PAL.canvas });
+    }
+  }
+  // benches round the plaza
+  const bench = (x, z, ry) => {
+    const y = heightAt(x, z);
+    B.push({ pos: [x, y, z], rot: [0, ry, 0] });
+    B.box(1.5, 0.1, 0.5, { pos: [0, 0.45, 0], color: PAL.wood });
+    B.box(1.5, 0.45, 0.08, { pos: [0, 0.78, -0.24], color: PAL.wood });
+    for (const sx of [-0.6, 0.6]) B.box(0.1, 0.45, 0.45, { pos: [sx, 0.22, 0], color: PAL.woodDark });
+    B.pop();
+  };
+  bench(4.6, 7.2, face(4.6, 7.2)); bench(7.4, 4.4, face(7.4, 4.4)); bench(-8.5, 12.6, face(-8.5, 12.6, POND.x, POND.z));
+  // a small flock on the east meadow
+  const sheep = (x, z, ry, s = 1) => {
+    const y = heightAt(x, z);
+    B.push({ pos: [x, y, z], rot: [0, ry, 0], scale: s });
+    B.ball(0.45, 1, { pos: [0, 0.62, 0], scale: [1, 0.85, 1.3], color: PAL.ivory, jitter: 0.05 });
+    B.ball(0.2, 0, { pos: [0, 0.74, 0.62], scale: [0.9, 1, 1.1], color: 0x4a4048 });
+    for (const [lx, lz] of [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.3], [0.2, -0.3]]) B.box(0.09, 0.4, 0.09, { pos: [lx, 0.2, lz], color: 0x4a4048 });
+    B.pop();
+  };
+  [[16.5, -10.5, 0.4, 1], [18.6, -8.2, 2.1, 0.9], [14.6, -13.2, -1.0, 1.05], [19.5, -12, 3.5, 0.7], [12.2, -9.6, 1.3, 0.95]].forEach((a) => sheep(...a));
+  kit.fence(B, 11, -7.5, 11.6, -15.5, heightAt);
+  kit.flowers(B, rng, 16, -11, 5, 26, heightAt, [PAL.ivory, PAL.canvasLight, PAL.lilac]);
+  kit.flowers(B, rng, 17, 14, 2.5, 14, heightAt);
+  kit.flowers(B, rng, -15, -12, 4, 22, heightAt);
+  // woodpile + cart by the harbourmaster's house
+  kit.crate(B, 12.2, heightAt(12.2, -1), -1.0, 0.6, 0.4); kit.barrel(B, 13.0, heightAt(13, -1.6), -1.6, 0.45);
+  kit.barrel(B, 17.6, heightAt(17.6, 16.2), 16.2, 0.5); kit.crate(B, 16.6, heightAt(16.6, 17.2), 17.2, 0.7, 0.8);
+
   // Fable's story circle on the plaza edge
   const AV = { x: 12.6, z: 7.0 };
   const avFacing = Math.atan2(1, 1); // toward the dock and the opening camera
@@ -330,6 +385,13 @@ export function buildHaven(kit, def) {
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));
   group.add(G.build(kit.materials.glow, { cast: false, receive: false }));
+  const winMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, toneMapped: false });
+  const winMesh = W.build(winMat, { cast: false, receive: false });
+  winMesh.visible = false;
+  group.add(winMesh);
+  // lamp halos that brighten once the harbour wakes
+  const lampHalos = lampTops.map((p) => { const h = kit.halo(0xffd08a, 1.6, 0); h.position.set(p[0], p[1], p[2]); group.add(h); return h; });
+  let wake = 0;
 
   const avatarSpot = new THREE.Vector3(AV.x, heightAt(AV.x, AV.z) + 0.05, AV.z);
 
@@ -340,6 +402,10 @@ export function buildHaven(kit, def) {
     landingPad: { local: new THREE.Vector3(0, dockY + 0.12, padZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA), radius: 4.3 },
     update(dt, t) {
       light.update(dt, t);
+      wake += ((light.lit ? 1 : 0) - wake) * Math.min(1, dt * 1.2);
+      winMesh.visible = wake > 0.01;
+      winMat.opacity = wake * (0.85 + 0.1 * Math.sin(t * 3.1));
+      for (let i = 0; i < lampHalos.length; i++) { lampHalos[i].visible = wake > 0.01; lampHalos[i].material.opacity = wake * (0.55 + 0.12 * Math.sin(t * 2 + i)); }
       fallTex.offset.y = (t * 0.55) % 1;
       sock.rotation.y = -0.6 + Math.sin(t * 0.7) * 0.25;
       sock.rotation.z = -0.18 + Math.sin(t * 2.3) * 0.06;
