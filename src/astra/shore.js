@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { collectSightlines } from './sightlines.js'
 import { createNavigator } from './navigator.js'
 
 const clamp=T.MathUtils.clamp
@@ -11,6 +12,7 @@ function survey(island,pad) {
   const stride=.48
   const half=Math.max(island.radius*1.52,Math.hypot(pad.x-island.center.x,pad.z-island.center.z)+4)
   const n=Math.ceil(2*half/stride)+1, ox=island.center.x-half,oz=island.center.z-half
+  const blockers=collectSightlines(ox,oz,half*2)
   const ground=new Float32Array(n*n).fill(-Infinity),ref=new Float32Array(n*n),wall=new Uint8Array(n*n)
   const cell=(x,z)=>{const i=Math.round((x-ox)/stride),j=Math.round((z-oz)/stride);return i<0||j<0||i>=n||j>=n?-1:j*n+i}
   const coords=id=>({x:ox+(id%n)*stride,z:oz+Math.floor(id/n)*stride})
@@ -29,13 +31,15 @@ function survey(island,pad) {
   }
   island.group.updateWorldMatrix(true,true)
   island.group.traverse(mesh=>{
-    if(!mesh.isMesh || !mesh.castShadow || mesh.material.transparent)return
+    if(!mesh.isMesh || mesh.isInstancedMesh || !mesh.castShadow || mesh.material.transparent)return
     const pos=mesh.geometry.attributes.position,idx=mesh.geometry.index
     function read(out,k){out.fromBufferAttribute(pos,idx?idx.getX(k):k).applyMatrix4(mesh.matrixWorld)}
     for(let i=0;i<(idx?.count??pos.count);i+=3) {
       read(a,i);read(b,i+1);read(c,i+2)
       const low=Math.min(a.y,b.y,c.y),high=Math.max(a.y,b.y,c.y)
-      if(high<island.topY-3 || low>island.topY+12)continue
+      if(high<island.topY-3 || low>island.topY+24)continue
+      blockers.add(a,b,c)
+      if(low>island.topY+12)continue
       normal.crossVectors(ab.subVectors(b,a),ac.subVectors(c,a)).normalize()
       if(Math.abs(normal.y)<.55 && high-low>.29) {
         blockEdge(a,b,low,high);blockEdge(b,c,low,high);blockEdge(c,a,low,high)
@@ -122,15 +126,23 @@ function survey(island,pad) {
     }
     return route
   }
-  return {safe,closest,coords,path,height(x,z){return ground[closest(x,z)]}}
+  return {safe,closest,coords,path,cameraDistance:blockers.finish(),height(x,z){return ground[closest(x,z)]}}
 }
 
 export function createShore(world,scene) {
   const avatar=createNavigator()
   scene.add(avatar.group)
   const cache=new Map(),held=new Set(),stick={x:0,y:0},pos=new T.Vector3()
-  const state={pos,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
-  let map,route=[],goal=null
+  const state={pos,eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
+  let map,route=[],goal=null,lastCeiling=Infinity
+  const lastRoofPoint=new T.Vector3(Infinity,Infinity,Infinity),roofEnd=new T.Vector3()
+  function headroom(point){
+    if(lastRoofPoint.distanceToSquared(point)>.008){
+      lastRoofPoint.copy(point);roofEnd.copy(point);roofEnd.y+=12
+      lastCeiling=map.cameraDistance(point,roofEnd)
+    }
+    return lastCeiling
+  }
   const ringMat=new T.MeshBasicMaterial({color:0xffdf8e,transparent:true,opacity:.85,side:T.DoubleSide,depthWrite:false})
   const ring=new T.Mesh(new T.RingGeometry(.36,.42,32).rotateX(-Math.PI/2),ringMat)
   ring.visible=false;scene.add(ring)
@@ -148,13 +160,13 @@ export function createShore(world,scene) {
   function enter(id) {
     state.id=id;const island=world.islands.find(i=>i.id===id),pad=padFor(id)
     if(!cache.has(id))cache.set(id,survey(island,pad))
-    map=cache.get(id)
+    map=cache.get(id);lastRoofPoint.set(Infinity,Infinity,Infinity)
     const toward=new T.Vector3().subVectors(island.center,pad).setY(0).normalize()
     const gate=world.landingPads.find(p=>p.id===id)?.shore || pad
     const spawn=map.coords(map.closest(gate.x+toward.x*1.6,gate.z+toward.z*1.6))
     pos.set(spawn.x,map.height(spawn.x,spawn.z),spawn.z)
     state.yaw=Math.atan2(-toward.x,-toward.z);state.azimuth=state.yaw
-    state.elevation=.42;state.zoom=9.6;state.speed=0;state.goTo=null
+    state.elevation=.42;state.eyePitch=0;state.zoom=9.6;state.speed=0;state.goTo=null
     route=[];goal=null;clear()
     state.locations=world.places.filter(p=>p.island===id && !p.secret).map(p=>{
       const point=map.coords(map.closest(p.position.x,p.position.z))
@@ -167,7 +179,7 @@ export function createShore(world,scene) {
     const [x,,z]=snapshot.pos
     const point=map.safe(x,z)?{x,z}:map.coords(map.closest(x,z))
     pos.set(point.x,map.height(point.x,point.z),point.z)
-    state.yaw=snapshot.yaw;state.azimuth=snapshot.azimuth;state.elevation=snapshot.elevation;state.zoom=snapshot.zoom
+    state.yaw=snapshot.yaw;state.eyePitch=snapshot.eyePitch||0;state.azimuth=snapshot.azimuth;state.elevation=snapshot.elevation;state.zoom=snapshot.zoom
     avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;measure()
   }
   function exit(){clear();route=[];goal=null;avatar.group.visible=false;ring.visible=false}
@@ -194,7 +206,9 @@ export function createShore(world,scene) {
     return false
   }
   function update(dt,t) {
-    let turn=Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft'))+stick.x
+    const arrows=Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft'))
+    if(state.eyeLevel)state.azimuth=(state.azimuth-arrows*dt*1.65)%TAU
+    let turn=Number(held.has('KeyD'))-Number(held.has('KeyA'))+(state.eyeLevel?0:arrows)+stick.x
     let up=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'))+stick.y
     const mag=Math.hypot(turn,up)
     let following=false
@@ -227,7 +241,11 @@ export function createShore(world,scene) {
     if(goal)ring.scale.setScalar(1+Math.sin(t*4)*.10)
     measure()
   }
-  function orbit(dx,dy){state.azimuth=(state.azimuth-dx*.007)%TAU;state.elevation=clamp(state.elevation+dy*.004,.12,1.20)}
+  function orbit(dx,dy){
+    state.azimuth=(state.azimuth-dx*.007)%TAU
+    if(state.eyeLevel)state.eyePitch=clamp(state.eyePitch-dy*.0045,-1.15,1.10)
+    else state.elevation=clamp(state.elevation+dy*.004,.12,1.20)
+  }
   function zoom(factor){state.zoom=clamp(state.zoom*factor,4.2,16)}
-  return {state,avatar,held,stick,padFor,enter,restore,exit,clear,walkTo,visit,update,orbit,zoom}
+  return {state,avatar,held,stick,padFor,headroom,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,update,orbit,zoom}
 }

@@ -17,7 +17,7 @@ function elevationChart(island) {
   const ox = island.center.x-extent, oz = island.center.z-extent
   island.group.updateWorldMatrix(true,true)
   island.group.traverse(mesh=>{
-    if (!mesh.isMesh || !mesh.castShadow || mesh.material.transparent) return
+    if (!mesh.isMesh || mesh.isInstancedMesh || !mesh.castShadow || mesh.material.transparent) return
     const pos=mesh.geometry.attributes.position
     const idx=mesh.geometry.index
     const count=idx?.count ?? pos.count

@@ -50,6 +50,7 @@ export function createWorkshop({sim,log,sheet,close,write,launch}) {
   function settings() {
     const rows=[
       ['view','Flight view',[['chase','Chase'],['cockpit','Cockpit']],log.cockpit?'cockpit':'chase'],
+      ['walk','Walking view',[['follow','Follow Astra'],['eyes','Eye level']],log.eyeLevel?'eyes':'follow'],
       ['quality','Graphics',[['auto','Automatic'],['full','Full detail'],['light','Lower power']],log.quality],
       ['sky','Light',[['0','Morning'],['1','Dusk'],['2','Blue hour']],String(log.sky)],
     ]
@@ -58,6 +59,7 @@ export function createWorkshop({sim,log,sheet,close,write,launch}) {
     document.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
       const name=b.dataset.setting,value=b.dataset.value
       if(name==='view'){log.cockpit=value==='cockpit';sim().setCockpit(log.cockpit)}
+      if(name==='walk'){log.eyeLevel=value==='eyes';sim().setEyeLevel(log.eyeLevel)}
       if(name==='quality'){log.quality=value;sim().setQuality(value)}
       if(name==='sky'){log.sky=Number(value);sim().setSky(log.sky)}
       document.querySelectorAll('[data-setting="'+name+'"]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));write()

@@ -23,7 +23,7 @@ function dialFace(label,marks,compass=false) {
 }
 
 export function createCockpit() {
-  const group=new T.Group();group.visible=false;group.position.set(0,.83,-.41)
+  const group=new T.Group();group.visible=false;group.position.set(0,.96,-.49)
   const metal=new T.MeshStandardMaterial({color:0xc69355,roughness:.47,metalness:.35})
   const wood=new T.MeshStandardMaterial({color:0x694631,roughness:.83})
   const dark=new T.MeshStandardMaterial({color:0x384b43,roughness:.7})

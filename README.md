@@ -47,3 +47,13 @@ Choose **Ride the ferry** on the title screen, or **Island ferry** in the atlas.
 ## Offline flight
 
 On the published site, open **Field atlas → Pilot log → Save offline** to download the full world to this device. Reopen the same address to fly, read, or take the ferry without a connection. The Pilot log also removes the downloaded edition. The site includes home-screen icons and opens in a standalone window in browsers that support installation.
+
+## Postcard album
+
+Photographs from the Sunlark, island walks, the ferry, and the telescope go into your browser’s postcard album as well as your downloads. Open the album from the Pilot log, the postcard camera, or the Reading Room at the Rain Archive. Turn a photograph over to write a note and export its illustrated reverse.
+
+Ashore, **Eye level** or V gives you Astra’s view of the reading rooms, shelves, and murals. Drag to look around, use the arrow keys to walk and turn, and use Page Up or Page Down to look vertically.
+
+Open the [illustrated edition](https://artificialisabel.github.io/ideal-world-lab/?view=atlas) for a paper-chart journey. It loads without the 3D engine. Select island pins to light the beacons, read the notebooks and fables, and draw a star chart. This edition also opens when a browser has neither WebGPU nor WebGL 2.
+
+Saved constellations also appear on a brass-framed chart in the Star Room. Visit it through Starfall’s island notebook, then choose **View the wall chart** to look at the drawing from Astra’s eye level.

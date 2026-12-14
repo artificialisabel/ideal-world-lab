@@ -64,6 +64,7 @@
         <div class="route-top"><span class="route-light"></span><span>On foot</span><span id="shore-grid"></span></div>
         <h2 id="shore-name"></h2><div class="route-bottom" id="shore-count"></div>
       </section>
+      <button class="hud-button shore-eye" id="shore-eye" title="Change walking view (V)" aria-pressed="false"><span data-icon="eye" data-size="16"></span><span>Eye level</span></button>
       <div class="flight-actions shore-actions">
         <button class="hud-button" id="journal-open"><span data-icon="book" data-size="16"></span><span>Notebook</span><kbd>J</kbd></button>
         <button class="hud-button" id="take-off"><span data-icon="plane" data-size="16"></span><span>Take off</span><kbd>L</kbd></button>
@@ -110,9 +111,10 @@
     </section>
     <section class="photo-hud" id="photo-hud" hidden aria-label="Postcard camera">
       <div class="viewfinder"><i></i><i></i><i></i><i></i></div>
-      <div class="photo-tools"><button class="hud-button" id="sky-cycle"><span data-icon="sun" data-size="17"></span><span id="sky-label">Morning light</span></button><button class="primary" id="save-photo"><span data-icon="camera" data-size="18"></span> Save postcard</button><button class="hud-icon" id="photo-close" aria-label="Return to the cockpit"><span data-icon="close"></span></button></div>
+      <div class="photo-tools"><button class="hud-button" id="sky-cycle"><span data-icon="sun" data-size="17"></span><span id="sky-label">Morning light</span></button><button class="primary" id="save-photo"><span data-icon="camera" data-size="18"></span> Save postcard</button><button class="hud-icon" id="photo-album" aria-label="Open postcard album" title="Postcard album"><span data-icon="book" data-size="17"></span></button><button class="hud-icon" id="photo-close" aria-label="Return to the cockpit"><span data-icon="close"></span></button></div>
       <div class="photo-caption">Drag to orbit <span>·</span> Scroll or pinch to zoom</div>
     </section>
+    <div id="navigation-status" class="sr-only" role="status" aria-live="polite"></div>
     <div class="notice" id="notice" role="status" hidden></div>
   </main>
 

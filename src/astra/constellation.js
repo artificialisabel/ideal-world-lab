@@ -55,3 +55,25 @@ export function createConstellation(scene) {
   set(firstChart)
   return {set,update,direction:center}
 }
+
+// The same visitor sketch is exhibited on Fable's brass-framed paper chart.
+export function paintWallChart(frame,chart) {
+  if(!frame)return
+  frame.redraw()
+  if(chart&&chart!==firstChart){
+    const c=frame.canvas.getContext('2d'),area=frame.plotArea
+    const path=chart.points.map(i=>[area.x+stars[i].x*area.w,area.y+stars[i].y*area.h])
+    c.save()
+    c.lineWidth=2.9;c.strokeStyle='#f1ce86';c.shadowColor='#f4bb57';c.shadowBlur=4
+    c.beginPath()
+    path.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()
+    for(const [x,y] of path){c.fillStyle='#fff2bd';c.beginPath();c.arc(x,y,4.5,0,Math.PI*2);c.fill()}
+    c.shadowBlur=0;c.fillStyle='#18224a';c.fillRect(15,268,482,69)
+    c.fillStyle='#fff3dc';c.font='italic 38px "Instrument Serif", Georgia, serif'
+    c.textAlign='center';c.textBaseline='middle';c.fillText(chart.name,256,292,463)
+    c.fillStyle='#e8bf76';c.font='600 13px "DM Sans", sans-serif'
+    c.fillText(new Set(chart.points).size+' STARS  ·  STARFALL VISITOR SURVEY',256,325,463)
+    c.restore()
+  }
+  frame.texture.needsUpdate=true
+}

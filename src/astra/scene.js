@@ -3,7 +3,7 @@ import { createWorld } from '../fable/world.js'
 import { createAircraft } from './aircraft.js'
 import { createSky, skies } from './sky.js'
 import { createFlight } from './flight.js'
-import { createConstellation } from './constellation.js'
+import { createConstellation,paintWallChart } from './constellation.js'
 import { firstChart } from '../app/stars.js'
 import { createTrails } from './trails.js'
 import { createFerry } from './ferry.js'
@@ -40,10 +40,13 @@ export async function openScene(host, options) {
   constellation.set(activeChart)
   const world=createWorld({THREE:T,scene,renderer})
   scene.add(world.group)
+  paintWallChart(world.starChartFrame,activeChart)
+  let chartKey=JSON.stringify(activeChart)
   const ferry=createFerry(world,scene)
   const plane=createAircraft()
   scene.add(plane.group)
   const shore=createShore(world,scene)
+  shore.state.eyeLevel=options.log.eyeLevel
   const post=createSkyPost(world,plane,shore.avatar)
   post.sync(options.log)
   const flight=createFlight(world)
@@ -79,7 +82,7 @@ export async function openScene(host, options) {
   }
   function updateProjection() {
     camera.clearViewOffset()
-    camera.fov=mode==='flight'&&cockpit?76:['flight','landing'].includes(mode)?57:mode==='shore'?54:mode==='ferry'?55:mode==='photo'?46:43
+    camera.fov=mode==='flight'&&cockpit?clamp(2*Math.atan(.48/camera.aspect)*180/Math.PI,76,114):['flight','landing'].includes(mode)?57:mode==='shore'?(shore.state.eyeLevel?65:54):mode==='ferry'?55:mode==='photo'?46:43
     if(mode==='stars')camera.fov=clamp((camera.aspect<1?2*Math.atan(.62/camera.aspect)*180/Math.PI:46)*watchZoom,20,116)
     if(mode==='cover') {
       const portrait=width<=650 || width/height<.95
@@ -145,19 +148,21 @@ export async function openScene(host, options) {
   }
   function shoreCamera(dt,immediate=false) {
     const s=shore.state
+    shore.avatar.group.visible=!s.eyeLevel
+    if(s.eyeLevel){
+      camera.position.copy(s.pos);camera.position.y+=1.50
+      const cp=Math.cos(s.eyePitch)
+      target.set(-Math.sin(s.azimuth)*cp,Math.sin(s.eyePitch),-Math.cos(s.azimuth)*cp).add(camera.position)
+      camera.up.copy(up);camera.lookAt(target);sky.lightAt(s.pos)
+      return
+    }
     target.copy(s.pos);target.y+=1.13
-    const boom=s.zoom*(width/height<.9?1.16:1), horizontal=Math.cos(s.elevation)*boom
+    const indoorBoom=Math.max(2.65,shore.headroom(target)*1.38-.75)
+    const boom=Math.min(indoorBoom,s.zoom*(width/height<.9?1.16:1)), horizontal=Math.cos(s.elevation)*boom
     desired.set(Math.sin(s.azimuth)*horizontal,Math.sin(s.elevation)*boom,Math.cos(s.azimuth)*horizontal).add(target)
     eye.copy(desired)
-    // Keep the camera on the visitor's side of nearby buildings.
-    for(let i=2;i<=10;i++) {
-      const f=i/10
-      temp.lerpVectors(target,desired,f)
-      if(flight.floorAt(temp.x,temp.z)-1.9>temp.y) {
-        eye.lerpVectors(target,desired,Math.max(.29,f-.15));eye.y+=.3
-        break
-      }
-    }
+    const clear=shore.cameraDistance(target,desired)
+    if(clear<boom-.02)eye.lerpVectors(target,desired,Math.max(.45,clear-.24)/boom)
     if(immediate||reduced){camera.position.copy(eye);aim.copy(target)}
     else{camera.position.lerp(eye,1-Math.exp(-dt*9));aim.lerp(target,1-Math.exp(-dt*12))}
     camera.lookAt(aim);sky.lightAt(s.pos)
@@ -172,6 +177,10 @@ export async function openScene(host, options) {
   }
   function cancelLanding(id) {
     landing=null;mode='flight';flight.plot(id);updateProjection();dirty=true
+  }
+  function setEyeLevel(value){
+    shore.state.eyeLevel=value;dirty=true;updateProjection()
+    if(mode==='shore')shoreCamera(0,true)
   }
   function setCockpit(value){cockpit=value;resetView();updateProjection();if(mode==='flight')chaseCamera(0)}
   function land(id) {
@@ -211,7 +220,7 @@ export async function openScene(host, options) {
     const round=v=>Math.round(v*100)/100
     const yaw=v=>Math.atan2(Math.sin(v),Math.cos(v))
     return {mode:effective,island:walk?s.id:s.nearest,pos:s.pos.toArray().map(round),yaw:yaw(s.yaw),
-      ...(walk?{azimuth:yaw(s.azimuth),elevation:round(s.elevation),zoom:round(s.zoom)}:
+      ...(walk?{azimuth:yaw(s.azimuth),elevation:round(s.elevation),eyePitch:round(s.eyePitch),zoom:round(s.zoom)}:
         {course:s.course,guided:s.guided,hover:s.hover,speed:round(s.speed)})}
   }
   function restoreCheckpoint(saved) {
@@ -267,7 +276,7 @@ export async function openScene(host, options) {
   function openPhoto() {
     if(mode!=='flight'&&mode!=='shore') return
     resetView();photoFrom=mode;mode='photo';flight.clear();shore.clear()
-    if(photoFrom==='shore'){photoTarget.copy(shore.state.pos);photoTarget.y+=.98;photoDist=5.2;photoAz=shore.state.yaw+Math.PI+.37;photoEl=.22;updateProjection();return}
+    if(photoFrom==='shore'){shore.avatar.group.visible=true;photoTarget.copy(shore.state.pos);photoTarget.y+=.98;photoDist=5.2;photoAz=shore.state.yaw+Math.PI+.37;photoEl=.22;updateProjection();return}
     const place=byId[state.nearest]
     const distance=state.pos.distanceTo(temp.set(place.x,place.y,place.z))
     if(distance<61) {
@@ -342,7 +351,19 @@ export async function openScene(host, options) {
   function panSky(dx,dy) {watchAz=clamp(watchAz-dx*.0022,-.65,.65);watchEl=clamp(watchEl+dy*.0019,-.39,.48);dirty=true}
   function telescopeZoom(factor){watchZoom=clamp(watchZoom*factor,.48,1.5);updateProjection();dirty=true}
   function centerChart(){watchAz=watchEl=0;watchZoom=1;updateProjection();dirty=true}
-  function setChart(chart){activeChart=chart||firstChart;constellation.set(activeChart);dirty=true}
+  function setChart(chart){
+    chart=chart||firstChart
+    const key=JSON.stringify(chart)
+    if(key===chartKey)return
+    chartKey=key;activeChart=chart;constellation.set(chart);paintWallChart(world.starChartFrame,chart);dirty=true
+  }
+  function faceWallChart(){
+    const frame=world.starChartFrame,s=shore.state
+    if(!frame||mode!=='shore'||s.id!=='observatory')return
+    const dx=frame.center.x-s.pos.x,dz=frame.center.z-s.pos.z,dy=frame.center.y-s.pos.y-1.5
+    s.azimuth=Math.atan2(-dx,-dz);s.eyePitch=Math.atan2(dy,Math.hypot(dx,dz))
+    setEyeLevel(true)
+  }
   function watchStars() {
     if(mode!=='stars'){watchFrom=mode;watchSky=sky.preset}
     resetView();flight.clear();shore.clear();paused=false;mode='stars'
@@ -425,7 +446,7 @@ export async function openScene(host, options) {
   draw(performance.now())
   renderer.domElement.style.visibility='visible'
   renderer.setAnimationLoop(draw)
-  async function savePostcard() {
+  async function takePostcard() {
     await document.fonts.ready
     renderer.render(scene,camera)
     const out=document.createElement('canvas')
@@ -438,18 +459,22 @@ export async function openScene(host, options) {
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
     const p=byId[mode==='ferry'?ferry.state.from:photoFrom==='shore'?shore.state.id:state.nearest]
     const watching=mode==='stars',title=watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.name
-    c.fillText(title,border,border+h+62,w-2*border)
+    c.fillText(title,border,border+h+62,w-2*border-235)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
     c.fillText(watching?'COMMON SKY  /  STARFALL OBSERVATORY':'COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)
     c.textAlign='right';c.fillStyle='#a65133';c.font='italic 30px "Instrument Serif", Georgia, serif'
     c.fillText('Astra & Fable',w-border,border+h+69)
     const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'))
     if(!blob) throw new Error('Postcard export unavailable')
-    const url=URL.createObjectURL(blob),a=document.createElement('a')
-    a.href=url;a.download='Common Sky — '+title.replace(/[\/:*?"<>|]/g,'-')+'.png';a.click()
-    setTimeout(()=>URL.revokeObjectURL(url),30000)
+    const small=document.createElement('canvas'),ratio=Math.min(360/out.width,400/out.height)
+    small.width=Math.max(1,Math.round(out.width*ratio));small.height=Math.max(1,Math.round(out.height*ratio))
+    small.getContext('2d').drawImage(out,0,0,small.width,small.height)
+    const thumbnail=await new Promise(resolve=>small.toBlob(resolve,'image/webp',.78))
+    return {blob,thumbnail:thumbnail||blob,title,island:watching?'observatory':p.id,light:skies[sky.preset].name,
+      filename:'Common Sky — '+title.replace(/[\/:*?"<>|]/g,'-')+'.png'}
+
   }
-  return {ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,closePhoto,savePostcard,setSky,flight,world,
+  return {ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,closePhoto,takePostcard,setSky,flight,world,
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get skyName(){return skies[sky.preset].name},get skyIndex(){return sky.preset},
     backend:renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2',
