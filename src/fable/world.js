@@ -12,6 +12,7 @@
 import { createKit, PAL } from './kit.js';
 import { createFableAvatar } from './avatar.js';
 import { createAmbient } from './ambient.js';
+import { createLinks } from './links.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
@@ -95,7 +96,25 @@ export function createWorld(ctx) {
   group.add(ambient.group);
   updaters.push(ambient.update);
 
+  // Streams of light between islands whose beacons are both lit.
+  const links = createLinks(kit, beacons);
+  group.add(links.group);
+  updaters.push(links.update);
+
+  /** Highest walkable ground under world (x, z), or null over open sky. */
+  const groundAt = (x, z) => {
+    let best = null;
+    for (const i of islands) {
+      if (Math.hypot(x - i.center.x, z - i.center.z) < i.radius * 0.97) { const h = i.heightAt(x, z); if (best === null || h > best) best = h; }
+    }
+    for (const i of ambient.islets) {
+      if (Math.hypot(x - i.center.x, z - i.center.z) < i.radius * 0.9 && (best === null || i.center.y > best)) best = i.center.y;
+    }
+    return best;
+  };
+
   return {
+    groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, kit, PAL,
     update(dt, t) { for (const u of updaters) u(dt, t); },
   };
