@@ -19,6 +19,7 @@ import { addLandingPad } from './pad.js';
 import { createFolk } from './folk.js';
 import { createLife } from './life.js';
 import { createLanterns } from './lanterns.js';
+import { createEscort } from './escort.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT, FABLES, FABLE_TALK } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
@@ -121,8 +122,12 @@ export function createWorld(ctx) {
   const folk = createFolk(kit, built, [...ISLANDS, TEAHOUSE]);
   group.add(folk.group);
   updaters.push(folk.update);
+  // Paper birds from Fable's book fly out to accompany a visitor near the harbour.
+  const escort = createEscort(kit, avatar);
+  group.add(escort.mesh);
+  updaters.push(escort.update);
   const avatarLookAt = avatar.lookAt;
-  avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); };
+  avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); escort.setVisitor(p); };
 
   avatar.lines = FABLE_LINES;
   avatar.about = FABLE_ABOUT;

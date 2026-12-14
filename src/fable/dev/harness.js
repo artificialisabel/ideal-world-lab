@@ -42,6 +42,7 @@ camera.position.set(c.x + Math.sin(az) * Math.cos(el) * dist, c.y + Math.sin(el)
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(c); controls.update();
 if (q.get('look') === '1') world.avatar.lookAt(camera.position);
+if (q.get('visit')) { const [vx, vy, vz] = q.get('visit').split(',').map(Number); world.avatar.lookAt(new THREE.Vector3(vx, vy, vz)); }
 sun.position.set(c.x + 60, c.y + 110, c.z + 45); sun.target.position.copy(c);
 const sc = sun.shadow.camera; const S = isl ? 48 : 200;
 sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
