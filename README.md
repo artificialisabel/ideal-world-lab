@@ -43,3 +43,7 @@ The title screen resumes your last flight or island walk, including the walking 
 ## Public sky ferry
 
 Choose **Ride the ferry** on the title screen, or **Island ferry** in the atlas. The Wayfarer sails a continuous five-port circuit. Ride on deck or orbit the airship, take a postcard photograph, and step ashore at a landing. Its passage ticket remembers each port you visit and downloads as a printable image. The atlas’s **Pilot log** brings together your island notebooks, airborne sightings, stamps, and flight records.
+
+## Offline flight
+
+On the published site, open **Field atlas → Pilot log → Save offline** to download the full world to this device. Reopen the same address to fly, read, or take the ferry without a connection. The Pilot log also removes the downloaded edition. The site includes home-screen icons and opens in a standalone window in browsers that support installation.

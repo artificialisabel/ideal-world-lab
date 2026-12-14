@@ -1,0 +1,15 @@
+{
+  "name": "Common Sky — The Floating Archipelago",
+  "short_name": "Common Sky",
+  "description": "Fly the Sunlark or ride the public ferry through five floating islands.",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8f5e9",
+  "theme_color": "#f8f5e9",
+  "icons": [
+    {"src": "./icons/common-sky-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "./icons/common-sky-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

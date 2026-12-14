@@ -2,6 +2,7 @@ import './app/style.css'
 import { fillIcons, icon, wings } from './app/icons.js'
 import { places, byId, loadLog, saveLog, refreshLog, placeNumber, gridRef } from './app/places.js'
 import { showAtlas } from './app/atlas.js'
+import { mountOfflineControl } from './app/offline.js'
 import { showPilotLog } from './app/pilot-log.js'
 import { showTimetable,saveTicket,ferryCaption } from './app/wayfarer.js'
 import { firstChart,readSharedChart,chartLink } from './app/stars.js'
@@ -286,6 +287,7 @@ function pilotLog() {
   showPilotLog({sheet,log,locations:sim?.world.places||PLACES,canFly:!!sim,
     openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
+  mountOfflineControl($('.sheet'))
 }
 function timetable(id=currentIsland()){
   if(!sim)return
