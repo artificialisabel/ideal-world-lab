@@ -201,9 +201,16 @@ export function buildMill(kit, def) {
     }
     return W.geometry();
   })();
-  const wheat = new THREE.InstancedMesh(wheatGeo, kit.materials.solid, clumps.length);
-  wheat.castShadow = false; wheat.receiveShadow = true; wheat.frustumCulled = false;
-  group.add(wheat);
+  // Chunked: three's WebGL 2 fallback sends instance matrices in a uniform block, and many
+  // devices cap that at 16 KB (256 matrices), so no single InstancedMesh goes above 240.
+  const WHEAT_CHUNK = 240;
+  const wheatMeshes = [];
+  for (let i = 0; i < clumps.length; i += WHEAT_CHUNK) {
+    const m = new THREE.InstancedMesh(wheatGeo, kit.materials.solid, Math.min(WHEAT_CHUNK, clumps.length - i));
+    m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false;
+    group.add(m);
+    wheatMeshes.push(m);
+  }
   const dummy = new THREE.Object3D();
   dummy.rotation.order = 'YXZ';
   const setWheat = (t) => {
@@ -215,9 +222,9 @@ export function buildMill(kit, def) {
       dummy.rotation.set(-F.z * (0.1 + w * 0.13), 0, F.x * (0.1 + w * 0.13));
       dummy.scale.setScalar(c.s);
       dummy.updateMatrix();
-      wheat.setMatrixAt(i, dummy.matrix);
+      wheatMeshes[(i / WHEAT_CHUNK) | 0].setMatrixAt(i % WHEAT_CHUNK, dummy.matrix);
     }
-    wheat.instanceMatrix.needsUpdate = true;
+    for (const m of wheatMeshes) m.instanceMatrix.needsUpdate = true;
   };
   setWheat(0);
   // timber edging round each plot
