@@ -401,6 +401,39 @@ export function buildMill(kit, def) {
     kit.bunting(C, [MILL.x + g0.x, my + g0.y, MILL.z + g0.z], [BAKERY.x - 1.0, by + 4.2, BAKERY.z - 0.6], { sag: 1.6 });
   }
 
+  // ---- The Cooperative's ledger board and the repair bench, beside the path from the jetty ----
+  {
+    const LX = 1.6, LZ = 6.4, ry = -Math.PI / 2 + 0.12; // faces visitors walking in from the west
+    const board = kit.noticeBoard('Windward Mill Ledger', [
+      'This week the wind made: 412 loaves, 3 kites and 1 argument (settled).',
+      'Power is shared by need. The surplus goes to whoever is building something.',
+      'Repair bench: bring it broken, leave when it works.',
+    ], { footer: '— the Cooperative, all of us' });
+    board.position.set(LX, heightAt(LX, LZ) - 0.05, LZ);
+    board.rotation.y = ry;
+    group.add(board);
+    const bx = LX + 0.3, bz = LZ + 2.7, by = heightAt(bx, bz) - 0.05;
+    B.push({ pos: [bx, by, bz], rot: [0, ry, 0] });
+    B.box(2.2, 0.1, 0.9, { pos: [0, 0.85, 0], color: PAL.wood });
+    for (const sx of [-0.95, 0.95]) for (const sz of [-0.35, 0.35]) B.box(0.1, 0.85, 0.1, { pos: [sx, 0.42, sz], color: PAL.woodDark });
+    B.box(2.0, 0.06, 0.5, { pos: [0, 0.3, 0], color: PAL.woodDark });
+    // a kite mid-repair, a kettle, a lamp with its shade off, a jar of screws
+    B.tris([-0.9, 0.92, 0.3, -0.35, 0.92, 0.05, -0.5, 0.92, -0.35, -0.9, 0.92, 0.3, -0.5, 0.92, -0.35, -1.0, 0.92, -0.2], { color: PAL.coral });
+    B.box(0.03, 0.03, 0.75, { pos: [-0.68, 0.94, -0.02], rot: [0, 0.5, 0], color: PAL.woodDark });
+    B.cyl(0.16, 0.2, 0.24, 8, { pos: [0.1, 1.02, 0.05], color: PAL.teal, flat: false });
+    B.cyl(0.03, 0.05, 0.2, 5, { pos: [0.3, 1.06, 0.05], rot: [0, 0, -0.9], color: PAL.teal });
+    B.torus(0.11, 0.02, 4, 8, { pos: [0.1, 1.2, 0.05], color: PAL.woodDark, arc: Math.PI });
+    B.cyl(0.09, 0.12, 0.3, 6, { pos: [0.65, 1.05, -0.15], color: PAL.gold });
+    B.cyl(0.07, 0.07, 0.16, 7, { pos: [0.9, 0.98, 0.2], color: 0xbfe9ff });
+    B.box(0.34, 0.05, 0.07, { pos: [0.45, 0.93, 0.28], rot: [0, 0.4, 0], color: PAL.slate });
+    B.box(0.06, 0.05, 0.3, { pos: [-0.15, 0.93, 0.3], rot: [0, -0.3, 0], color: PAL.coralDeep });
+    // toolbox underneath, a stool
+    B.box(0.6, 0.3, 0.34, { pos: [-0.5, 0.48, 0], color: PAL.coral });
+    B.box(0.5, 0.05, 0.06, { pos: [-0.5, 0.68, 0], color: PAL.woodDark });
+    B.cyl(0.24, 0.24, 0.07, 8, { pos: [0.4, 0.5, 0.95], color: PAL.wood });
+    for (let i = 0; i < 3; i++) B.box(0.06, 0.48, 0.06, { pos: [0.4 + Math.cos(i * 2.1) * 0.16, 0.24, 0.95 + Math.sin(i * 2.1) * 0.16], color: PAL.woodDark });
+    B.pop();
+  }
   kit.ledges(B, isl, { seed: 322, count: 12, strata: 11, maxK: 3 });
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));

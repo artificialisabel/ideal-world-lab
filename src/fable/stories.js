@@ -65,6 +65,8 @@ export const PLACES = [
     text: 'Every child is given string. What they tie to the other end is entirely up to them.', anchor: 'kites' },
   { id: 'mill-scarecrow', island: 'mill', at: [-13.5, 2, -3.2], radius: 4.5, name: 'The Scarecrow',
     text: 'He has never frightened a single bird, and was not built to. Look closely: he is holding out a seed tray.' },
+  { id: 'mill-ledger', island: 'mill', at: [-0.7, 2, 7.0], radius: 4, name: 'The Ledger and the Repair Bench',
+    text: 'The wind\'s work is written up each week where anyone can check the sums. Beside it, the bench: bring it broken, leave when it works.' },
   { id: 'mill-wheat', island: 'mill', at: [12.4, 2, -7.2], radius: 5, name: 'The Pinwheel Fence',
     text: 'One pinwheel for every child born on the island. On windy days you can hear the whole village laughing.' },
 
