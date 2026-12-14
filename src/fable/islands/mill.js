@@ -374,7 +374,7 @@ export function buildMill(kit, def) {
     B.cone(1.15 * s, 1.5 * s, 8, { pos: [x, y + 1.55 * s, z], color: PAL.canvas, jitter: 0.1 });
   }
   const free = (x, z, m = 1.6) => !inPlot(x, z, m) && pathDist(x, z) > 1.8 && Math.hypot(x - MILL.x, z - MILL.z) > 7.2 && Math.hypot(x - BAKERY.x, z - BAKERY.z) > 5 && Math.hypot(x - BEACON.x, z - BEACON.z) > 4.2;
-  const treeSpots = [[-8, -15.5], [-17, 4.5], [17.5, 9], [14, 14], [-15, 11.5], [9.5, -16.8], [19.5, 1.5], [-3.5, 8.5], [6, 20], [-18.5, -9]];
+  const treeSpots = [[-8, -15.5], [-13.5, 8.8], [17.5, 9], [14, 14], [-15, 11.5], [9.5, -16.8], [19.5, 1.5], [-3.5, 8.5], [6, 20], [-18.5, -9]];
   treeSpots.forEach(([x, z], i) => {
     if (!free(x, z, 1.2) || Math.hypot(x, z) > isl.edgeAt(Math.atan2(z, x)) - 1.5) return;
     kit.tree(B, x, heightAt(x, z) - 0.05, z, 1.0 + rng() * 0.5, { rng, leaf: i % 2 ? PAL.grassDeep : 0x4fae7f, leaf2: i % 3 ? PAL.grass : PAL.teal });

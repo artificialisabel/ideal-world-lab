@@ -481,10 +481,10 @@ export function buildHaven(kit, def) {
     const TOP = TERR[TERR.length - 1][1];
     const la = 1.45, lr0 = 4.05, lx = HILL.x + Math.cos(la) * lr0, lz = HILL.z + Math.sin(la) * lr0, lry = Math.atan2(Math.cos(la), Math.sin(la));
     B.push({ pos: [lx, TOP, lz], rot: [0, lry, 0] }); // local +Z points away from the lighthouse, toward the reader
-    B.cyl(0.14, 0.26, 1.0, 6, { pos: [0, 0.5, 0], color: PAL.woodDark });
+    B.cyl(0.16, 0.3, 1.0, 6, { pos: [0, 0.5, 0], color: PAL.woodDark });
     B.push({ pos: [0, 1.1, 0.03], rot: [0.5, 0, 0] });
-    B.box(1.25, 0.07, 0.86, { color: PAL.tealDeep });
-    B.box(1.15, 0.05, 0.78, { pos: [0, 0.05, 0], color: PAL.ivory });
+    B.box(1.69, 0.07, 1.16, { color: PAL.tealDeep });
+    B.box(1.57, 0.05, 1.07, { pos: [0, 0.05, 0], color: PAL.ivory });
     B.pop();
     B.pop();
     const c = document.createElement('canvas'); c.width = 768; c.height = 512;
@@ -509,7 +509,7 @@ export function buildHaven(kit, def) {
     const holder = new THREE.Group();
     holder.position.set(lx, TOP + 1.1, lz); holder.rotation.y = lry;
     const tilt = new THREE.Group(); tilt.position.set(0, 0, 0.03); tilt.rotation.x = 0.5;
-    const pg = new THREE.Mesh(new THREE.PlaneGeometry(1.13, 0.76), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+    const pg = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.04), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
     pg.rotation.x = -Math.PI / 2; pg.position.y = 0.08; pg.receiveShadow = true;
     tilt.add(pg); holder.add(tilt); group.add(holder);
     // bench looking out over the plaza and the dock
