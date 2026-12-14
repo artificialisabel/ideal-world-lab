@@ -14,6 +14,7 @@ import { createFableAvatar } from './avatar.js';
 import { createAmbient } from './ambient.js';
 import { createLinks } from './links.js';
 import { addLandingPad } from './pad.js';
+import { createFolk } from './folk.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
@@ -88,6 +89,13 @@ export function createWorld(ctx) {
   group.add(avatar.group);
   updaters.push(avatar.update);
 
+  // The islanders. They greet whoever the avatar is looking at (the visitor).
+  const folk = createFolk(kit, built, ISLANDS);
+  group.add(folk.group);
+  updaters.push(folk.update);
+  const avatarLookAt = avatar.lookAt;
+  avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); };
+
   avatar.lines = FABLE_LINES;
   avatar.about = FABLE_ABOUT;
   /** What Fable says right now, given how many beacons are lit. */
@@ -125,7 +133,9 @@ export function createWorld(ctx) {
 
   return {
     groundAt,
-    group, islands, beacons, avatar, landingPads, places, ambient, kit, PAL,
+    group, islands, beacons, avatar, landingPads, places, ambient, folk, kit, PAL,
+    /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
+    setVisitor: (p) => avatar.lookAt(p),
     update(dt, t) { for (const u of updaters) u(dt, t); },
   };
 }
