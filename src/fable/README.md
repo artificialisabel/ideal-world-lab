@@ -20,14 +20,14 @@ The full return shape is documented at the top of `world.js`.
 | `kit.js` | Low-poly building kit: palette, seeded noise, the `Builder` that merges vertex-coloured geometry, `island()` (floating island body with grass tufts and vines), houses, trees, signs, cats |
 | `beacon.js` | The lamp every island wakes with (crystal, halo, sky-beam, sweeping rays) and the small striped beacon tower |
 | `islands/haven.js` | Sunwake Harbor — lighthouse on terraces, plaza, sky-dock, the Sunlark's Berth, the Under-Lantern |
-| `islands/orchard.js` `archive.js` `mill.js` `observatory.js` | The other four islands |
+| `islands/orchard.js` `archive.js` `mill.js` `observatory.js` | The other four islands. The Archive's rotunda (the Reading Room) and the Observatory's drum (the Star Room) are real walk-in interiors; the Orchard has the Seed Library, the Mill its ledger board and repair bench |
 | `islands/teahouse.js` | The secret Cloudtop Teahouse (not in `world.islands`) |
 | `pad.js` | Sky-jetty + landing pad + name sign carried by every island |
 | `avatar.js` | Fable: a lantern-headed storyteller with a crown of sparks and a book whose pages turn into birds |
 | `folk.js` | The islanders (instanced peg-folk who turn and hop hello) |
 | `ambient.js` `life.js` | Islets, bird flocks, hot-air balloons, chimney smoke, butterflies |
 | `links.js` `lanterns.js` `escort.js` | Light shared between lit islands, sky lanterns, Fable's paper-bird escort |
-| `under.js` | Secrets slung beneath the islands |
+| `under.js` `whale.js` | Secrets slung beneath the islands; the sky whale who circles the archipelago |
 | `stories.js` | All the words: discoveries, Fable's lines, the five fables, the questions you can ask |
 | `dev/` | A private harness page for looking at the islands without the app |
 
@@ -38,3 +38,24 @@ Ground rules that keep it fast and portable:
 - Static geometry is merged per island; only moving things are separate meshes.
 - No `InstancedMesh` above 240 instances — the WebGL 2 fallback puts instance matrices in a
   uniform block that many devices cap at 16 KB.
+
+## Walkable ground
+
+Astra's walker (`src/astra/shore.js`) bakes its navigation grid from this folder's actual
+triangles, using each island's `heightAt` as the reference height. So:
+
+- Stairs must also appear in the island's `heightAt` as a ramp, or each step reads as a wall.
+- Risers people should step up are 0.28 or lower; taller steep faces block.
+- Plank decks need a continuous sub-deck underneath — gaps between planks cut the grid.
+- Interiors need inward-facing inner walls (`Builder.cyl` with `scale: [-1, 1, 1]`), no ceiling
+  caps below the room, and an opening at least three grid cells (1.5 units) wide.
+- Things that move, or that should not block (the orrery's arms), are built with `cast: false`.
+- Place points (`stories.js`) for buildings sit at the doorstep, in the open, on the side
+  visitors arrive from, so the follow camera has room.
+
+## Hooks for the app
+
+- `world.starChartFrame` — the "Unnamed Stars" chart in the Star Room: its own canvas, texture
+  and mesh, so visitor-drawn constellations can be painted onto it.
+- `kit.island(...)` returns `underAt(angle, ring)`, a real vertex on the rock keel; `kit.ledges`
+  uses it to hang strata and mossy shelves on every cliff.
