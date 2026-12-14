@@ -20,6 +20,7 @@ import { createFolk } from './folk.js';
 import { createLife } from './life.js';
 import { createLanterns } from './lanterns.js';
 import { createEscort } from './escort.js';
+import { addUnderSecrets } from './under.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT, FABLES, FABLE_TALK } from './stories.js';
 import { buildHaven } from './islands/haven.js';
 import { buildOrchard } from './islands/orchard.js';
@@ -97,6 +98,14 @@ export function createWorld(ctx) {
         get lit() { return b.light.lit; },
       });
     }
+  }
+
+  // Hidden things slung beneath the islands, for pilots who fly low.
+  const under = addUnderSecrets(kit, built);
+  updaters.push(under.update);
+  for (const id of Object.keys(under.places)) {
+    const pl = under.places[id];
+    built[id].anchors = { ...(built[id].anchors || {}), under: new THREE.Vector3(pl[0], pl[1], pl[2]) };
   }
 
   // The secret sixth isle (not in `islands`, so the atlas and routes never mention it).

@@ -73,6 +73,15 @@ export const PLACES = [
     text: 'Set low enough for a child and steady enough for shaking hands. Whatever you find with it, you may name.' },
   { id: 'obs-ring', island: 'observatory', at: [5.5, 1.5, 14.6], radius: 4.5, name: 'The Stargazers\' Ring',
     text: 'The benches face each other, not the sky. The best part of seeing something wonderful is turning to tell someone.' },
+  // Under the islands (fly low).
+  { id: 'orchard-roots', island: 'orchard', at: [-1, -30, -1], anchor: 'under', radius: 11, name: 'The Lamp-Roots', secret: true,
+    text: 'The Grandmother Tree holds the whole island together from underneath. She keeps a few lamps lit down here, for anyone flying home late.' },
+  { id: 'archive-deep', island: 'archive', at: [-8.5, -24.5, -8], anchor: 'under', radius: 10, name: 'The Deep Stacks', secret: true,
+    text: 'Where the Archive keeps the stories nobody has asked for yet. They are not forgotten. They are waiting for their reader, and it may be you.' },
+  { id: 'mill-chimes', island: 'mill', at: [7, -29, 8.5], anchor: 'under', radius: 10, name: 'The Low Chimes', secret: true,
+    text: 'Seven brass tubes tuned to the note the island hums when everyone on it has eaten. Listen: it is humming now.' },
+  { id: 'obs-pendulum', island: 'observatory', at: [0, -50, 0], anchor: 'under', radius: 12, name: 'The Long Pendulum', secret: true,
+    text: 'It proves the world is turning. Nobody down here doubted it, but there is a comfort in being shown, slowly, every day.' },
   // The secret isle floats high above the Observatory; it is filed under that island.
   { id: 'obs-teahouse', island: 'observatory', at: [0, 0, 0], world: [122, 65, 58], radius: 11, name: 'The Cloudtop Teahouse', secret: true,
     text: 'You climbed all this way, so sit. There is always a pot on, and the second cup is poured before you ask. Nobody knows who keeps it. Possibly everyone.' },
