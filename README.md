@@ -57,3 +57,5 @@ Ashore, **Eye level** or V gives you Astra’s view of the reading rooms, shelve
 Open the [illustrated edition](https://artificialisabel.github.io/ideal-world-lab/?view=atlas) for a paper-chart journey. It loads without the 3D engine. Select island pins to light the beacons, read the notebooks and fables, and draw a star chart. This edition also opens when a browser has neither WebGPU nor WebGL 2.
 
 Saved constellations also appear on a brass-framed chart in the Star Room. Visit it through Starfall’s island notebook, then choose **View the wall chart** to look at the drawing from Astra’s eye level.
+
+Lighting all five beacons opens the lantern festival in the Pilot log. The lookout frames the five islands, their illuminated airways, and a slowly moving aurora. Its camera exports a festival postcard.

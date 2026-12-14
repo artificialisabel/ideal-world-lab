@@ -12,13 +12,13 @@
 </head>
 <body data-mode="cover">
   <header class="topbar">
-    <button class="brand" id="crew-open" aria-label="Meet Astra and Fable"><span class="brand-mark" aria-hidden="true"></span><span>Astra <i>&amp;</i> Fable</span></button>
+    <button class="brand" id="crew-open" aria-label="Astra &amp; Fable — meet the crew"><span class="brand-mark" aria-hidden="true"></span><span>Astra <i>&amp;</i> Fable</span></button>
     <div class="flight-heading" id="heading" aria-label="Flight heading"><i></i><span id="heading-value">N · 000°</span><i></i></div>
     <nav aria-label="Flight tools">
       <button class="nav-button" id="atlas-open"><span data-icon="map" data-size="17"></span><span>Field atlas</span></button>
       <button class="nav-button post-nav" id="post-open" aria-label="Sky post" title="Sky post (B)"><span data-icon="mail" data-size="17"></span><span>Sky post</span><i id="cargo-dot" hidden></i></button>
       <span class="nav-line"></span>
-      <button class="nav-button sound-toggle" id="sound-toggle" aria-pressed="false" aria-label="Turn sound on"><span id="sound-icon" data-icon="mute" data-size="18"></span><span id="sound-label">Sound off</span></button>
+      <button class="nav-button sound-toggle" id="sound-toggle" aria-pressed="false" aria-label="Sound off, turn sound on"><span id="sound-icon" data-icon="mute" data-size="18"></span><span id="sound-label">Sound off</span></button>
       <button class="round-button help-button" id="help-open" aria-label="Flight manual" title="Flight manual (H)"><span data-icon="help" data-size="19"></span></button>
     </nav>
   </header>
@@ -45,7 +45,7 @@
         <div class="route-top"><span class="route-light"></span><span id="course-label">Plotted course</span><span id="beacon-count">0 / 5</span></div>
         <h2 id="course-title">Sunwake Harbor</h2>
         <div class="route-bottom"><span id="course-distance">0 m</span><span class="micro-dot"></span><span id="route-status">Pilot control</span></div>
-        <div class="route-beads" id="route-beads" aria-label="0 of 5 beacons lit"></div>
+        <div class="route-beads" id="route-beads" role="img" aria-label="0 of 5 beacons lit"></div>
       </section>
       <div id="instruments" class="instruments">
         <div><small>Airspeed</small><strong id="speed-value">00 <span>m/s</span></strong></div>

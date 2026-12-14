@@ -43,7 +43,17 @@ export function createSky(scene) {
   const nightMat=new T.MeshBasicMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false})
   const nightDome=new T.Mesh(new T.SphereGeometry(618,72,48),nightMat)
   nightDome.visible=false;nightDome.renderOrder=-92;group.add(nightDome)
-  let nightLoading=false,nightReady=false
+  let nightLoading=false,nightReady=false,moonLoading=false,moonReady=false
+  const moon=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,fog:false,toneMapped:false}))
+  moon.visible=false;moon.scale.set(20,20,1);moon.renderOrder=-45;group.add(moon)
+  function loadMoon(){
+    if(moonLoading)return
+    moonLoading=true
+    loader.load(import.meta.env.BASE_URL+'sky/moon.webp',texture=>{
+      texture.colorSpace=T.SRGBColorSpace;moon.material.map=texture;moon.material.needsUpdate=true;moonReady=true
+      moon.visible=preset===2;disk.visible=!moon.visible
+    },undefined,()=>{moonLoading=false})
+  }
   function loadNight() {
     if(nightLoading)return
     nightLoading=true
@@ -114,9 +124,10 @@ export function createSky(scene) {
     scene.fog.color.set(s.fog)
     sun.color.set(s.sun);sun.intensity=s.light
     hemi.color.set(s.sky);hemi.groundColor.set(s.ground)
-    hemi.intensity = index === 2 ? 1.25 : 1.25
+    hemi.intensity = 1.25
     billows.forEach(({mesh})=>mesh.material.color.set(s.cloud))
-    if(index===2)loadNight()
+    if(index===2){loadNight();loadMoon()}
+    moon.visible=index===2&&moonReady;disk.visible=!moon.visible
     nightDome.visible=index===2&&nightReady
     starfield.visible=index===2
     diskMaterial.color.set(index===2 ? 0xffe8c8 : 0xfff2c9)
@@ -129,7 +140,7 @@ export function createSky(scene) {
     }
     dome.position.copy(camera.position);nightDome.position.copy(camera.position)
     starfield.position.copy(camera.position)
-    disk.position.copy(camera.position).addScaledVector(sunDirection,420)
+    disk.position.copy(camera.position).addScaledVector(sunDirection,420);moon.position.copy(disk.position)
     for (const item of billows) {
       item.mesh.position.x=item.x+Math.sin(t*.018+item.wave)*(item.layer?3.0:1.8)
       item.mesh.position.z=item.z+Math.sin(t*.012+item.wave)*1.2
