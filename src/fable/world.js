@@ -27,11 +27,11 @@ import { buildObservatory } from './islands/observatory.js';
 import { buildPlain } from './islands/plain.js';
 
 export const ISLANDS = [
-  { id: 'haven', name: 'Sunwake Harbor', x: 0, topY: 0, z: 0, radius: 25 },
-  { id: 'orchard', name: 'Canopy Orchard', x: -78, topY: 7, z: -62, radius: 21 },
-  { id: 'archive', name: 'Rain Archive', x: 18, topY: 14, z: -140, radius: 23 },
-  { id: 'mill', name: 'Windward Mill', x: 104, topY: 5, z: -76, radius: 24 },
-  { id: 'observatory', name: 'Starfall Observatory', x: 98, topY: 18, z: 32, radius: 19 },
+  { id: 'haven', name: 'Sunwake Harbor', motto: 'All craft welcome', x: 0, topY: 0, z: 0, radius: 25 },
+  { id: 'orchard', name: 'Canopy Orchard', motto: 'Take what you need', x: -78, topY: 7, z: -62, radius: 21 },
+  { id: 'archive', name: 'Rain Archive', motto: 'Every story kept', x: 18, topY: 14, z: -140, radius: 23 },
+  { id: 'mill', name: 'Windward Mill', motto: 'The wind is free', x: 104, topY: 5, z: -76, radius: 24 },
+  { id: 'observatory', name: 'Starfall Observatory', motto: 'Look up, write it down', x: 98, topY: 18, z: 32, radius: 19 },
 ];
 
 // Compass angle (radians, atan2(z, x) in island-local space) of each island's sky-jetty,
@@ -79,7 +79,7 @@ export function createWorld(ctx) {
       isGround: (x, z) => inRim(x - def.x, z - def.z) || deckAt(x - def.x, z - def.z) !== null,
     });
     if (!isl.landingPad && isl.edgeAt && PAD_ANGLE[def.id] !== undefined) {
-      const pad = addLandingPad(kit, isl.group, { edgeAt: isl.edgeAt, heightAt: isl.heightAt, angle: PAD_ANGLE[def.id] });
+      const pad = addLandingPad(kit, isl.group, { edgeAt: isl.edgeAt, heightAt: isl.heightAt, angle: PAD_ANGLE[def.id], name: def.name, sub: def.motto });
       isl.landingPad = pad;
       updaters.push(pad.update);
     }

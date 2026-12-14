@@ -3,7 +3,7 @@
 // coral & ivory rings as Haven's dock, mooring posts, and a windsock.
 import { PAL } from './kit.js';
 
-export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radius = 3.9 }) {
+export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radius = 3.9, name = '', sub = '' }) {
   const { THREE, Builder } = kit;
   const B = new Builder();
   const edgeR = edgeAt(angle);
@@ -58,6 +58,12 @@ export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radiu
   sock.position.copy(toLocal(-radius * 0.8, 4.55, padR - radius * 0.35));
   islandGroup.add(sock);
 
+  if (name) {
+    const sign = kit.nameSign(name, { sub });
+    sign.position.copy(toLocal(0, -0.32, r0 - 0.2));
+    sign.rotation.y = rotY;
+    islandGroup.add(sign);
+  }
   const local = toLocal(0, 0.12, padR);
   const sn = Math.sin(rotY), cs = Math.cos(rotY);
   return {

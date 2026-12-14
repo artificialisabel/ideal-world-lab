@@ -360,6 +360,24 @@ export function createKit(THREE) {
         colorFn: underColor, jitter: 0.1,
       });
     }
+    // Hanging vines and root-threads around the rim, so the islands feel alive from below.
+    const vines = opts.vines === undefined ? Math.round(R * 1.5) : opts.vines;
+    const vrng = makeRng(seed * 31 + 5);
+    for (let i = 0; i < vines; i++) {
+      const th = vrng() * 6.28;
+      const r = edgeAt(th) * vrng.range(0.985, 1.01);
+      const x = Math.cos(th) * r, z = Math.sin(th) * r;
+      const y0 = heightAt(x * 0.98, z * 0.98) - 0.15;
+      const len = vrng.range(1.2, 5.5) * (R > 10 ? 1 : 0.5);
+      const col = vrng() < 0.5 ? (opts.grassDeep || PAL.grassDeep) : PAL.moss;
+      B.cyl(0.03, 0.09, len, 4, { pos: [x, y0 - len / 2, z], rot: [vrng.range(-0.06, 0.06), vrng() * 6, vrng.range(-0.06, 0.06)], color: col, jitter: 0.1 });
+      const leaves = Math.round(len * 1.2);
+      for (let k = 0; k < leaves; k++) {
+        const t = (k + 0.5) / leaves;
+        B.octa(0.24, { pos: [x + vrng.range(-0.14, 0.14), y0 - len * t, z + vrng.range(-0.14, 0.14)], scale: [1, 1.5, 0.5], rot: [0, vrng() * 6, 0], color: k % 3 === 0 ? PAL.grassLight : col });
+      }
+      if (vrng() < 0.18) B.octa(0.14, { pos: [x, y0 - len - 0.1, z], color: vrng() < 0.5 ? PAL.coral : PAL.canvas });
+    }
     return { heightAt, edgeAt, radius: R, depth };
   }
 
@@ -530,5 +548,39 @@ export function createKit(THREE) {
     return s;
   }
 
-  return { THREE, PAL, Builder, materials, compose, island, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
+  // A hand-painted name board on two posts (text on both faces). Returns a Group whose
+  // local +Z is the front; origin on the ground between the posts.
+  function nameSign(text, { width = 3.4, height = 2.9, sub = '' } = {}) {
+    const g = new THREE.Group();
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff3dc'; x.fillRect(0, 0, 512, 128);
+    x.strokeStyle = '#d9513f'; x.lineWidth = 8; x.strokeRect(8, 8, 496, 112);
+    x.strokeStyle = '#2fa39a'; x.lineWidth = 3; x.strokeRect(18, 18, 476, 92);
+    x.fillStyle = '#243b3a'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let size = sub ? 50 : 58;
+    x.font = `italic ${size}px "Instrument Serif", Georgia, "Times New Roman", serif`;
+    while (x.measureText(text).width > 440 && size > 24) { size -= 2; x.font = `italic ${size}px "Instrument Serif", Georgia, "Times New Roman", serif`; }
+    x.fillText(text, 256, sub ? 54 : 66);
+    if (sub) { x.fillStyle = '#b5532f'; x.font = '600 20px "DM Sans", Helvetica, Arial, sans-serif'; x.fillText(sub.toUpperCase().split('').join('\u200a'), 256, 96); }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 });
+    const bw = width - 0.3, bh = bw / 4;
+    for (const s of [1, -1]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat);
+      m.position.set(0, height, s * 0.07); m.rotation.y = s > 0 ? 0 : Math.PI;
+      g.add(m);
+    }
+    const B = new Builder();
+    B.box(bw + 0.16, bh + 0.16, 0.1, { pos: [0, height, 0], color: PAL.woodDark });
+    for (const sx of [-1, 1]) {
+      B.cyl(0.09, 0.12, height + bh / 2 + 0.2, 6, { pos: [sx * (width / 2), (height + bh / 2 + 0.2) / 2, 0], color: PAL.woodDark });
+      B.ball(0.14, 0, { pos: [sx * (width / 2), height + bh / 2 + 0.3, 0], color: sx > 0 ? PAL.coral : PAL.canvas });
+    }
+    g.add(B.build());
+    return g;
+  }
+
+  return { THREE, PAL, Builder, nameSign, materials, compose, island, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
 }

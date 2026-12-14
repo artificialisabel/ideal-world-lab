@@ -174,7 +174,7 @@ export function buildHaven(kit, def) {
   kit.bunting(C, lt(0), lt(4), { sag: 0.8 });
 
   // ---- Trees, flowers, rocks ---------------------------------------
-  const treeSpots = [[-16, -2], [-18, -8], [-2, -19], [6, -17], [13, -12], [19, 6], [-9, 19], [-17, 13], [12.5, 13.5], [-1, 8], [20, -9], [-12, -17], [3, -12]];
+  const treeSpots = [[-16, -2], [-18, -8], [-2, -19], [6, -17], [13, -12], [19, 6], [-9, 19], [-17, 13], [21.5, 1.5], [-1, 8], [20, -9], [-12, -17], [3, -12]];
   treeSpots.forEach(([x, z], i) => {
     if (terraceAt(x, z) > 0) return;
     kit.tree(B, x, heightAt(x, z) - 0.05, z, 1.1 + rng() * 0.6, { rng, leaf: i % 3 === 0 ? PAL.teal : PAL.grassDeep, leaf2: i % 2 ? PAL.grass : PAL.tealDeep, fruit: i % 4 === 1 ? PAL.coral : null });
@@ -379,7 +379,7 @@ export function buildHaven(kit, def) {
   kit.flowers(B, rng, -15, -12, 4, 22, heightAt);
   // woodpile + cart by the harbourmaster's house
   kit.crate(B, 12.2, heightAt(12.2, -1), -1.0, 0.6, 0.4); kit.barrel(B, 13.0, heightAt(13, -1.6), -1.6, 0.45);
-  kit.barrel(B, 17.6, heightAt(17.6, 16.2), 16.2, 0.5); kit.crate(B, 16.6, heightAt(16.6, 17.2), 17.2, 0.7, 0.8);
+  kit.barrel(B, 19.6, heightAt(19.6, 15.0), 15.0, 0.5); kit.crate(B, 14.4, heightAt(14.4, 18.8), 18.8, 0.7, 0.8);
 
   // ---- The Under-Lantern: a hidden reading nook slung beneath the island ----
   const NOOK = { x: 6.6, y: -19, z: -16.2 };
@@ -417,6 +417,14 @@ export function buildHaven(kit, def) {
   const AV = { x: 12.6, z: 7.0 };
   const avFacing = Math.atan2(1, 1); // toward the dock and the opening camera
   buildStoryCircle(kit, B, G, AV.x, heightAt(AV.x, AV.z), AV.z, avFacing);
+
+  // name board over the head of the dock
+  {
+    const sign = kit.nameSign(def.name || 'Sunwake Harbor', { sub: def.motto || '', width: 3.8, height: 3.2 });
+    sign.position.copy(new THREE.Vector3(0, dockY - 0.4, dockR0 - 0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA));
+    sign.rotation.y = dockA;
+    group.add(sign);
+  }
 
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));
