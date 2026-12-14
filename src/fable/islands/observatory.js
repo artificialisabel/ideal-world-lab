@@ -65,6 +65,10 @@ export function buildObservatory(kit, def) {
   const heightAt = (x, z) => {
     const dob = Math.hypot(x - OBS.x, z - OBS.z);
     if (dob < OBS.r) return OBS.top;
+    { // the stairs from the plaza count as a ramp, so walkers (and the nav survey) can climb them
+      const rx = x - PL.x, rz = z - PL.z, d = rx * dir[0] + rz * dir[1], s0 = PL.r + 0.5, s1 = dvl - OBS.r + 0.2;
+      if (d >= s0 && d <= s1 + 0.3 && Math.abs(rx * dir[1] - rz * dir[0]) < 1.2) return 0.45 + Math.min(1, (d - s0) / (s1 - s0)) * (OBS.top - 0.45);
+    }
     if (dob < OBS.r + 1.2) return 1.1;
     if (Math.hypot(x - PL.x, z - PL.z) < PL.r) return 0.4;
     return isl.heightAt(x, z);
