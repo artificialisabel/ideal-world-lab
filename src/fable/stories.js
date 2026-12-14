@@ -67,7 +67,9 @@ export const PLACES = [
     text: 'One pinwheel for every child born on the island. On windy days you can hear the whole village laughing.' },
 
   // --- Starfall Observatory ---
-  { id: 'obs-dome', island: 'observatory', at: [6, 7, -2], radius: 8, name: 'Starfall Observatory',
+  { id: 'obs-starroom', island: 'observatory', at: [4.5, 3.5, -1.5], radius: 4, name: 'The Star Room',
+    text: 'Under the dome, an orrery turns overhead. It has one more planet than anyone has found in the sky; the keeper says that one is the world we are still building.' },
+  { id: 'obs-dome', island: 'observatory', at: [1.3, 7, -0.4], radius: 9, name: 'Starfall Observatory',
     text: 'The telescope is never locked. The log book has one rule: write down what you saw, not what you hoped.', anchor: 'dome' },
   { id: 'obs-armillary', island: 'observatory', at: [-8.5, 4, 3], radius: 5, name: 'The Armillary',
     text: 'It models the sky as well as anyone understands it. There is a drawer of spare rings for when we learn more.', anchor: 'armillary' },

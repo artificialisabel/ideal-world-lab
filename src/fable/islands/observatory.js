@@ -82,22 +82,97 @@ export function buildObservatory(kit, def) {
   B.cyl(OBS.r, OBS.r + 0.15, 1.3, 22, { pos: [OBS.x, OBS.top - 0.65, OBS.z], jitter: 0.05, colorFn: (x, y, z, c, nx, ny) => { c.set(ny > 0.5 ? PAL.ivoryShade : PAL.stone); } });
   const DR = 4.0, DH = 4.2;
   B.push({ pos: [OBS.x, OBS.top, OBS.z] });
-  B.cyl(DR + 0.25, DR + 0.35, 0.4, 20, { pos: [0, 0.2, 0], color: PAL.stone });
-  B.cyl(DR, DR, DH, 20, { pos: [0, DH / 2, 0], color: PAL.ivory, flat: false });
-  B.cyl(DR + 0.07, DR + 0.07, 0.75, 20, { pos: [0, DH - 1.0, 0], color: PAL.coral, flat: false });
+  // the drum is a real shell with an open archway facing the plaza: walk in to the Star Room
+  const doorA = Math.atan2(-dir[0], -dir[1]);
+  const DA = 0.36, RI = DR - 0.25, ARCH = 2.9, FULL = Math.PI * 2 - DA * 2;
+  B.cyl(DR + 0.25, DR + 0.35, 0.4, 18, { pos: [0, 0.2, 0], color: PAL.stone, open: true, thetaStart: doorA + DA, thetaLength: FULL });
+  B.add(new THREE.RingGeometry(DR - 0.05, DR + 0.25, 18, 1, doorA + DA - Math.PI / 2, FULL), { pos: [0, 0.4, 0], rot: [-Math.PI / 2, 0, 0], color: PAL.stone });
+  B.cyl(DR, DR, DH, 18, { pos: [0, DH / 2, 0], color: PAL.ivory, flat: false, open: true, thetaStart: doorA + DA, thetaLength: FULL });
+  B.cyl(DR, DR, DH - ARCH, 3, { pos: [0, (DH + ARCH) / 2, 0], color: PAL.ivory, flat: false, open: true, thetaStart: doorA - DA, thetaLength: DA * 2 });
+  B.cyl(RI, RI, DH, 18, { pos: [0, DH / 2, 0], scale: [-1, 1, 1], color: 0x4a5796, open: true, thetaStart: -doorA + DA, thetaLength: FULL });
+  B.cyl(RI, RI, DH - ARCH, 3, { pos: [0, (DH + ARCH) / 2, 0], scale: [-1, 1, 1], color: 0x4a5796, open: true, thetaStart: -doorA - DA, thetaLength: DA * 2 });
+  B.cyl(RI - 0.02, RI - 0.02, 0.9, 18, { pos: [0, 0.45, 0], scale: [-1, 1, 1], color: PAL.woodDark, open: true, thetaStart: -doorA + DA, thetaLength: FULL }); // wainscot
+  B.cyl(DR + 0.07, DR + 0.07, 0.75, 20, { pos: [0, DH - 1.0, 0], color: PAL.coral, flat: false, open: true });
   B.cyl(DR + 0.35, DR + 0.1, 0.35, 20, { pos: [0, DH + 0.1, 0], color: PAL.ivoryShade });
   B.cyl(DR + 0.22, DR + 0.3, 0.22, 20, { pos: [0, DH + 0.36, 0], color: PAL.tealDeep });
-  // door faces the plaza
-  const doorA = Math.atan2(-dir[0], -dir[1]);
   B.push({ rot: [0, doorA, 0] });
-  B.box(1.7, 2.5, 0.3, { pos: [0, 1.25, DR - 0.05], color: PAL.coral });
-  B.cyl(0.85, 0.85, 0.3, 10, { pos: [0, 2.5, DR - 0.05], rot: [Math.PI / 2, 0, 0], color: PAL.coral });
-  B.box(1.25, 2.3, 0.3, { pos: [0, 1.15, DR + 0.04], color: PAL.tealDeep });
-  B.cyl(0.625, 0.625, 0.3, 10, { pos: [0, 2.3, DR + 0.04], rot: [Math.PI / 2, 0, 0], color: PAL.tealDeep });
-  B.ball(0.09, 0, { pos: [0.35, 1.2, DR + 0.22], color: PAL.canvas });
+  {
+    const jx = Math.sin(DA) * (DR - 0.12), jz = Math.cos(DA) * (DR - 0.12);
+    for (const s of [-1, 1]) B.box(0.34, ARCH, 0.5, { pos: [s * jx, ARCH / 2, jz], rot: [0, s * DA, 0], color: PAL.coral });
+    B.box(jx * 2 + 0.5, 0.34, 0.5, { pos: [0, ARCH + 0.05, jz + 0.08], color: PAL.coral });
+  }
   // a gold star above the door
   B.octa(0.3, { pos: [0, 3.55, DR + 0.12], scale: [1, 1, 0.3], color: PAL.canvas });
   B.pop();
+  // ---- The Star Room ------------------------------------------------------
+  const sr = makeRng(909);
+  const charts = [];
+  const orrery = [];
+  {
+    const at = (d, r) => [Math.sin(doorA + d) * r, Math.cos(doorA + d) * r];
+    B.add(new THREE.CircleGeometry(RI, 20), { pos: [0, DH - 0.1, 0], rot: [Math.PI / 2, 0, 0], color: 0x1d2748 });
+    for (let i = 0; i < 44; i++) {
+      const a = sr() * 6.28, r = Math.sqrt(sr()) * (RI - 0.3);
+      G.octa(sr.range(0.04, 0.1), { pos: [OBS.x + Math.cos(a) * r, OBS.top + DH - 0.17, OBS.z + Math.sin(a) * r], color: i % 4 ? 0xfff0c8 : 0xbfe9ff });
+    }
+    B.add(new THREE.RingGeometry(2.5, 2.64, 24), { pos: [0, 0.012, 0], rot: [-Math.PI / 2, 0, 0], color: BRASS });
+    B.add(new THREE.RingGeometry(1.05, 1.12, 20), { pos: [0, 0.012, 0], rot: [-Math.PI / 2, 0, 0], color: BRASS_D });
+    // orrery overhead on a tall brass column (planets are separate, turning meshes)
+    B.cyl(0.42, 0.62, 0.7, 8, { pos: [0, 0.35, 0], color: PAL.slate });
+    B.cyl(0.07, 0.1, 1.9, 6, { pos: [0, 1.6, 0], color: BRASS_D });
+    G.ball(0.3, 1, { pos: [OBS.x, OBS.top + 2.62, OBS.z], color: 0xffd27a });
+    [[0.75, 0.12, PAL.coral, 0.9], [1.15, 0.16, PAL.teal, 0.55], [1.55, 0.11, PAL.lilac, 0.33], [1.95, 0.1, PAL.ivory, 0.2]].forEach(([r, sz, col, sp], i) => {
+      const O = new Builder();
+      O.box(r, 0.03, 0.03, { pos: [r / 2, 0, 0], color: BRASS_D });
+      O.cyl(0.015, 0.015, 0.22, 4, { pos: [r, 0.1, 0], color: BRASS_D });
+      O.ball(sz, 1, { pos: [r, 0.26, 0], color: col, flat: false });
+      const m = O.build(kit.materials.solid, { cast: false, receive: true }); // not shadow-casting: stays out of the walk survey
+      m.position.set(OBS.x, OBS.top + 2.25 + i * 0.07, OBS.z); m.rotation.y = i * 1.7;
+      group.add(m); orrery.push({ m, sp });
+    });
+    // bookshelf
+    {
+      const [x, z] = at(0.98, RI - 0.32);
+      B.push({ pos: [x, 0, z], rot: [0, doorA + 0.98 + Math.PI, 0] });
+      B.box(1.5, 2.5, 0.06, { pos: [0, 1.25, -0.2], color: PAL.woodDark });
+      for (const s of [-1, 1]) B.box(0.09, 2.5, 0.42, { pos: [s * 0.75, 1.25, 0], color: PAL.wood });
+      for (let r = 0; r <= 3; r++) B.box(1.5, 0.07, 0.42, { pos: [0, 0.08 + r * 0.8, 0], color: PAL.wood });
+      for (let r = 0; r < 3; r++) {
+        let bx = -0.68;
+        while (bx < 0.5) { const bw = sr.range(0.12, 0.24), bh = sr.range(0.45, 0.66); B.box(bw, bh, 0.27, { pos: [bx + bw / 2, 0.12 + r * 0.8 + bh / 2, 0.02], color: sr.pick([PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.ivory, PAL.tealDeep, PAL.berry]) }); bx += bw + 0.02; }
+      }
+      B.pop();
+    }
+    // ladder up to the telescope hatch
+    {
+      const [x, z] = at(1.62, RI - 0.45);
+      B.push({ pos: [x, 0, z], rot: [0, doorA + 1.62 + Math.PI, 0] });
+      for (const s of [-1, 1]) B.box(0.07, DH, 0.07, { pos: [s * 0.3, DH / 2, 0], rot: [-0.1, 0, 0], color: PAL.woodDark });
+      for (let r = 0; r < 8; r++) B.box(0.6, 0.05, 0.07, { pos: [0, 0.4 + r * 0.48, -0.17 + r * 0.045], color: PAL.wood });
+      B.box(1.0, 0.06, 1.0, { pos: [0, DH - 0.14, 0.35], color: PAL.woodDark });
+      B.pop();
+    }
+    // the keeper's desk under the third chart
+    {
+      const [x, z] = at(4.09, RI - 0.6);
+      B.push({ pos: [x, 0, z], rot: [0, doorA + 4.09 + Math.PI, 0] });
+      B.box(1.7, 0.08, 0.8, { pos: [0, 0.82, 0], color: PAL.wood });
+      for (const sx of [-0.75, 0.75]) for (const sz of [-0.3, 0.3]) B.box(0.08, 0.8, 0.08, { pos: [sx, 0.4, sz], color: PAL.woodDark });
+      B.box(0.62, 0.05, 0.44, { pos: [-0.25, 0.89, 0.05], rot: [0, 0.15, 0], color: PAL.ivory });
+      B.box(0.03, 0.06, 0.44, { pos: [-0.25, 0.9, 0.05], rot: [0, 0.15, 0], color: PAL.coralDeep });
+      B.cyl(0.05, 0.08, 0.3, 6, { pos: [0.5, 1.0, -0.1], color: BRASS_D });
+      B.cyl(0.07, 0.09, 0.62, 8, { pos: [0.5, 1.22, -0.1], rot: [0.9, 0.5, 0], color: BRASS, flat: false });
+      G.ball(0.1, 0, { pos: [OBS.x + at(4.09, RI - 0.5)[0] + 0.5, OBS.top + 1.25, OBS.z + at(4.09, RI - 0.5)[1]], color: 0xffe2a0 });
+      B.cyl(0.26, 0.3, 0.5, 8, { pos: [0.1, 0.25, 0.75], color: PAL.coral });
+      kit.cat(B, 0.62, 0.86, 0.2, 2.2, 0x3a3340, true);
+      B.pop();
+    }
+    // cushions by the door for looking up from
+    for (const [d, r, col] of [[5.25, 2.9, PAL.teal], [5.7, 2.6, PAL.canvas]]) { const [x, z] = at(d, r); B.cyl(0.45, 0.5, 0.2, 9, { pos: [x, 0.1, z], color: col, jitter: 0.06 }); }
+    // wall lamps
+    for (const d of [0.62, 2.66, 3.62, 5.66]) { const [x, z] = at(d, RI - 0.18); G.ball(0.12, 0, { pos: [OBS.x + x, OBS.top + 2.75, OBS.z + z], color: 0xffe2a0 }); B.box(0.1, 0.1, 0.22, { pos: [at(d, RI - 0.1)[0], 2.62, at(d, RI - 0.1)[1]], rot: [0, doorA + d, 0], color: BRASS_D }); }
+    [2.19, Math.PI, 4.09].forEach((d) => charts.push(doorA + d));
+  }
   for (let i = 1; i < 6; i++) {
     const a = doorA + (i / 6) * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a);
     B.box(0.7, 1.1, 0.2, { pos: [sx * DR, 1.9, cz * DR], rot: [0, a, 0], color: 0x34506b });
@@ -107,8 +182,8 @@ export function buildObservatory(kit, def) {
   B.pop();
   // keeper's hut tucked behind the drum
   {
-    const hx = OBS.x + 2.2, hz = OBS.z + 4.3;
-    kit.house(B, hx + 0.6, OBS.top - 0.1, hz - 0.5, { w: 2.2, d: 2.0, h: 1.7, roof: PAL.coralDeep, door: PAL.tealDeep, rotY: 0.5, chimney: true });
+    // back wall flush against the drum (it must not poke into the Star Room)
+    kit.house(B, OBS.x + 2.97, OBS.top - 0.1, OBS.z + 4.03, { w: 2.2, d: 2.0, h: 1.7, roof: PAL.coralDeep, door: PAL.tealDeep, rotY: 0.635, chimney: true });
   }
   // railing round the platform edge (gap at the stairs)
   for (let i = 0; i < 26; i++) {
@@ -135,6 +210,49 @@ export function buildObservatory(kit, def) {
         G.octa(0.16, { pos: [PL.x + dir[0] * d + px, top + 1.1, PL.z + dir[1] * d + pz], color: 0xffe2a0 });
       }
     }
+  }
+
+  // star charts on the Star Room wall (one atlas, one draw call)
+  {
+    const PANELS = [
+      { title: 'The Unnamed Stars', sub: 'free to a good home — name one, tell the keeper', pts: null },
+      { title: 'The Lantern-Bearer', sub: 'rises over Sunwake Harbor on story nights', pts: [[256, 70], [226, 104], [286, 104], [256, 138], [256, 200], [206, 176], [306, 176], [228, 262], [284, 262]], lines: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [4, 5], [4, 6], [4, 7], [4, 8]] },
+      { title: 'The Sunlark', sub: 'five stars, flying east', pts: [[120, 170], [220, 150], [330, 130], [250, 80], [240, 215]], lines: [[0, 1], [1, 2], [3, 1], [1, 4]] },
+    ];
+    const PW = 512, PH = 352, c = document.createElement('canvas'); c.width = PW; c.height = PH * 3;
+    const x = c.getContext('2d');
+    const cr = makeRng(4242);
+    const P = [], U = [];
+    PANELS.forEach((pn, k) => {
+      const y0 = k * PH;
+      x.fillStyle = '#18224a'; x.fillRect(0, y0, PW, PH);
+      x.strokeStyle = '#e9b949'; x.lineWidth = 6; x.strokeRect(8, y0 + 8, PW - 16, PH - 16);
+      x.strokeStyle = 'rgba(233,185,73,0.35)'; x.lineWidth = 1.5;
+      for (let r = 60; r < 330; r += 60) { x.beginPath(); x.arc(256, y0 + 150, r, 0, 6.3); x.stroke(); }
+      for (let i = 0; i < 70; i++) { x.fillStyle = i % 5 ? 'rgba(255,240,200,0.75)' : '#bfe9ff'; x.beginPath(); x.arc(20 + cr() * 472, y0 + 20 + cr() * 250, 0.8 + cr() * 1.8, 0, 6.3); x.fill(); }
+      if (pn.pts) {
+        x.strokeStyle = '#ffe2a0'; x.lineWidth = 2.5;
+        for (const [a, b] of pn.lines) { x.beginPath(); x.moveTo(pn.pts[a][0], y0 + pn.pts[a][1]); x.lineTo(pn.pts[b][0], y0 + pn.pts[b][1]); x.stroke(); }
+        x.fillStyle = '#fff6d8';
+        for (const [px, py] of pn.pts) { x.beginPath(); x.arc(px, y0 + py, 6, 0, 6.3); x.fill(); }
+      }
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = '#fff3dc'; x.font = 'italic 40px "Instrument Serif", Georgia, "Times New Roman", serif';
+      x.fillText(pn.title, 256, y0 + 292);
+      x.fillStyle = '#e9b949'; x.font = '600 15px "DM Sans", Helvetica, Arial, sans-serif';
+      x.fillText(pn.sub.toUpperCase().split('').join(' '), 256, y0 + 326);
+      const a = charts[k], sa = Math.sin(a), ca = Math.cos(a), r = RI - 0.07;
+      const cx = OBS.x + sa * r, cy = OBS.top + 2.0, cz = OBS.z + ca * r, hx = -ca * 0.95, hz = sa * 0.95, hy = 0.653;
+      const v0 = 1 - (k + 1) / 3, v1 = 1 - k / 3;
+      P.push(cx - hx, cy - hy, cz - hz, cx + hx, cy - hy, cz + hz, cx + hx, cy + hy, cz + hz, cx - hx, cy - hy, cz - hz, cx + hx, cy + hy, cz + hz, cx - hx, cy + hy, cz - hz);
+      U.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1);
+    });
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.45 })));
   }
 
   // ---- Rotating dome + telescope ---------------------------------------
@@ -363,6 +481,7 @@ export function buildObservatory(kit, def) {
       if (Math.abs(litTarget - litK) < 0.003) litK = litTarget;
       domeGroup.rotation.y = baseYaw + Math.sin(t * 0.11) * 0.45;
       scope.rotation.z = Math.PI / 2 - (0.86 + Math.sin(t * 0.19 + 1) * 0.1);
+      for (const o of orrery) o.m.rotation.y += dt * o.sp;
       tiltG.rotation.y = t * 0.25;
       ring2.rotation.x = t * 0.6;
       ring3.rotation.y = t * 0.9;

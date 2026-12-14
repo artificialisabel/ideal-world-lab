@@ -23,7 +23,7 @@ const FOLK = [
   ['mill', 7.6, -3.4, { hat: 1, look: [12.4, -7.2] }],
   // Starfall Observatory
   ['observatory', -3.5, 12.0, { look: [-2.6, 12.6] }], ['observatory', 6.6, 13.1, { seat: 1, look: [5.5, 14.6] }], ['observatory', 4.2, 15.8, { seat: 1, child: 1, look: [5.5, 14.6] }],
-  ['observatory', -6.0, 5.4, { look: [-8.5, 3] }], ['observatory', 0.3, 8.7, { child: 1, look: [-1, 10] }],
+  ['observatory', -6.0, 5.4, { look: [-8.5, 3] }], ['observatory', 6.6, -4.0, { hat: 1, look: [6.9, -5.0] }], ['observatory', 0.3, 8.7, { child: 1, look: [-1, 10] }],
   // Cloudtop Teahouse — the host, and a guest who got there before you
   ['teahouse', -0.3, -2.3, { y: 0.62, look: [1.2, 6] }], ['teahouse', 2.6, -0.4, { y: 0.62, seat: 1, hat: 1, look: [1.2, -1.4] }],
 ];
