@@ -355,7 +355,7 @@ function atlas(selection) {
   $('.close-sheet').focus({preventScroll:true})
 }
 click('atlas-open',atlas)
-function manual() {
+function flightManual() {
   const rows=coarse?[
     ['Turn and change altitude',['Drag stick']],['Fly faster',['Hold wind button']],['Automatic navigation',['Follow course']],['Plot a destination',['Field atlas']],['Light a nearby beacon',['Light beacon']],
   ]:[
@@ -367,8 +367,15 @@ function manual() {
     const options=document.createElement('button');options.className='secondary';options.textContent='Flight settings'
     options.onclick=()=>workshop.settings();$('.sheet-actions').append(options)
   }
+}
+function manual() {
+  const paper=document.body.dataset.edition==='atlas'
+  if(paper){
+    sheet('manual','Atlas guide','<p>Choose an island on the chart and light its beacon to collect a field note. When all five are alight, the harbor sends you a lantern festival postcard.</p><p>Open an island notebook to read its stories. At Sunwake Harbor you can sit with Fable. At Starfall Observatory you can draw a constellation and share it with a friend.</p><div class="sheet-actions"><button class="primary" id="guide-atlas">Open field atlas</button><button class="secondary" id="guide-log">Pilot log</button></div>')
+    $('#guide-atlas').onclick=()=>atlas(preview);$('#guide-log').onclick=pilotLog
+  }else flightManual()
   const edition=document.createElement('a'),url=new URL(location.href)
-  if(paperEdition){url.searchParams.delete('view');edition.textContent='Open 3D flight deck'}
+  if(paper){url.searchParams.delete('view');edition.textContent='Open 3D flight deck'}
   else {url.searchParams.set('view','atlas');edition.textContent='Open illustrated edition'}
   edition.className='edition-link';edition.href=url.href;$('.sheet').append(edition)
 }
@@ -403,8 +410,8 @@ function openNote(id,finale=false) {
   const title=finale?'All five beacons alight':p.gift
   const content=finale?'Light now travels between all five islands. The airways are open. Every light you see belongs to everyone who makes a home beneath it.':p.note
   sheet('note',title,'<p class="sheet-overline">'+p.name+' · Field note '+placeNumber(id)+'</p><p>'+content+'</p><div class="sheet-actions"><button class="primary" id="note-next">'+(next?(sim?'Fly to ':'Visit ')+next.name:'Open field atlas')+icon('arrow',15)+'</button><button class="secondary" id="note-close">Keep exploring</button></div>')
-  if(sim&&finale){
-    const watch=document.createElement('button');watch.className='primary';watch.id='festival-open';watch.innerHTML=icon('spark',15)+' Watch the lantern festival'
+  if(finale){
+    const watch=document.createElement('button');watch.className='primary';watch.id='festival-open';watch.innerHTML=icon('spark',15)+(sim?' Watch the lantern festival':' Open festival postcard')
     watch.onclick=festival;$('.sheet-actions').prepend(watch);$('#note-next').className='secondary'
   }
   $('#note-next').onclick=next?()=>sim?setCourse(next.id):atlas(next.id):atlas;$('#note-close').onclick=closePanel
@@ -425,7 +432,19 @@ click('beacon-action',interact)
 function guide(){if(sim?.trails.active){sim.trails.stop();resetHud();showNotice('Back in free flight.');return}sim?.flight.toggleGuide();els['flight-hint'].hidden=true}
 click('guide-toggle',guide)
 function festival(){
-  if(!sim||log.lit.length!==5)return
+  if(log.lit.length!==5)return
+  if(!sim){
+    const image=import.meta.env.BASE_URL+'plates/festival.webp'
+    sheet('festival-paper','The lantern festival','<img class="festival-print" width="1440" height="919" src="'+image+'" alt="The five floating islands at night, linked by golden lights below a green aurora."><p>From the Sunwake lookout, the keeper can count every lamp you lit.</p><div class="sheet-actions"><button class="primary" id="paper-print">'+icon('download',15)+' Save postcard</button><button class="secondary" id="paper-album">Postcard album</button></div>')
+    $('#paper-print').onclick=()=>saveCard($('#paper-print'),async()=>{
+      const response=await fetch(image)
+      if(!response.ok)throw new Error('Festival postcard unavailable')
+      const blob=await response.blob()
+      return {blob,thumbnail:blob,title:'The Lantern Festival',island:'haven',light:'Lantern festival',filename:'Common Sky — The Lantern Festival.webp'}
+    })
+    $('#paper-album').onclick=()=>album.open()
+    return
+  }
   closePanel();clearTimeout(noteTimer)
   if(mode==='landing')sim.finishLanding()
   sim.openFestival();setMode('photo');els['sky-cycle'].hidden=true
@@ -441,10 +460,10 @@ function leavePhoto() {
 }
 click('photo-open',enterPhoto);click('photo-close',leavePhoto)
 click('sky-cycle',()=>{els['sky-label'].textContent=sim.cycleSky();log.sky=sim.skyIndex;saveLog(log)})
-async function saveCard(button){
+async function saveCard(button,take=()=>sim.takePostcard()){
   button.disabled=true
   try{
-    const photo=await sim.takePostcard()
+    const photo=await take()
     downloadImage(photo.blob,photo.filename)
     try{await keepPhoto(photo);showNotice('Postcard saved to your album and downloads.')}
     catch{showNotice('Postcard downloaded. Album storage is unavailable.')}
@@ -766,6 +785,7 @@ function recoverGraphics(stage){
 }
 function illustrated(status) {
   document.body.dataset.edition='atlas'
+  els['help-open'].title='Atlas guide (H)';els['help-open'].setAttribute('aria-label','Atlas guide')
   els['cover-ferry'].textContent='Pilot log'
   els['start-label'].textContent='Explore the atlas';els['start-flight'].disabled=false
   els['graphics-status'].textContent=status;els['graphics-status'].hidden=false
