@@ -405,7 +405,14 @@ export function createKit(THREE) {
       }
       if (vrng() < 0.18) B.octa(0.14, { pos: [x, y0 - len - 0.1, z], color: vrng() < 0.5 ? PAL.coral : PAL.canvas });
     }
-    return { heightAt, edgeAt, radius: R, depth };
+    // A point on the rock keel: th = angle, k = ring (2..underRings-1, lower is nearer the rim).
+    // Snapped to a real mesh vertex, so anything built there is attached to the cliff.
+    const underAt = (th, k) => {
+      const j = ((Math.round((th / (Math.PI * 2)) * SEG) % SEG) + SEG) % SEG;
+      const p = under[Math.max(1, Math.min(UR, Math.round(k)))][j];
+      return { x: p[0], y: p[1], z: p[2], angle: (j / SEG) * Math.PI * 2 };
+    };
+    return { heightAt, edgeAt, underAt, radius: R, depth };
   }
 
   // ------------------------------------------------------------------
