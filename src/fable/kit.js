@@ -575,6 +575,49 @@ export function createKit(THREE) {
     return s;
   }
 
+  // A painted notice board with a title and several lines (text on the front only).
+  function noticeBoard(title, lines, { width = 2.5, footer = '' } = {}) {
+    const g = new THREE.Group();
+    const W = 512, H = 640;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff3dc'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#d9513f'; x.lineWidth = 8; x.strokeRect(10, 10, W - 20, H - 20);
+    x.strokeStyle = '#2fa39a'; x.lineWidth = 3; x.strokeRect(22, 22, W - 44, H - 44);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#b5532f'; x.font = '600 21px "DM Sans", Helvetica, Arial, sans-serif';
+    x.fillText(title.toUpperCase().split('').join('\u200a'), W / 2, 66);
+    x.fillStyle = '#d9513f'; x.fillRect(W / 2 - 40, 90, 80, 3);
+    const serif = (px) => `italic ${px}px "Instrument Serif", Georgia, "Times New Roman", serif`;
+    const wrap = (text, px, maxW) => {
+      x.font = serif(px);
+      const words = text.split(' '), out = []; let line = '';
+      for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+      if (line) out.push(line);
+      return out;
+    };
+    let y = 132;
+    x.fillStyle = '#243b3a';
+    lines.forEach((ln) => {
+      const rows = wrap(ln, 31, W - 96);
+      rows.forEach((r) => { x.font = serif(31); x.fillText(r, W / 2, y); y += 36; });
+      y += 20;
+    });
+    if (footer) { x.fillStyle = '#2f8f88'; x.font = serif(25); x.fillText(footer, W / 2, H - 58); }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const h = width * (H / W);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(width, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+    m.position.set(0, 0.75 + h / 2, 0.07);
+    g.add(m);
+    const B = new Builder();
+    B.box(width + 0.18, h + 0.18, 0.1, { pos: [0, 0.75 + h / 2, 0], color: PAL.woodDark });
+    B.gable(width + 0.5, 0.35, 0.5, { pos: [0, 0.75 + h + 0.09, 0], color: PAL.coral });
+    for (const sx of [-1, 1]) B.box(0.14, 0.75 + h, 0.14, { pos: [sx * (width / 2 - 0.1), (0.75 + h) / 2, -0.08], color: PAL.woodDark });
+    g.add(B.build());
+    return g;
+  }
+
   // A small cat, curled up asleep (or sitting, if sit=true). Every good place has one.
   function cat(B, x, y, z, ry = 0, color = 0xe9a23b, sit = false) {
     B.push({ pos: [x, y, z], rot: [0, ry, 0] });
@@ -628,5 +671,5 @@ export function createKit(THREE) {
     return g;
   }
 
-  return { THREE, PAL, Builder, nameSign, cat, materials, compose, island, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
+  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
 }

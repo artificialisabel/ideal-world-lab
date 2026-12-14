@@ -13,6 +13,8 @@ export const PLACES = [
     text: 'Mooring is free and always will be. The only fee is telling the harbour where you have been.' },
   { id: 'haven-berth', island: 'haven', at: [29.5, 1.5, 24.5], radius: 4.5, name: "The Sunlark's Berth",
     text: 'Astra built the Sunlark at this bench out of a kite, a kettle and a great deal of patience. The tools are not locked up. Borrow the wrench; bring it back.' },
+  { id: 'haven-charter', island: 'haven', at: [10.6, 1.5, 13.9], radius: 4, name: 'The Common Sky Charter',
+    text: 'Five lines, one from each island: The light belongs to whoever needs it. Plant what you will not live to pick. Keep every story, and label the wrong ones kindly. Enough is a feast. Look up, and write down what you saw.' },
   { id: 'haven-circle', island: 'haven', at: [12.6, 1.5, 7], radius: 4.5, name: 'The Story Circle',
     text: 'Seven cushions. There is always one more cushion than there are listeners, so no one arrives to a full circle.' },
   { id: 'haven-pond', island: 'haven', at: [-11.5, 1, 10.5], radius: 5, name: 'Fallwater Pond',

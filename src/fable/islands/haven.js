@@ -440,6 +440,21 @@ export function buildHaven(kit, def) {
   const avFacing = Math.atan2(1, 1); // toward the dock and the opening camera
   buildStoryCircle(kit, B, G, AV.x, heightAt(AV.x, AV.z), AV.z, avFacing);
 
+  // The Common Sky Charter, on a board beside the path up from the dock
+  {
+    const board = kit.noticeBoard('The Common Sky Charter', [
+      'The light belongs to whoever needs it.',
+      'Plant what you will not live to pick.',
+      'Keep every story. Label the wrong ones kindly.',
+      'Enough is a feast.',
+      'Look up. Write down what you saw.',
+    ], { footer: '— and always one more cushion' });
+    const cx = 10.0, cz = 13.4;
+    board.position.set(cx, heightAt(cx, cz) - 0.05, cz);
+    board.rotation.y = Math.atan2(15 - cx, 15.6 - cz); // faces people arriving from the dock
+    group.add(board);
+  }
+
   // name board over the head of the dock
   {
     const sign = kit.nameSign(def.name || 'Sunwake Harbor', { sub: def.motto || '', width: 3.8, height: 3.2 });
