@@ -216,7 +216,7 @@ export function buildObservatory(kit, def) {
   let starChart = null;
   {
     const PANELS = [
-      { title: 'The Unnamed Stars', sub: 'free to a good home — name one, tell the keeper', pts: null },
+      { title: 'The Unnamed Stars', sub: 'free to a good home — name one', pts: null },
       { title: 'The Lantern-Bearer', sub: 'rises over Sunwake Harbor on story nights', pts: [[256, 70], [226, 104], [286, 104], [256, 138], [256, 200], [206, 176], [306, 176], [228, 262], [284, 262]], lines: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [4, 5], [4, 6], [4, 7], [4, 8]] },
       { title: 'The Sunlark', sub: 'five stars, flying east', pts: [[120, 170], [220, 150], [330, 130], [250, 80], [240, 215]], lines: [[0, 1], [1, 2], [3, 1], [1, 4]] },
     ];
@@ -241,8 +241,11 @@ export function buildObservatory(kit, def) {
       x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillStyle = '#fff3dc'; x.font = 'italic 40px "Instrument Serif", Georgia, "Times New Roman", serif';
       x.fillText(pn.title, 256, y0 + 292);
-      x.fillStyle = '#e9b949'; x.font = '600 15px "DM Sans", Helvetica, Arial, sans-serif';
-      x.fillText(pn.sub.toUpperCase().split('').join(' '), 256, y0 + 326);
+      x.fillStyle = '#e9b949';
+      const subText = pn.sub.toUpperCase().split('').join(String.fromCharCode(0x200a));
+      let fs = 15; x.font = `600 ${fs}px "DM Sans", Helvetica, Arial, sans-serif`;
+      while (x.measureText(subText).width > 452 && fs > 9) { fs -= 0.5; x.font = `600 ${fs}px "DM Sans", Helvetica, Arial, sans-serif`; }
+      x.fillText(subText, 256, y0 + 326);
     };
     const x = c.getContext('2d');
     const CW = 1.9, CH = 1.306;
