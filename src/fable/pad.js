@@ -18,6 +18,8 @@ export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radiu
     B.box(2.5 + (i % 3 === 0 ? 0.14 : 0), 0.14, 0.48, { pos: [0, 0, z], color: i % 2 ? PAL.wood : 0xb98455, jitter: 0.08 });
   }
   for (const sx of [-1.1, 1.1]) B.box(0.2, 0.22, r1 - r0, { pos: [sx, -0.16, (r0 + r1) / 2], color: PAL.woodDark });
+  // continuous sub-deck under the planks, so walk surveys see one unbroken floor
+  B.box(2.3, 0.06, r1 - r0 + 0.5, { pos: [0, -0.05, (r0 + r1) / 2 + 0.25], color: PAL.woodDark });
   // two steps down to the grass at the inland end
   B.box(2.2, 0.16, 0.5, { pos: [0, -0.14, r0 - 0.3], color: PAL.woodDark });
   B.box(2.0, 0.16, 0.5, { pos: [0, -0.26, r0 - 0.75], color: PAL.woodDark });
