@@ -71,6 +71,15 @@ export function createSnow(THREE) {
         data[n * 4] = half(H[n]); data[n * 4 + 1] = half(Math.min(1, Math.max(0, rnd(wx, wz, 0.35) * 0.65 + rnd(wx, wz, 1.9) * 0.35))); data[n * 4 + 2] = half(w); data[n * 4 + 3] = half(L[n]);
       }
       map.needsUpdate = true;
+      /** Is world (x, y, z) under the open sky, with snow lying there? */
+      snow.liesAt = (x, y, z) => {
+        const i = Math.floor((x - X0) * k), j = Math.floor((z - Z0) * k); if (i < 0 || j < 0 || i >= SIZE || j >= SIZE) return false;
+        if (H[j * SIZE + i] > y + 0.5) return false;
+        return !snow.warm.some((q) => Math.hypot(x - q.x, z - q.z) < q.r * 0.8);
+      };
+      /** The built surface at (x, z), or -60 over open sky; leaves are not counted. */
+      snow.topAt = (x, z) => { const i = Math.floor((x - X0) * k), j = Math.floor((z - Z0) * k); return i < 0 || j < 0 || i >= SIZE || j >= SIZE ? OPEN : H[j * SIZE + i]; };
+      snow.leafAt = (x, z) => { const i = Math.floor((x - X0) * k), j = Math.floor((z - Z0) * k); return i < 0 || j < 0 || i >= SIZE || j >= SIZE ? OPEN : L[j * SIZE + i]; };
     },
   };
   return snow;

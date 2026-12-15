@@ -77,6 +77,10 @@ export const FOLK = [
   // (added later, so they go last: everybody's looks are dealt out in this order)
   ['archive', -6.4, -8.6, { who: 'Bram', night: { hear: 1, via: [[-6.6, -4.7], [-6.6, 0.6], [-2.3, 5.8], [0.2, 10.4], [1.23, 12.19]], say: ['I\'m not sleepy. I\'m just resting my eyes at it.'] }, child: 1, look: [-9, -11.5], say: ['I\'m on the third book. Not reading it. Standing on it.', 'From the top one you can see the roof of the school.'] }],
   ['archive', 10.0, 6.0, { who: 'Pip', night: { hear: 1, via: [[6.3, 8.2], [3.0, 10.6], [2.5, 12.0]], say: ['I know how it ends and I\'m not telling you.'] }, child: 1, look: [14, 4], say: [{ after: 'I was awake for ALL of it.' }, 'I\'m looking for a book about me. I\'ll know it when I see it.', 'Somebody wrote PLEASE in this one, and somebody else wrote OF COURSE.'] }],
+  // --- Out on the Harbor pond, whenever it holds (skate: [radius of their ring, starting angle, speed]) ---
+  ['haven', 0, 0, { who: 'Aila', hat: 0, skate: [2.95, 0.4, 1.5], say: ['I practise all summer in my socks. It\'s nearly the same.', 'Bend your knees and look where you want to be. That\'s all of skating.', 'The middle\'s free. I like to see what people write on it.'] }],
+  ['haven', 0, 0, { who: 'Nils', child: 1, skate: [2.75, 2.5, 1.4], say: ['I can do forwards. Stopping is next week.', 'Watch! Watch! Were you watching?', 'If you fall down you get to look at the fish.'] }],
+  ['haven', 0, 0, { who: 'Odile', skate: [3.0, 4.5, 1.5], say: ['Same way round as the dancing. Otherwise we\'d all come undone.', 'I fell in love on this pond. Then I fell over. It was that order.'] }],
 ];
 
 // Small kindnesses: somebody has something for somebody else, usually on another island. Stop beside them and,
@@ -119,3 +123,52 @@ export const SAT_DOWN = {
 // What somebody in the stargazers' ring shouts when a big one falls.
 export const SHOUTS = ['OH! Look at THAT one!', '{n}! That one had a tail!', 'Did you make a wish? I forgot to!', '{n}! That was the best one. No, wait. Yes, the best one.'];
 export const ALL_DONE = ['Everybody\'s talking about you. Nicely.', 'You\'re the one who carries things. Sit down a minute.'];
+
+// What people say first when there is snow on the ground.
+export const WINTER = {
+  'haven-dorrit': ['It\'s snowing! The pond\'s holding, if you\'ve got the knees for it. Left at the cabbages.'],
+  'haven-quiet-yusuf': ['Listen. It sings a little, before it holds.', 'Good ice, this.'],
+  'haven-hanneke': ['The lettuces are under there somewhere, being brave.'],
+  'haven-bertil': ['Frozen rope\'s just a stick with ideas. I\'ve got nine sticks.'],
+  'haven-ines': ['Caught eleven snowflakes in this net. Couldn\'t prove it.'],
+  'haven-old-corvin': ['Flew through worse. Couldn\'t see my own hat. I was wearing my own hat.'],
+  'haven-tove': ['The ferry\'s never late for snow. I\'ve brought a blanket in case it\'s early.'],
+  'haven-lotte': ['Nobody can find the sheep! They\'re RIGHT THERE.', 'We did the Captain\'s bottom half. That\'s the half that counts.'],
+  'haven-amara': ['The well never freezes. It\'s too busy.'],
+  'haven-joost': ['It\'s quieter today. I can nearly hear the tune.'],
+  'haven-pim': ['Fable said we could stop for snow. Then nobody wanted to stop.'],
+  'haven-oto': ['We swept your cushion.'],
+  'haven-marisol': ['I came in spring. Look at it now. I\'ll go home when it thaws. Maybe.'],
+  'haven-greta': ['Three times round, and I can count my own footprints. Very satisfying.'],
+  'haven-emil': ['The loaf\'s in my coat. One of us is keeping the other warm.'],
+  'orchard-mateus': ['Mind the branches. They wait until you\'re underneath.'],
+  'orchard-nadia': ['Soup. It\'s a soup day. Don\'t argue, sit.'],
+  'orchard-wren': ['You can\'t plant anything in this. I\'ve planted three things.'],
+  'orchard-bea': ['They\'re all in there in a ball, taking turns to be in the middle.'],
+  'orchard-casimir': ['A frozen apple is a very slow drink.'],
+  'orchard-fig': ['From up here you can see who\'s walked where. Somebody went round the same tree FOUR times.'],
+  'orchard-paloma': ['All forty-one have got their hats on.'],
+  'orchard-juno': ['Windfall\'s buttons are the good apples. I chose them.'],
+  'archive-liesl': ['Stamp your feet, please. Not you. Well, yes, you.'],
+  'archive-dov': ['I\'m only here to get warm. I\'ve been only here to get warm since ten.'],
+  'archive-sefa': ['There are forty words for this on the third shelf. My favourite just means "oh".'],
+  'archive-henrike': ['I\'m not cold. I\'m on page four hundred and six.'],
+  'archive-noor': ['Gerald\'s so proud. He thinks he did all of it.'],
+  'archive-bram': ['The snow one\'s been on the same page all day. I like that about him.'],
+  'archive-tomasz': ['Somebody\'s returned a book with a snowflake in it, pressed. It\'s just a wet page now.'],
+  'mill-gudrun': ['Flour or snow? If it\'s cold, it\'s snow. If it\'s Halvard, it\'s flour.'],
+  'mill-rosalind': ['Stand by the oven a minute. Everybody does, I\'ve stopped pretending to mind.'],
+  'mill-solveig': ['I gave the Cousin a pinwheel so he\'s got something to do.'],
+  'mill-halvard': ['She turns slower with snow on. So would you.'],
+  'mill-nell': ['They said sweep. I said sweep WHICH.'],
+  'mill-kit': ['If you stand still long enough the kite gets a hat.'],
+  'mill-anouk': ['Two for the keeper, one for me, one for the snowman. He didn\'t want his.'],
+  'observatory-farida': ['No stars through this. But look, they\'re coming down to us.'],
+  'observatory-the-keeper': ['I tried to write down how many. I\'ve written "yes".'],
+  'observatory-ravi': ['Every one\'s different, they say. I\'ve checked sixty. So far, yes.'],
+  'observatory-bo': ['The Night Assistant never blinks. That\'s why he got the job.'],
+  'observatory-elke': ['Bring the blanket round a bit. There. Now it\'s snowing on both of us.'],
+  'observatory-leopold': ['Nothing to report. It\'s a very beautiful nothing.'],
+  'teahouse-the-host': ['The third guest won\'t come in. I take the cup out to him.'],
+  'teahouse-a-guest': ['I was going to leave. Then it snowed. What can you do.'],
+};

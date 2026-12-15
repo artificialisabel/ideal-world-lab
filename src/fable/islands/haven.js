@@ -553,10 +553,11 @@ export function buildHaven(kit, def) {
       return null;
     },
     beacon: { local: lampLocal, radius: 7, light },
-    avatarSpot, avatarYaw: avFacing, pond: { x: POND.x, y: -0.38, z: POND.z, r: 3.6 },
+    avatarSpot, avatarYaw: avFacing, pond: { x: POND.x, y: -0.27, z: POND.z, r: 3.6 },
     chimneys,
     landingPad: { local: new THREE.Vector3(0, dockY + 0.12, padZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA), radius: 4.3, shoreLocal: new THREE.Vector3(0, dockY - 0.3, dockR0 - 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA) },
     update(dt, t) {
+      pond.position.y = -0.38 + 0.11 * Math.min(1, Math.max(0, kit.snow.level * 2 - 0.6)); // ice takes up more room than water
       light.update(dt, t);
       wake += ((light.lit ? 1 : 0) - wake) * Math.min(1, dt * 1.2);
       winMesh.visible = wake > 0.01;

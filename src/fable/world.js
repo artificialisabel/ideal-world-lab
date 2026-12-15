@@ -26,6 +26,7 @@ import { createLife } from './life.js';
 import { createLanterns } from './lanterns.js';
 import { createEscort } from './escort.js';
 import { addUnderSecrets } from './under.js';
+import { createWinter } from './winter.js';
 import { createWhale } from './whale.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT, FABLES, FABLE_TALK } from './stories.js';
 import { buildHaven } from './islands/haven.js';
@@ -168,7 +169,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   const setSeated = folk.setSeated;
   folk.setSeated = (id) => { setSeated(id); built.orchard.swingSeat.aboard = id === 'orchard-swing'; };
   const avatarLookAt = avatar.lookAt;
-  avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); escort.setVisitor(p); dog.setVisitor(p); };
+  avatar.lookAt = (p) => { guest = p || null; avatarLookAt(p); folk.setVisitor(p); escort.setVisitor(p); dog.setVisitor(p); };
   dog.dance = folk.dance;
   avatar.dance = folk.dance; // Fable keeps time with the harbour band
 
@@ -251,9 +252,21 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   // Where the snow is kept swept (world x, z, radius): the story circle, the dance ring, the reading rug.
   kit.snow.warm.push({ x: avatar.group.position.x, z: avatar.group.position.z, r: 3.6 }, { x: 8, z: 8, r: 3.8 }, { x: 18 + 1.4, z: -140 + 10.6, r: 3.4 });
 
+  const winter = createWinter(kit, [...islands, ...secretIsles]);
+  winter.ponds = ponds;
+  group.add(winter.group);
+  updaters.push(winter.update);
+  let guest = null; // where the visitor is, for footprints
+  updaters.push(() => {
+    if (kit.snow.level < 0.5) return;
+    if (guest) winter.step('visitor', guest);
+    if (dog.state === 'follow') winter.step('dog', dog.position, { stride: 0.34, w: 0.045, l: 0.055, gap: 0.09, paws: true });
+    for (const p of folk.strolling(guest)) winter.step(p.id, p.pos, { stride: 0.36, w: 0.07, l: 0.12, gap: 0.09 });
+  });
+
   let nightSet = null;
   return {
-    ponds,
+    ponds, snowfolk: winter.snowfolk,
     groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, seats: sitting.seats, meteors, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */

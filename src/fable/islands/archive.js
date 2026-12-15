@@ -471,6 +471,7 @@ export function buildArchive(kit, def) {
   cloud.position.copy(cloudHome);
   group.add(cloud);
 
+  let fell = 0;
   const RAIN_N = 150, rainTop = CLOUD_Y - 1.2, rainH = rainTop + 0.4;
   const rainMat = kit.fadeNear(new THREE.MeshBasicNodeMaterial({ color: 0xd4f1ff, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }), 2, 6);
   const rain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 0.7, 0.045), rainMat, RAIN_N);
@@ -589,10 +590,15 @@ export function buildArchive(kit, def) {
       fallTex.offset.y = (t * 0.55) % 1;
       cloud.position.x = cloudHome.x + Math.sin(t * 0.17) * 0.5;
       cloud.position.y = cloudHome.y + Math.sin(t * 0.4) * 0.25;
+      // when it snows everywhere else, Gerald tries it too: fat slow flakes instead of rain
+      const cold = Math.min(1, Math.max(0, kit.snow.level * 2 - 0.8));
+      fell += dt * (1 - 0.84 * cold);
+      const wide = 1 + cold * 1.9, tall = 1 - cold * 0.82;
+      ripples.visible = cold < 0.5;
       for (let i = 0; i < RAIN_N; i++) {
         const d = drops[i];
-        const f = (t * d.sp + d.ph) % 1;
-        _m4.makeTranslation(d.x + f * 0.5, rainTop - f * rainH, d.z);
+        const f = (fell * d.sp + d.ph) % 1, sway = cold * 0.45;
+        _m4.makeScale(wide, tall, wide).setPosition(d.x + f * 0.5 + Math.sin(t * 1.1 + i) * sway, rainTop - f * rainH, d.z + Math.cos(t * 0.8 + i * 2) * sway);
         rain.setMatrixAt(i, _m4);
       }
       rain.instanceMatrix.needsUpdate = true;
