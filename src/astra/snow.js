@@ -48,7 +48,9 @@ export function createFlurries(scene,shelter,reduced) {
   })
   const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,flakes.length)
   mesh.name='Winter · drifting crystals'
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  // Keep the default usage. For large instance counts the node renderer
+  // copies the version into its interleaved buffer on needsUpdate only
+  // with this path. DynamicDrawUsage left flakes at the initial camera.
   mesh.renderOrder=4
   mesh.frustumCulled=mesh.visible=false
   scene.add(mesh)

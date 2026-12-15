@@ -3,7 +3,7 @@ import { parcels } from './parcels.js'
 import { courses } from './courses.js'
 import { icon } from './icons.js'
 
-export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,openAlbum,openPost,openTrails,openFerry,openStars,openGarden,seedCount,openIslanders,openChimes,openEvening,openKite,openReading,met,read}) {
+export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,openAlbum,openPost,openTrails,openFerry,openStars,openGarden,seedCount,openIslanders,openChimes,openEvening,openKite,goSkating,openReading,met,read}) {
   const source=import.meta.env.BASE_URL+'plates/'
   const islands=places.map(p=>{
     const known=locations.filter(site=>site.island===p.id&&!site.secret)
@@ -21,6 +21,7 @@ export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,o
   const activities=activity('log-post','mail','Sky post',log.delivered.length+' of '+parcels.length+' stamps')+
     (canFly?activity('log-trails','wind','Wind trails',Object.keys(log.best).length+' of '+courses.length+' flown')+
     activity('log-kite','kite','The lantern kite','Catch five lights at the Mill')+
+    activity('log-skate','snow','Skate a figure eight','Snow at Fallwater Pond')+
     activity('log-evening','music','After dark','Five evening gatherings')+
     activity('log-ferry','ferry','Island ferry',log.ferryStops.length+' of 5 ports punched'):'')+
     activity('log-stars','spark','Starfall telescope',log.chart?'Your saved constellation':'Draw a constellation')+
@@ -38,7 +39,7 @@ export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,o
   document.querySelector('#log-album').onclick=openAlbum
   document.querySelector('#log-post').onclick=openPost
   document.querySelector('#log-stars').onclick=openStars
-  if(canFly){document.querySelector('#log-evening').onclick=openEvening;document.querySelector('#log-kite').onclick=openKite}
+  if(canFly){document.querySelector('#log-skate').onclick=goSkating;document.querySelector('#log-evening').onclick=openEvening;document.querySelector('#log-kite').onclick=openKite}
   const chimes=document.querySelector('#log-chimes');if(chimes)chimes.onclick=openChimes
   document.querySelector('#log-people').onclick=openIslanders
   document.querySelector('#log-garden').onclick=openGarden

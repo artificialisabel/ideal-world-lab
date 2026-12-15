@@ -3,7 +3,8 @@ import { createBand } from './band.js'
 // and the whale's call are synthesized after the visitor enables audio.
 export function createSoundscape() {
   let band,context,master,hush,crunch,airVolume,rainVolume,motorVolume,motor
-  let lastAnswer=-1
+  const skatingTune=[392,493.88,587.33,659.25,783.99,0,587.33,493.88,440,523.25,659.25,587.33,493.88,392,0,0]
+  let lastAnswer=-1,lastStroke=-1
   let nextBird=0,nextIslandNote=0,nextFoot=0,nextChime=0,nextWhale=0
   let active=false,paused=false,volume=.66,voices=0
   const pad=[],scale=[261.63,329.63,392,440,523.25]
@@ -123,13 +124,28 @@ export function createSoundscape() {
     rainVolume.gain.setTargetAtTime(region==='archive'?.020*near*(1-snow):0,now,.8)
     const lit=env.lit||[]
     pad.forEach((gain,i)=>gain.gain.setTargetAtTime(lit.includes(names[i])?(names[i]===region?.009:.0032):0,now,1.6))
+    if(env.skateBeat!=null){
+      const stroke=Math.floor(env.skateBeat*2)
+      if(stroke!==lastStroke){
+        lastStroke=stroke
+        const pitch=skatingTune[stroke%16]
+        if(pitch)bell(pitch,now,.048,Math.sin(env.skateBeat*Math.PI/4)*.54)
+        if(stroke%4===0)tone([196,246.94,220,196][(stroke/4)%4],now,2.6,.054,'sine')
+      }
+    }else lastStroke=-1
     if(env.steps>1.0&&now>nextFoot){
       nextFoot=now+Math.max(.19,.43-env.steps*.027)
-      tone(94,now,.07,.032*(1-.42*snow),'triangle',48)
-      if(snow>.05){
-        crunch.gain.setTargetAtTime(.095*snow,now,.012)
-        crunch.gain.setTargetAtTime(.048*snow,now+.03,.009)
-        crunch.gain.setTargetAtTime(0,now+.06,.038)
+      if(env.skating){
+        nextFoot=now+.57
+        crunch.gain.setTargetAtTime(.078,now,.078)
+        crunch.gain.setTargetAtTime(0,now+.15,.098)
+      }else{
+        tone(94,now,.07,.032*(1-.42*snow),'triangle',48)
+        if(snow>.05){
+          crunch.gain.setTargetAtTime(.095*snow,now,.012)
+          crunch.gain.setTargetAtTime(.048*snow,now+.03,.009)
+          crunch.gain.setTargetAtTime(0,now+.06,.038)
+        }
       }
     }
     if(env.chimes&&now>nextChime){

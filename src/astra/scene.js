@@ -106,8 +106,9 @@ export async function openScene(host, options) {
     const goal=options.log.snow?1:0
     const step=reduced?1:dt*.31
     snow+=clamp(goal-snow,-step,step)
+    if(!goal && shore.state.figure?.waiting)shore.state.figure=null
     if(lastSnow!==snow){
-      world.setSnow?.(snow)
+      world.setSnow(snow)
       sky.setWinter(snow,flight.shelter,reduced)
       lastSnow=snow
     }
@@ -218,12 +219,16 @@ export async function openScene(host, options) {
       target.x-=Math.sin(s.yaw)*ahead
       target.z-=Math.cos(s.yaw)*ahead
     }
+    if(s.figure){
+      target.lerp(s.figure.center,.92)
+      target.y=s.figure.center.y+.75
+    }
     if(s.dancing){
       target.lerp(world.dance.position,.70)
       target.y=world.dance.position.y+.97
     }
     const indoorBoom=s.dancing ? 24 : Math.max(2.65,shore.headroom(target)*1.38-.75)
-    const boom=Math.min(indoorBoom,s.zoom*(width/height<.9?(s.dancing?1.53:1.16):1))
+    const boom=Math.min(indoorBoom,s.zoom*(width/height<.9?(s.dancing?1.53:s.figure?1.45:1.16):1))
     const elevation = s.dancing && width/height<.9 ? Math.min(1.24,s.elevation+.30) : s.elevation
     const horizontal=Math.cos(elevation)*boom
     desired.set(Math.sin(s.azimuth)*horizontal,Math.sin(elevation)*boom,Math.cos(s.azimuth)*horizontal).add(target)
@@ -561,8 +566,9 @@ export async function openScene(host, options) {
       postcardCamera();camera.position.copy(eye);camera.lookAt(target)
     }
     if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
+    shore.drawTracks(elapsed,mode==='shore')
     walkingLight()
-    world.folk.setListening(mode==='shore' && !shore.state.dancing && shore.state.goTo!=='dance')
+    world.folk.setListening(mode==='shore' && !shore.state.dancing && !shore.state.figure && shore.state.goTo!=='dance')
     world.update(paused?0:dt,elapsed)
     if(shore.state.seated)shore.syncSeat()
     if(mode==='photo' && pairPortrait && !festival) world.dog.group.rotation.y=photoAz+.16

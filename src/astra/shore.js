@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import { collectSightlines } from './sightlines.js'
+import { figureEight, glide, bladeMarks } from './skating.js'
 import { createNavigator } from './navigator.js'
 
 const clamp=T.MathUtils.clamp
@@ -130,10 +131,13 @@ function survey(island,pad) {
 }
 
 export function createShore(world,scene) {
+  const pond=world.ponds.find(p=>p.island==='haven')
   const avatar=createNavigator()
   scene.add(avatar.group)
+  const marks=bladeMarks(scene,avatar.blades)
+  const velocity={x:0,z:0}
   const cache=new Map(),held=new Set(),stick={x:0,y:0},pos=new T.Vector3()
-  const state={pos,dancing:false,seated:null,seat:null,gazing:false,get firstPerson(){return this.eyeLevel||this.gazing},eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
+  const state={pos,skating:false,figure:null,dancing:false,seated:null,seat:null,gazing:false,get firstPerson(){return this.eyeLevel||this.gazing},eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
   let map,route=[],goal=null,lastCeiling=Infinity
   let personGoal = null
   const lastRoofPoint=new T.Vector3(Infinity,Infinity,Infinity),roofEnd=new T.Vector3()
@@ -161,6 +165,7 @@ export function createShore(world,scene) {
   }
   function clear(){held.clear();stick.x=stick.y=0}
   function stand() {
+    state.figure=null
     state.gazing=state.dancing=false
     if(!state.seated)return
     state.seated=null
@@ -203,6 +208,7 @@ export function createShore(world,scene) {
   }
   function enter(id) {
     stand()
+    state.skating=false;velocity.x=velocity.z=0
     state.id=id;const island=islands.find(i=>i.id===id),pad=padFor(id)
     if(!cache.has(id))cache.set(id,survey(island,pad))
     map=cache.get(id);lastRoofPoint.set(Infinity,Infinity,Infinity)
@@ -242,6 +248,9 @@ export function createShore(world,scene) {
   }
   function visit(id) {const p=state.locations.find(v=>v.id===id);if(p)walkTo(p.point.x,p.point.z,id)}
 
+  function skate(){
+    if(pond && state.id==='haven')walkTo(pond.center.x,pond.center.z,'skate')
+  }
   function joinDance() {
     if(state.id!=='haven')return
     const center=world.dance.position
@@ -284,7 +293,8 @@ export function createShore(world,scene) {
     let best=null,dist=Infinity
     for(const p of state.locations) {
       const d=Math.hypot(pos.x-p.point.x,pos.z-p.point.z)
-      if(d<dist && d<clamp(p.radius*.57,2.25,4.0)){dist=d;best=p}
+      const reach=p.id==='haven-pond'?4.55:clamp(p.radius*.57,2.25,4.0)
+      if(d<dist && d<reach){dist=d;best=p}
     }
     if(state.seated) {
       const seatId=state.seated.id
@@ -308,6 +318,9 @@ export function createShore(world,scene) {
     if(map.safe(x,pos.z)){pos.x=x;return Math.abs(dx)>.0001}
     if(map.safe(pos.x,z)){pos.z=z;return Math.abs(dz)>.0001}
     return false
+  }
+  function drawTracks(t,walking){
+    marks.draw(pond,walking&&state.skating,t)
   }
   function update(dt,t) {
     if (personGoal && personGoal.person.position.distanceTo(personGoal.start) > .85) {
@@ -335,18 +348,39 @@ export function createShore(world,scene) {
       if(distance>.001){dx=x/distance;dz=z/distance;speed=Math.min(speed,distance/Math.max(.001,dt))}
       if(distance<=speed*dt+.001){route.shift();if(!route.length){goal=null;ring.visible=false;state.goTo=null}}
     }
+    const onIce=()=>state.id==='haven' && pond?.frozen &&
+      Math.hypot(pos.x-pond.center.x,pos.z-pond.center.z)<pond.radius*.88
+    if(state.figure && !onIce() && !state.figure.waiting)state.figure=null
     let moving=false
     if(following) {
       // The route already follows surveyed ground. Reach each waypoint exactly
       // so a small steering error cannot accumulate at the next corner.
       pos.x+=dx*dt*speed;pos.z+=dz*dt*speed
       moving=speed>.01 && (dx!==0||dz!==0)
-    } else if(dx||dz)moving=move(dx*dt*speed,dz*dt*speed)
+    } else if(state.figure && pond?.frozen){
+      state.figure.waiting=false
+      state.figure.beat+=dt
+      const point=figureEight(state.figure.beat,pond)
+      pos.x=point.x;pos.z=point.z
+      speed=point.speed;dx=-Math.sin(point.yaw);dz=-Math.cos(point.yaw)
+      moving=true
+    } else if(onIce()){
+      const step=glide(velocity,dx*speed,dz*speed,dt)
+      dx=step.x;dz=step.z;speed=Math.hypot(velocity.x,velocity.z)
+      moving=speed>.04 && move(dx,dz)
+    } else {
+      velocity.x=velocity.z=0
+      if(dx||dz)moving=move(dx*dt*speed,dz*dt*speed)
+    }
     if(moving) {
       const angle=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(angle-state.yaw),Math.cos(angle-state.yaw))
       state.yaw+=delta*(1-Math.exp(-dt*13))
     }
     if(following && !route.length) {
+      if(destination==='skate' && pond){
+        state.figure={beat:0,waiting:!pond.frozen,center:pond.center}
+        state.azimuth=-.22;state.elevation=.61;state.zoom=8.6
+      }
       if(destination?.startsWith('seat:'))takeSeat(findSeat(destination.slice(5)))
       if(destination==='mill-kites') {
         state.gazing=true
@@ -385,10 +419,13 @@ export function createShore(world,scene) {
       personGoal = null
     }
     state.speed=moving?speed:0
-    pos.y=T.MathUtils.damp(pos.y,map.height(pos.x,pos.z),14,dt)
+    state.skating=!!onIce()
+    const ground=map.height(pos.x,pos.z)
+    const y=state.skating?Math.max(ground,pond.center.y):ground
+    pos.y=T.MathUtils.damp(pos.y,y,14,dt)
     syncSeat()
     avatar.group.rotation.y=state.yaw
-    avatar.update(dt,t,state.speed,state.dancing ? world.dance.beat : null,state.seated)
+    avatar.update(dt,t,state.speed,state.dancing ? world.dance.beat : null,state.seated,state.skating)
     if(goal)ring.scale.setScalar(1+Math.sin(t*4)*.10)
     measure()
   }
@@ -460,5 +497,5 @@ export function createShore(world,scene) {
     }
     return best
   }
-  return {state,avatar,held,stick,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,update,orbit,zoom}
+  return {state,avatar,held,stick,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,drawTracks,update,orbit,zoom}
 }

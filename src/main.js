@@ -51,7 +51,7 @@ let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteT
 const entryParams=new URLSearchParams(location.search)
 const paperEdition=entryParams.get('view')==='atlas'
 let preview=entryParams.get('island')
-if(location.hash==='#winter'&&!paperEdition){
+if(['#winter','#skate'].includes(location.hash)&&!paperEdition){
   log.snow=true;log.sky=2
   preview='haven'
 }
@@ -207,6 +207,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
       bandDistance:sim && here.distanceTo(sim.world.dance.position),score:bandRequest,
       whaleChoir:whale?.listening,whalePan:whale?.listening>.1 ? sim.panFor(whale.position) : 0,
       snow:sim?.snow,island,lit:log.lit,night:isStars||sim?.skyIndex===2,distance:isStars||sceneMode==='cover'?12:Math.hypot(here.x-p.x,here.z-p.z),
+      skating:isWalk&&walk.skating,skateBeat:isWalk&&!modal&&walk.skating?walk.figure?.beat:null,
       steps:isWalk&&!modal?walk.speed:0,chimes:closeTo('mill-chimes'),whale:closeTo('sky-whale'),
     })
   }
@@ -249,13 +250,14 @@ function frame(state,marker,sceneMode,walk,bearings) {
       sit.setAttribute('aria-pressed',String(!!walk.seated))
       sit.querySelector('span:nth-child(2)').textContent=walk.seated?'Stand':'Sit'
     }
+    if(walk.figure)shoreNearby={id:'stop-skating'}
     if(kettle)shoreNearby={id:'kettle-story'}
     els['shore-interact'].hidden=!shoreNearby
     els['shore-mail'].hidden=!deliver&&!box
     els['shore-mail-label'].textContent=deliver?'Deliver parcel':'Sky post'
     els['shore-approach'].hidden=walk.dancing || (!shoreNearby&&!box&&!deliver&&!walk.seat) || !!modal
     if(shoreNearby || walk.seated)els['flight-hint'].hidden=true
-    if(shoreNearby)els['shore-prompt'].textContent=listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
+    if(shoreNearby)els['shore-prompt'].textContent=walk.figure?'Stop skating':listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
     return
   }
   if(mode!=='flight'||sceneMode!=='flight') return
@@ -499,9 +501,14 @@ click('shore-dance',()=>{
   if(sim.shore.state.dancing)sim.shore.state.dancing=false
   else afterDark()
 })
+function goSkating(){
+  if(!sim)return
+  if(!log.snow)toggleSnow()
+  land('haven','skate')
+}
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openReading:()=>readingRoom(),openEvening:afterDark,openKite,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -819,7 +826,10 @@ function arrived(id,resumed=false) {
   else if(!resumed)hint(coarse?'Tap a path to walk. Drag the sky to look around.':'Click a path or use WASD to walk. Drag to look around.',5000)
 }
 function walkToVisit(island,id) {
-  if(id==='dance'){
+  if(id==='skate'){
+    sim.shore.skate()
+    hint('Walking to Fallwater Pond for a figure eight.',3600)
+  } else if(id==='dance'){
     sim.shore.joinDance()
     hint('Walk in any direction to leave the dance.',3800)
   } else if(typeof id==='object') {
@@ -883,6 +893,7 @@ function journal(id) {
   }
   sheet('journal','Island notebook',notebookRows(id,sim.world.places,log.discoveries))
   $('.journal-list').before(locals)
+  if(id==='haven')offerSkating($('.journal-list'))
   offerSeats(id)
   document.querySelectorAll('[data-read]').forEach(button=>button.onclick=()=>readDiscovery(sim.world.places.find(p=>p.id===button.dataset.read)))
   document.querySelectorAll('[data-visit]').forEach(button=>button.onclick=()=>land(id,button.dataset.visit))
@@ -903,7 +914,17 @@ function offerSeats(id) {
   }
   $('.sheet').append(list)
 }
+function offerSkating(before){
+  const button=document.createElement('button')
+  button.className='secondary'
+  button.id='go-skating'
+  button.innerHTML=icon('snow',16)+(log.snow?' Skate a figure eight':' Let it snow & skate')
+  button.onclick=goSkating
+  if(before)before.before(button)
+  else $('.sheet-actions').prepend(button)
+}
 function readDiscovery(p) {
+  if(p.id==='stop-skating'){sim.shore.stand();return}
   if(p.id==='kettle-story'){
     const book=books.find(b=>b.id==='kettle')
     const line=sim.world.folk.speaking?.line
@@ -923,6 +944,7 @@ function readDiscovery(p) {
   const storyteller=p.id==='haven-circle'
   sheet('discovery',storyteller?'Fable, the storyteller':p.name,'<p class="sheet-overline">'+byId[p.island].name+' · Island notebook</p><p class="discovery-quote">'+p.text+'</p>'+(storyteller?'<p>“'+sim.world.avatar.say()+'”</p>':'')+'<div class="sheet-actions"><button class="primary" id="discovery-close">Keep exploring '+icon('arrow',15)+'</button><button class="secondary" id="discovery-book">'+icon('book',15)+' Notebook</button></div>')
   $('#discovery-close').onclick=closePanel;$('#discovery-book').onclick=()=>journal(p.island)
+  if(sim && p.id==='haven-pond')offerSkating()
   if (p.id === 'obs-teahouse') {
     const chimeButton = document.createElement('button')
     chimeButton.className='secondary'
@@ -1100,7 +1122,8 @@ window.addEventListener('hashchange',()=>{
   if(visitingGarden&&modal==='garden')closePanel()
   visitingGarden=gardenLink
   if(visitingGarden)openGarden()
-  if(location.hash==='#winter'&&sim){log.snow=true;changeLight(2)}
+  if(location.hash==='#skate'&&sim)goSkating()
+  else if(location.hash==='#winter'&&sim){log.snow=true;changeLight(2)}
   else if(location.hash==='#kite')openKite()
   else if(location.hash==='#evening')afterDark()
   else if(guestBook)readingRoom(guestBook)
@@ -1187,6 +1210,7 @@ if(paperEdition){
   else if(modal==='chimes'||guestTune&&!modal)openChimes(guestTune)
   else if(modal)sim.setPaused(true)
   else if(guestChart)watchStars()
+  else if(location.hash==='#skate')goSkating()
   else if(location.hash==='#kite')openKite()
   else if(location.hash==='#evening')afterDark()
 } catch(e) {
