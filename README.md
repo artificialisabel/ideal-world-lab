@@ -6,6 +6,8 @@ A small sun-powered plane, five floating islands, and airways that belong to eve
 
 ## Flight deck
 
+Open the **Pilot log** with the book button or **I**. The clock beside the island previews switches between Morning light, Apricot dusk and Blue hour. **After dark** takes you directly to the evening visits.
+
 - Use A/D or left/right to turn, W/S or up/down to climb and descend, and Shift to boost. Space toggles hover.
 - Drag across the sky to steer with a mouse. Touchscreens also have a flight stick and boost button.
 - Press E near a beacon to light it or read its note. G switches between a guided course and pilot control.

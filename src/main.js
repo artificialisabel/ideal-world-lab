@@ -1,4 +1,5 @@
 import './app/style.css'
+import './app/cover.css'
 import { fillIcons, icon, wings } from './app/icons.js'
 import { places, byId, ports, chartIsland, loadLog, saveLog, refreshLog, placeNumber, gridRef } from './app/places.js'
 import { showAtlas } from './app/atlas.js'
@@ -106,7 +107,19 @@ function locationBar(id) {
   els['deck-place'].textContent=ports[id].name
   els['deck-description'].textContent=ports[id].kind
 }
+function coverClock() {
+  els['cover-hours'].hidden=!sim
+  if(!sim)return
+  document.body.dataset.hour=['morning','sunset','night'][log.sky]
+  const button=els['cover-sky']
+  const label=sim.skyName
+  button.firstElementChild.innerHTML=icon(['sun','sunset','moon'][log.sky],17)
+  button.lastElementChild.textContent=label
+  button.title=label+' · Change time of day'
+  button.setAttribute('aria-label',button.title)
+}
 function setPreview(id) {
+  coverClock()
   preview=id;sim?.preview(id)
   if(!sim){
     const art=import.meta.env.BASE_URL+'plates/'
@@ -432,6 +445,7 @@ function changeLight(index) {
   leaveViewingModes()
   log.sky=index
   sim.setSky(index)
+  coverClock()
   saveLog(log)
 }
 function afterDark() {
@@ -529,11 +543,14 @@ function atlas(selection) {
   $('.close-sheet').focus({preventScroll:true})
 }
 click('atlas-open',atlas)
+click('log-open',pilotLog)
+click('cover-evening',afterDark)
+click('cover-sky',()=>changeLight((log.sky+1)%3))
 function flightManual() {
   const rows=coarse?[
     ['Turn and change altitude',['Drag stick']],['Fly faster',['Hold wind button']],['Automatic navigation',['Follow course']],['Plot a destination',['Field atlas']],['Light a nearby beacon',['Light beacon']],
   ]:[
-    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / postcard camera',['M','P']],['Land / take off',['L']],['Pause',['Esc']],
+    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / pilot log',['M','I']],['Postcard camera',['P']],['Sit / stand on foot',['X']],['Land / take off',['L']],['Pause',['Esc']],
   ]
   sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach, or “Visit on foot” to land. Ashore, use WASD or click a path to walk. Drag to look around, press V for an eye-level view, and press J for the island notebook.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?resumeLabel():'Got it')+icon('arrow',15)+'</button></div>')
   $('#manual-done').onclick=mode==='cover'&&sim?beginDefault:closePanel
@@ -678,6 +695,7 @@ document.addEventListener('keydown',e=>{
   }
   if((mode==='flight'||mode==='shore')&&flightKeys.has(e.code)) {e.preventDefault();(mode==='shore'?sim.shore:sim.flight).held.add(e.code);return}
   if(e.repeat)return
+  if(e.code==='KeyI'){e.preventDefault();pilotLog();return}
   if(e.code==='KeyM'){e.preventDefault();atlas();return}
   if(e.code==='KeyH'){e.preventDefault();manual();return}
   if(e.code==='KeyB'){e.preventDefault();postOffice.open();return}
@@ -1072,7 +1090,7 @@ window.addEventListener('storage',event=>{
     if(cockpit!==log.cockpit)sim.setCockpit(log.cockpit)
     if(eyeLevel!==log.eyeLevel)sim.setEyeLevel(log.eyeLevel)
     if(quality!==log.quality)sim.setQuality(log.quality)
-    if(sky!==log.sky)sim.setSky(log.sky)
+    if(sky!==log.sky){sim.setSky(log.sky);coverClock()}
     if(!guestChart){currentChart=log.chart||firstChart;sim.setChart(currentChart);els['observed-name'].textContent=currentChart.name}
     for(const b of sim.world.beacons)b.setLit(log.lit.includes(b.id))
     if(mode==='shore')shoreCount()

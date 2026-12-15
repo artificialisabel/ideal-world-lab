@@ -1,4 +1,6 @@
 const paths = {
+  moon: '<path d="M10 2a10 10 0 1 0 12 12A9 9 0 0 1 10 2ZM17 2v6m-3-3h6"/>',
+  sunset: '<path d="M6 15a6 6 0 0 1 12 0M2 15h20M5 19h14M9 22h6M12 2v3M2 6l2.5 2.5M22 6l-2.5 2.5"/>',
   seat: '<path d="M3 5h18v6H3zM6 11v4m12-4v4M2 15h20v2H2zm3 2v4m14-4v4"/>',
   bowl: '<path d="M2 11h20c0 5-4 9-10 9S2 16 2 11ZM8 22h8M7 8c2-3-2-3 0-5m5 5c2-3-2-3 0-6m5 6c2-3-2-3 0-5"/>',
   kite: '<path d="m14 2 7 5-3 12L5 9l9-7ZM5 9l16-2m-7-5 4 17c-2 5-7-4-10 1l-1 2"/>',

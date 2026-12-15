@@ -1,0 +1,83 @@
+/* The sky dial belongs to the island previews. */
+#cover-hours { display:flex; align-items:center; gap:20px; margin-right:20px; }
+#cover-sky,#cover-evening {
+  background:none; border:0; padding:6px 3px; display:flex; align-items:center; gap:7px;
+  white-space:nowrap; font-weight:600; font-size:12px;
+}
+#cover-sky svg { color:var(--red); }
+#cover-evening { color:var(--red); }
+#cover-evening svg { transform:rotate(-40deg); }
+#cover-evening:hover,#cover-sky:hover { text-decoration:underline; text-underline-offset:4px; }
+body[data-mode="cover"][data-hour="sunset"] .cover-shade {
+  background:linear-gradient(90deg,#ffe9c7ed,#f9ddc1aa 31%,transparent 58%);
+}
+body[data-mode="cover"][data-hour="night"] {
+  --ink:#fef1c9; --paper:#142f43; --red:#ffbd70; --line:#f9e3bc50; --soft:#c9dbd8;
+  color:var(--ink);
+}
+body[data-mode="cover"][data-hour="night"] dialog {
+  --ink:#223f3e; --paper:#f8f5e9; --red:#ad482c; --line:#cdd0c0; --soft:#586964;
+  color:var(--ink);
+}
+body[data-mode="cover"][data-hour="night"] .cover-shade {
+  background:linear-gradient(90deg,#0b2237f0,#112f48c9 22%,#112f4864 39%,transparent 59%);
+}
+body[data-mode="cover"][data-hour="night"] :is(.eyebrow,.cover-copy>p:not(.graphics-status),#cover-ferry) { color:#fbf0d2; }
+body[data-mode="cover"][data-hour="night"] #start-flight { color:#192f3c; background:#ffc576; }
+body[data-mode="cover"][data-hour="night"] #start-flight:hover { background:#ffdaa2; }
+body[data-mode="cover"][data-hour="night"] :is(.topbar,.deckbar) { border-color:#ffe1b737; }
+body[data-mode="cover"][data-hour="night"] #cover-ferry { border-color:#fae6b088; }
+body[data-mode="cover"][data-hour="night"] .footer-arrow:hover { background:#ffffff20; }
+body[data-mode="cover"][data-hour="night"] .notice { color:#223f3e; }
+body[data-mode="cover"][data-hour="night"] :is(.topbar,.deckbar,.cover-copy) button:focus-visible { outline-color:#ffd386; }
+@media(max-width:1480px) {
+  body[data-mode="flight"] .topbar nav { gap:12px; }
+  body[data-mode="flight"] :is(#garden-open,#post-open,#log-open) span:nth-child(2) { display:none; }
+}
+@media(max-width:1060px) {
+  .topbar .flight-heading { display:none!important; }
+}
+@media(max-width:910px) {
+  #garden-open>span:last-child,#post-open>span:nth-child(2) { display:none; }
+  #cover-hours { gap:12px; margin-right:12px; }
+  #cover-sky span:last-child { display:none; }
+}
+@media(max-width:760px) {
+  #log-open>span:last-child,.topbar #sound-label,.topbar .nav-line { display:none; }
+}
+@media(max-width:650px) {
+  body[data-mode="cover"][data-hour="night"] .cover-shade { background:linear-gradient(0deg,#112a42fb 0%,#112a42e8 16%,#112a42b5 31%,transparent 53%); }
+  body[data-mode="cover"][data-hour="sunset"] .cover-shade { background:linear-gradient(0deg,#ffe9c7f9,#ffe5c4ec 19%,transparent 55%); }
+  .topbar nav,.topbar .nav-button,body[data-mode="flight"] .topbar nav { gap:6px; }
+  #cover-hours { gap:7px; margin-right:6px; }
+  #cover-evening { font-size:11px; gap:3px; }
+  #cover-sky { min-width:28px; justify-content:center; }
+}
+@media(max-width:480px) {
+  #cover-hours:not([hidden])+#preview-index { display:none; }
+  .topbar #atlas-open span:nth-child(2) { display:none; }
+  .topbar nav .nav-button { padding:8px 5px; }
+}
+@media(max-width:400px) {
+  #cover-evening svg { display:none; }
+  .topbar nav .nav-button { padding-inline:4px; }
+}
+@media(max-width:360px) {
+  #cover-hours { margin-right:2px; gap:2px; }
+  .topbar .brand .brand-mark { display:none; }
+  .topbar nav,.topbar .nav-button,body[data-mode="flight"] .topbar nav { gap:4px; }
+  .deckbar .deck-location { gap:4px; }
+  #cover-sky { min-width:24px; }
+}
+@media(max-width:650px) and (max-height:700px) {
+  body[data-mode="cover"] .cover-shade { background:linear-gradient(0deg,#eeeed9fc,#eeeed9f2 153px,#eeeed9bc 204px,transparent 278px); }
+  body[data-mode="cover"][data-hour="sunset"] .cover-shade { background:linear-gradient(0deg,#ffe9c7ff,#ffe9c7eb 164px,#ffe9c7ba 210px,transparent 282px); }
+  body[data-mode="cover"][data-hour="night"] .cover-shade { background:linear-gradient(0deg,#112a42ff,#112a42eb 164px,#112a42ba 210px,transparent 282px); }
+}
+@media(min-width:370px) and (max-width:480px) {
+  #log-open::after { content:'Log'; }
+}
+@media(max-width:650px) {
+  #cover-evening { padding-left:9px; border-left:1px solid var(--line); }
+}
+#start-flight { transition-property:transform; }

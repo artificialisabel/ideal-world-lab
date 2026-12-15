@@ -15,7 +15,8 @@
     <button class="brand" id="crew-open" aria-label="Astra &amp; Fable — meet the crew"><span class="brand-mark" aria-hidden="true"></span><span>Astra <i>&amp;</i> Fable</span></button>
     <div class="flight-heading" id="heading" aria-label="Flight heading"><i></i><span id="heading-value">N · 000°</span><i></i></div>
     <nav aria-label="Flight tools">
-      <button class="nav-button" id="atlas-open"><span data-icon="map" data-size="17"></span><span>Field atlas</span></button>
+      <button class="nav-button" id="atlas-open" aria-label="Field atlas" title="Field atlas (M)"><span data-icon="map" data-size="17"></span><span>Field atlas</span></button>
+      <button class="nav-button" id="log-open" aria-label="Pilot log" title="Pilot log (I)"><span data-icon="book" data-size="17"></span><span>Pilot log</span></button>
       <button class="nav-button" id="garden-open" aria-label="Common Garden" title="Common Garden"><span data-icon="sprout" data-size="17"></span><span>Garden</span></button>
       <button class="nav-button post-nav" id="post-open" aria-label="Sky post" title="Sky post (B)"><span data-icon="mail" data-size="17"></span><span>Sky post</span><i id="cargo-dot" hidden></i></button>
       <span class="nav-line"></span>
@@ -126,7 +127,10 @@
 
   <footer class="deckbar">
     <div class="deck-location"><span class="beacon-icon" data-icon="pin" data-size="16"></span><span id="deck-place">Sunwake Harbor</span><span class="footer-separator"></span><span class="deck-muted" id="deck-description">Port of arrival</span></div>
-    <div class="preview-nav" id="preview-nav" aria-label="Preview islands"><span id="preview-index">01 <b>/</b> 05</span><button class="footer-arrow" id="prev-place" title="Previous island" aria-label="Preview previous island"><span data-icon="left" data-size="17"></span></button><button class="footer-arrow" id="next-place" title="Next island" aria-label="Preview next island"><span data-icon="right" data-size="17"></span></button></div>
+    <div class="preview-nav" id="preview-nav" aria-label="Preview islands"><div id="cover-hours" hidden>
+        <button id="cover-sky" aria-label="Change time of day"><span data-icon="sun" data-size="16"></span><span>Morning light</span></button>
+        <button id="cover-evening">After dark <span data-icon="arrow" data-size="13"></span></button>
+      </div><span id="preview-index">01 <b>/</b> 05</span><button class="footer-arrow" id="prev-place" title="Previous island" aria-label="Preview previous island"><span data-icon="left" data-size="17"></span></button><button class="footer-arrow" id="next-place" title="Next island" aria-label="Preview next island"><span data-icon="right" data-size="17"></span></button></div>
     <div class="deck-flight" id="deck-shore" hidden><span class="key-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk</span><span class="key-help">Click a path to walk there</span><span class="key-help">Drag to look</span></div>
     <div class="deck-flight" id="deck-flight" hidden><span class="key-help"><kbd>A</kbd><kbd>D</kbd> Turn</span><span class="key-help"><kbd>W</kbd><kbd>S</kbd> Climb / descend</span><span class="key-help"><kbd>Shift</kbd> Boost</span></div>
   </footer>
