@@ -79,15 +79,17 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
     return false;
   }
   function leave() { api.state = 'leaving'; clock = 0; }
-  function sow(x, z, y) {
-    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 1.15, fx = x + Math.sin(a) * r, fz = z + Math.cos(a) * r, g = groundNear(fx, fz, y);
-    if (g === null || !snow.grassAt(fx, fz) || Math.abs(snow.topAt(fx, fz) - g) > 0.3 || bed.some((q) => q.age >= 0 && Math.hypot(q.x - fx, q.z - fz) < 0.27 * (q.s + 0.2))) return; // a little room each
-    const f = bed[sown]; if (f.age < 0) api.flowers++; Object.assign(f, { x: fx, y: Math.max(g, snow.topAt(fx, fz)) - 0.02, z: fz, age: 0, s: 0.8 + Math.random() * 0.75, yaw: Math.random() * 6 }); sown = (sown + 1) % FLOWERS;
+  function sow(x, z, y) { for (let k = api.tracing ? 6 : 1; k > 0 && !plant(x, z, y); k--); }
+  function plant(x, z, y) {
+    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (api.tracing ? 0.42 : 1.15), fx = x + Math.sin(a) * r, fz = z + Math.cos(a) * r, g = groundNear(fx, fz, y);
+    if (g === null || !snow.grassAt(fx, fz) || Math.abs(snow.topAt(fx, fz) - g) > 0.3 || bed.some((q) => q.age >= 0 && Math.hypot(q.x - fx, q.z - fz) < (api.tracing ? 0.2 : 0.27) * (q.s + 0.2))) return false; // a little room each
+    const f = bed[sown]; if (f.age < 0) api.flowers++; Object.assign(f, { x: fx, y: Math.max(g, snow.topAt(fx, fz)) - 0.02, z: fz, age: 0, s: api.tracing ? 0.95 + Math.random() * 0.3 : 0.8 + Math.random() * 0.75, yaw: Math.random() * 6 }); sown = (sown + 1) % FLOWERS; return true;
   }
 
   const api = {
     group, position: pos, /** 'away', 'waiting' (near the visitor), 'following' or 'leaving' */ state: 'away',
     /** how much rain she has left, 0..1 */ rain: 1, /** how many flowers are out */ flowers: 0,
+    /** Set while the visitor draws a pattern: she keeps right overhead and the flowers come up in a narrow, close line. */ tracing: false,
     /** called when she takes a liking to the visitor */ onFollow: null, /** called with {position, flowers} as the rainbow comes out */ onRainbow: null,
     /** Is the weather right for her? */
     get possible() { return kit.night.level < 0.45 && snow.level < 0.15 && (snow.blossom || snow.leaves < 0.2); },
@@ -123,7 +125,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
 
       // moving about: quick to set off, slow to arrive, bobbing a little
       const going = api.state === 'leaving'; if (going) { pos.y += dt * (clock > 2 ? 1.1 : 0.2); pos.x += dt * Math.min(clock, 3) * 0.5; }
-      else if (api.state !== 'away') { const k = Math.min(1, dt * (api.state === 'following' ? 2.1 : 0.75)); pos.x += (goal.x - pos.x) * k; pos.z += (goal.z - pos.z) * k; pos.y += (goal.y + Math.sin(t * 1.3) * 0.1 - pos.y) * Math.min(1, dt * 1.6); }
+      else if (api.state !== 'away') { const k = Math.min(1, dt * (api.state === 'following' ? (api.tracing ? 5 : 2.1) : 0.75)); pos.x += (goal.x - pos.x) * k; pos.z += (goal.z - pos.z) * k; pos.y += (goal.y + Math.sin(t * 1.3) * 0.1 - pos.y) * Math.min(1, dt * 1.6); }
       size += ((api.state === 'away' || (going && clock > 5) ? 0 : 1) - size) * Math.min(1, dt * 1.3); cloud.visible = size > 0.02;
       const wet = going ? 0 : 1;
       if (cloud.visible) {
@@ -146,7 +148,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
       }
 
       // flowers: more of them while she is following, a small patch while she waits
-      if (wet && size > 0.9 && v) { sowing += dt * (api.state === 'following' ? 5 : clock < 16 ? 1.3 : 0); while (sowing > 1) { sowing--; sow(pos.x, pos.z, v.y); } }
+      if (wet && size > 0.9 && v) { sowing += dt * (api.state === 'following' ? (api.tracing ? 5.2 : 5) : clock < 16 ? 1.3 : 0); while (sowing > 1) { sowing--; sow(pos.x, pos.z, v.y); } }
       const fade = snow.level > 0.1 || (!snow.blossom && snow.leaves > 0.6); let live = false;
       for (let i = 0; i < FLOWERS; i++) {
         const f = bed[i]; if (f.age < 0) continue;
