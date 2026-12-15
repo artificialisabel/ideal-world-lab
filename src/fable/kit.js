@@ -575,9 +575,9 @@ export function createKit(THREE) {
 
   /** A soft ball of light for a sphere mesh (works instanced): brightest in the middle, nothing at the rim. */
   function haloMaterial(color, opacity = 0.5) {
-    const { normalView, positionViewDirection, materialOpacity } = THREE.TSL;
+    const { normalView, positionViewDirection, positionView, materialOpacity, smoothstep } = THREE.TSL;
     const m = new THREE.MeshBasicNodeMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-    m.opacityNode = materialOpacity.mul(normalView.dot(positionViewDirection).clamp(0, 1).pow(2.6));
+    m.opacityNode = materialOpacity.mul(normalView.dot(positionViewDirection).clamp(0, 1).pow(2.6)).mul(smoothstep(1.5, 7, positionView.z.negate())); // thins out when the camera is right beside it
     return m;
   }
   function lamp(B, x, y, z, o = {}) {

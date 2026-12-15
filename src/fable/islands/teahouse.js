@@ -116,6 +116,13 @@ export function buildTeahouse(kit, def = TEAHOUSE) {
   });
   NOTES.forEach((_, i) => tubes.setColorAt(i, brass));
 
+  // after dark the moon gate is a moon: the ring warms up, and a thin light stands in it like a film of soap
+  const moon = new THREE.Group(); moon.position.set(0.5, heightAt(0.5, 4.6) + 1.45, 4.6); moon.visible = false; group.add(moon);
+  const moonRing = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.225, 8, 40), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, toneMapped: false }));
+  const moonGlow = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.62, 14, 48), kit.haloMaterial(0xffd590, 0));
+  const moonFilm = new THREE.Mesh(new THREE.CircleGeometry(1.36, 40), new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  moon.add(moonRing, moonGlow, moonFilm);
+
   // a jetty after all, for those who find the place: it comes in through the moon gate
   const landingPad = addLandingPad(kit, group, { edgeAt: isl.edgeAt, heightAt, angle: 1.5, radius: 3.4, inland: 1.5, ferry: false });
   // floor of the pavilion and its step, for walkers
@@ -145,6 +152,8 @@ export function buildTeahouse(kit, def = TEAHOUSE) {
     hostSpot: [PV.x - 1.5, PV.z - 0.9, py + 0.5],
     update(dt, t) {
       landingPad.update(dt, t);
+      const nk = kit.night.level; moon.visible = nk > 0.02;
+      if (moon.visible) { moonRing.material.opacity = nk; moonGlow.material.opacity = nk * (0.6 + 0.08 * Math.sin(t * 0.9)); moonFilm.material.opacity = nk * (0.1 + 0.03 * Math.sin(t * 0.7)); }
       for (let i = 0; i < CH.n; i++) {
         ringing[i] = Math.max(0, ringing[i] - dt * 0.45);
         const k = ringing[i] * ringing[i];

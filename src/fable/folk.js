@@ -232,7 +232,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     let line = null;
     const news = errands.find((e) => e.from === p.id && e.state === 'done' && !e.told);
     if (carried && carried.to === p.id) { line = carried.give; deliver(carried); }
-    else if (p === reader && reading()) line = nextLine();
+    else if (p === reader && reading() && !(tale.told && !tale.read && !carried && errands.some((e) => e.from === p.id && e.state === 'waiting') && !offering)) line = nextLine(); // (a parcel can be asked about between stories)
     else if (news) { line = news.back; news.told = true; }
     else if (!carried && (pending = errands.find((e) => e.from === p.id && e.state === 'waiting'))) { line = pending.ask; offering = pending; }
     else if (errands.length && errands.every((e) => e.state === 'done') && p.next % 3 === 2) line = ALL_DONE[p.next % 2];
@@ -303,7 +303,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   const reader = people.find((p) => p.eve && p.eve.tells), listeners = people.filter((p) => p.eve && p.eve.hear);
   const aDef = defs.archive, pictures = createPictures(kit, new THREE.Vector3(aDef.x, aDef.topY, aDef.z), built.archive.heightAt);
   group.add(pictures.group);
-  const tale = { n: Math.floor(Date.now() / 864e5) % BEDTIME.length, i: -1, read: false }; // everyone gets the same story first on the same day
+  const tale = { n: Math.floor(Date.now() / 864e5) % BEDTIME.length, i: -1, read: false, told: 0 }; // everyone gets the same story first on the same day
   const reading = () => !!reader && reader.eve.k > 0.9;
   /** The bedtime story: {active, title, line (-1 = title), lines, position}. */
   api.bedtime = { get active() { return reading(); }, get title() { return BEDTIME[tale.n].title; }, get line() { return tale.i; }, get lines() { return BEDTIME[tale.n].lines.map((l) => l[1].replace(/^\*/, '')); }, position: pictures.position };
@@ -313,7 +313,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     const S = BEDTIME[tale.n];
     if (!tale.read) { tale.read = true; tale.i = -1; pictures.show([]); return `Tonight: “${S.title}”.`; }
     tale.i += 1;
-    if (tale.i >= S.lines.length) { tale.n = (tale.n + 1) % BEDTIME.length; tale.read = false; tale.i = -1; return GOODNIGHT[tale.n % GOODNIGHT.length]; }
+    if (tale.i >= S.lines.length) { tale.n = (tale.n + 1) % BEDTIME.length; tale.read = false; tale.i = -1; tale.told += 1; return GOODNIGHT[tale.n % GOODNIGHT.length]; }
     pictures.show(S.lines.slice(0, tale.i + 1).map((l) => l[0]));
     const text = S.lines[tale.i][1];
     if (text[0] !== '*') return text;

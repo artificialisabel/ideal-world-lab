@@ -395,13 +395,13 @@ export function buildOrchard(kit, def) {
   group.add(C.build(kit.materials.canvas));
 
   // ---- Lit state: lantern glow + fireflies -----------------------------
-  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffc36b, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const glow = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), glowMat, lanterns.length * 2);
+  const glowMat = kit.haloMaterial(0xffb552, 0);
+  const glow = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 3), glowMat, lanterns.length * 2);
   const dummy = new THREE.Object3D();
   lanterns.forEach((p, i) => {
     dummy.position.copy(p); dummy.rotation.set(0, 0, 0);
     dummy.scale.setScalar(0.42); dummy.updateMatrix(); glow.setMatrixAt(i * 2, dummy.matrix);
-    dummy.scale.setScalar(0.95); dummy.updateMatrix(); glow.setMatrixAt(i * 2 + 1, dummy.matrix);
+    dummy.scale.setScalar(1.5); dummy.updateMatrix(); glow.setMatrixAt(i * 2 + 1, dummy.matrix);
   });
   glow.instanceMatrix.needsUpdate = true;
   glow.frustumCulled = false; glow.visible = false; glow.renderOrder = 4;
@@ -428,10 +428,9 @@ export function buildOrchard(kit, def) {
       swing.rotation.z = Math.sin(t * 1.15) * 0.2;
       k += (litTarget - k) * Math.min(1, dt * 1.5);
       if (Math.abs(litTarget - k) < 0.003) k = litTarget;
-      const on = k > 0.004;
-      glow.visible = flies.visible = on;
+      const on = k > 0.004, g = Math.max(k, kit.night.level * 0.9);
+      glow.visible = g > 0.01; glowMat.opacity = g * (0.62 + 0.06 * Math.sin(t * 3.1)); flies.visible = on;
       if (!on) return;
-      glowMat.opacity = k * (0.34 + 0.05 * Math.sin(t * 3.1));
       flyMat.opacity = k * 0.95;
       for (let i = 0; i < FF; i++) {
         const f = flySeed[i];
