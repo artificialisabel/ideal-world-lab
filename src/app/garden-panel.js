@@ -2,7 +2,7 @@ import './garden.css'
 import { icon } from './icons.js'
 import { byId } from './places.js'
 import { varieties, gardenHash, pollinate, gardenName } from './seeds.js'
-import { botanicalPlate } from './botany.js'
+import { botanicalPlate, drawGardenPrint, gardenPrint } from './botany.js'
 
 function plate(seed, style = 'stem') {
   return '<canvas aria-hidden="true" data-botanical="' + seed.id + '" data-style="' + style + '"></canvas>'
@@ -27,7 +27,7 @@ function header() {
     '<button class="close-sheet" aria-label="Close garden">' + icon('close', 17) + '</button></div></div>'
 }
 
-export function gardenPanel(root, { library, visitor, scene, close, chime, walk, goHome }) {
+export function gardenPanel(root, { library, visitor, scene, close, chime, walk, goHome, saveCard, wear }) {
   const store = library.garden(visitor)
   let garden = store.snapshot(), packets = library.packets()
   let selected = Math.max(0, garden.beds.findIndex(bed => !bed))
@@ -37,7 +37,8 @@ export function gardenPanel(root, { library, visitor, scene, close, chime, walk,
   root.innerHTML = header() +
     '<div class="garden-board" role="group" aria-label="Garden beds">' +
     '<div class="garden-sign"><span></span><strong></strong></div>' +
-    '<div class="garden-plots"></div></div>' +
+    '<div class="garden-plots"></div><button class="hud-button" id="garden-keepsakes">' +
+    icon('flower', 17) + ' Print &amp; crown</button></div>' +
     '<section class="garden-drawer" aria-label="Garden tools">' +
     '<div class="garden-page"></div><div class="garden-foot"><button class="quiet-link"></button>' +
     '<span role="status" id="garden-status"></span></div></section>'
@@ -57,6 +58,7 @@ export function gardenPanel(root, { library, visitor, scene, close, chime, walk,
   find('.close-sheet').onclick = close
   find('#garden-share').onclick = () => show('share')
   ledger.onclick = () => show(view === 'library' ? 'bed' : 'library')
+  find('#garden-keepsakes').onclick = () => show('keepsakes')
   if (scene) scene.open(board, plots)
   else board.classList.add('paper-garden')
 
@@ -73,6 +75,7 @@ export function gardenPanel(root, { library, visitor, scene, close, chime, walk,
 
   function drawBeds() {
     sign()
+    find('#garden-keepsakes').hidden = !garden.beds.every(bed => bed?.bloom)
     ledger.querySelector('b').textContent = packets.length + '/25'
     plots.forEach((button, i) => {
       const bed = garden.beds[i], label = bedLabel(bed)
@@ -91,7 +94,8 @@ export function gardenPanel(root, { library, visitor, scene, close, chime, walk,
     garden = store.snapshot()
     scene?.change(garden.beds, type ? { type, index: selected } : null)
     if (bed) chime(byId[varieties[bed.seed].shape.island].pitch)
-    show('bed', saved ? message : 'Kept in this tab until you leave.')
+    const finished = type === 'water' && garden.beds.every(plant => plant?.bloom)
+    show(finished ? 'keepsakes' : 'bed', saved ? message : 'Kept in this tab until you leave.')
   }
 
   function plant(seed) {
@@ -236,6 +240,34 @@ export function gardenPanel(root, { library, visitor, scene, close, chime, walk,
       book.append(button)
     }
     page.append(book)
+    if (library.crown()) action('Remove flower crown', () => changeCrown(null, 'library'), 'flower')
+    back()
+  }
+
+  function changeCrown(beds, next) {
+    const saved = library.wear(beds)
+    wear(beds)
+    if (beds) chime(523.25)
+    const message = beds ? 'Astra is wearing your flowers.' : 'Flower crown removed.'
+    show(next, saved ? message : 'Kept in this tab until you leave.')
+  }
+
+  function showKeepsakes() {
+    pageTitle('Six beds in bloom', 'A full garden', 'Wear these six flowers on Astra’s helmet or save a print for your postcard album.')
+    const title = garden.name || 'The Common Garden'
+    const art = document.createElement('canvas')
+    art.className = 'garden-print'
+    art.setAttribute('role', 'img')
+    const seeds = garden.beds.map(bed => varieties[bed.seed])
+    art.setAttribute('aria-label', title + ' · ' + seeds.map(seed => seed.name).join(', '))
+    drawGardenPrint(art, title, seeds)
+    page.append(art)
+    const matching = library.crown()?.every((bed, i) => bed.seed === garden.beds[i].seed)
+    action(matching ? 'Remove flower crown' : 'Wear flower crown',
+      () => changeCrown(matching ? null : garden.beds, 'keepsakes'), 'flower', true).id = 'wear-crown'
+    const print = action('Save botanical print', () => saveCard(print, () => gardenPrint(art, title),
+      message => { status.textContent = message }), 'download')
+    print.id = 'save-garden-print'
     back()
   }
 
@@ -313,6 +345,7 @@ export function gardenPanel(root, { library, visitor, scene, close, chime, walk,
     else if (view === 'packet') showPacket()
     else if (view === 'share') showShare()
     else if (view === 'library') showLibrary()
+    else if (view === 'keepsakes') showKeepsakes()
     else if (view === 'compost') {
       pageTitle('Bed ' + (selected + 1), 'Make room?', 'Composting clears this bed. The packets in your seed library are yours to keep.')
       action('Clear this bed', () => setBed(null, null, 'Composted. The bed is ready.'), 'sprout', true)

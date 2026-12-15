@@ -101,6 +101,11 @@ export function createSeedLibrary() {
   return {
     garden, packets,
     keepSeed: id => write('seeds/' + id, '1'),
+    crown() {
+      const saved = readGardenLink(read('crown') || '')
+      return saved?.beds.every(bed => bed?.bloom) ? saved.beds : null
+    },
+    wear: beds => write('crown', beds ? gardenHash({ beds }) : ''),
     ownsKey: key => key === null || key.startsWith(prefix),
   }
 }

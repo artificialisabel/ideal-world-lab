@@ -79,5 +79,5 @@ export function createNavigator() {
     const blink=t%4.8
     for(const e of eyes)e.scale.y=.063*(blink>4.63?Math.max(.13,Math.abs(blink-4.715)/.085):1)
   }
-  return {group,update,setScarf(hex){scarlet.color.setHex(hex)}}
+  return {group,head,update,setScarf(hex){scarlet.color.setHex(hex)}}
 }

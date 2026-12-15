@@ -212,7 +212,7 @@ export function createAircraft() {
     red.color.setHex(paint.body);orange.color.setHex(paint.trim);linen.color.setHex(paint.wing)
     teal.color.setHex(paint.keel);cream.color.setHex(paint.cream);scarf.material.color.setHex(paint.body)
   }
-  return { group:craft,body,update,setLivery,instruments:panel.update,
+  return { group:craft,body,pilot,update,setLivery,instruments:panel.update,
     setParked(value){parked=value;pilot.visible=!parked&&!cockpit;panel.group.visible=cockpit&&!parked},
     setCockpit(value){cockpit=value;pilot.visible=!parked&&!cockpit;panel.group.visible=cockpit&&!parked},
   }

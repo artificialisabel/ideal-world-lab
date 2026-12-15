@@ -67,3 +67,5 @@ At a jetty, **Ferry bell** or F opens the local sailing. The ferry symbol in the
 Use **Garden** in the flight tools, or walk to the Common Garden on Canopy Orchard. Pick a bed, plant a packet and water the sprouts. Select a flower in bloom and choose **Cross-pollinate** to bring pollen from another bed. The new packet takes its shape from the first flower and its color from the second. Your seed library shows the recipes for all 25 varieties.
 
 Choose **Share** to name your garden and copy a link with all six beds. Each visitor can collect seeds, tend their copy and send a fresh link back. Home beds and visited gardens are saved separately in this browser. The [illustrated edition](https://artificialisabel.github.io/ideal-world-lab/?view=atlas) includes the same seed library.
+
+When all six beds bloom, open **Print & crown** to save a botanical illustration or weave the flowers into a crown. Astra wears it on walks and in the Sunlark. You can remove it from the seed library even after you replant the beds.

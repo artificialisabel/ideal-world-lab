@@ -13,6 +13,7 @@ import { getLivery } from '../app/courses.js'
 import { createSkyPost } from './post.js'
 import { createShore } from './shore.js'
 import { createGarden } from './garden.js'
+import { createGarland } from './flowers.js'
 import { byId, gridRef } from '../app/places.js'
 
 const clamp = T.MathUtils.clamp
@@ -72,6 +73,8 @@ export async function openScene(host, options) {
   let width=1,height=1, photoAz=0, photoEl=.31,photoDist=73, drag=null
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const garden=createGarden(world,scene,sky,options.beds,reduced)
+  const setCrown=createGarland(world.kit,shore.avatar.head,plane.pilot)
+  setCrown(options.crown)
   const aim=new T.Vector3(), eye=new T.Vector3(), target=new T.Vector3(), desired=new T.Vector3()
   const focus=new T.Vector3(), right=new T.Vector3(), viewAxis=new T.Vector3(), temp=new T.Vector3()
   const photoTarget=new T.Vector3()
@@ -292,7 +295,15 @@ export async function openScene(host, options) {
   function openPhoto() {
     if(mode!=='flight'&&mode!=='shore') return
     resetView();photoFrom=mode;mode='photo';flight.clear();shore.clear()
-    if(photoFrom==='shore'){shore.avatar.group.visible=true;photoTarget.copy(shore.state.pos);photoTarget.y+=.98;photoDist=5.2;photoAz=shore.state.yaw+Math.PI+.37;photoEl=.22;updateProjection();return}
+    if(photoFrom==='shore'){
+      shore.avatar.group.visible=true
+      photoTarget.copy(shore.state.pos);photoTarget.y+=.98
+      const portrait=shore.portrait(photoTarget)
+      photoDist=portrait.distance;photoAz=portrait.azimuth;photoEl=portrait.elevation
+      shore.avatar.group.rotation.y=photoAz-Math.PI-.18
+      updateProjection()
+      return
+    }
     const place=byId[state.nearest]
     const distance=state.pos.distanceTo(temp.set(place.x,place.y,place.z))
     if(distance<61) {
@@ -562,7 +573,7 @@ export async function openScene(host, options) {
       filename:'Common Sky — '+title.replace(/[\/:*?"<>|]/g,'-')+'.png'}
 
   }
-  return {garden,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
+  return {garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get photoIsland(){return festival?'haven':photoFrom==='shore'?shore.state.id:photoFrom==='ferry'?ferry.state.from:state.nearest},
     get skyName(){return skies[sky.preset].name},get skyIndex(){return sky.preset},

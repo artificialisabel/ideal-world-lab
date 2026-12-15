@@ -247,5 +247,39 @@ export function createShore(world,scene) {
     else state.elevation=clamp(state.elevation+dy*.004,.12,1.20)
   }
   function zoom(factor){state.zoom=clamp(state.zoom*factor,4.2,16)}
-  return {state,avatar,held,stick,padFor,headroom,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,update,orbit,zoom}
+
+  // Try the shoulders first. A center ray alone can miss a sign across the
+  // visor or put the near edge of a roof through one side of the frame.
+  function portrait(target) {
+    const point = new T.Vector3(), eye = new T.Vector3()
+    const preferred = state.yaw + Math.PI
+    let best, score = -Infinity
+    for (const offset of [.35,-.35,0,.76,-.76,1.2,-1.2,1.75,-1.75,2.4,-2.4,Math.PI]) {
+      const azimuth = preferred + offset
+      const x = Math.sin(azimuth), z = Math.cos(azimuth)
+      for (const elevation of [.16,.4,.67]) {
+        const direction = new T.Vector3(x * Math.cos(elevation),Math.sin(elevation),z * Math.cos(elevation))
+        eye.copy(target).addScaledVector(direction, 4.38)
+        const distance = Math.max(.2, map.cameraDistance(target,eye) - .38)
+        if (distance <= 1.4 && score > 0) continue
+        eye.copy(target).addScaledVector(direction, distance)
+        let clear = true
+        for (const [height, side] of [[1.55,-.48],[1.55,.48],[.94,0],[.94,-.51],[.94,.51],[.18,-.31],[.18,.31]]) {
+          point.set(pos.x + z * side, pos.y + height, pos.z - x * side)
+          if (map.cameraDistance(point, eye) < point.distanceTo(eye) - .06) {
+            clear = false
+            break
+          }
+        }
+        const value = distance - Math.abs(offset) * .35 - elevation * 2.65 - (clear ? 0 : 5)
+        if (value > score) {
+          best = { azimuth, elevation, distance: Math.max(1.6, distance) }
+          score = value
+        }
+        if (clear && distance >= 3.9 && Math.abs(offset) < .5 && elevation < .2) return best
+      }
+    }
+    return best
+  }
+  return {state,avatar,held,stick,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,update,orbit,zoom}
 }

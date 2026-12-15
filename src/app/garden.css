@@ -38,6 +38,8 @@ dialog.garden-dialog::backdrop { background:transparent; backdrop-filter:none; }
 .garden-tools .close-sheet { margin-left:12px; }
 #seeds-open b { font:500 10px var(--mono); color:#586349; }
 .garden-board { position:relative; overflow:hidden; }
+#garden-keepsakes { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); white-space:nowrap; }
+.garden-print { display:block; height:min(34dvh,290px); max-width:100%; margin:auto; object-fit:contain; }
 .garden-sign { position:absolute; top:25px; left:var(--side); max-width:85%; background:#f9f5e7f2; border-radius:4px; padding:13px 19px; box-shadow:0 3px 12px #24342a22; pointer-events:none; }
 .garden-sign span,.garden-kicker,.garden-specimen span { color:#914425; text-transform:uppercase; letter-spacing:.09em; font:500 10px var(--mono); }
 .garden-sign strong { font:400 30px/1.08 var(--serif); display:block; margin-top:3px; overflow-wrap:anywhere; }
@@ -106,6 +108,9 @@ dialog.garden-dialog::backdrop { background:transparent; backdrop-filter:none; }
   .garden-sign strong { font-size:22px; }
   .garden-page { padding:15px 18px; }
   .garden-page h3 { margin:3px 0 6px; font-size:33px; }
+  .garden-print { width:85px; height:auto; float:right; margin-left:10px; }
+  .garden-page:has(.garden-print)>.primary,.garden-page:has(.garden-print)>.secondary { width:calc(100% - 98px); }
+  #garden-keepsakes { bottom:7px; min-height:29px; padding:4px 12px; }
   .garden-page p { font-size:13px; margin-bottom:9px; }
   .garden-page .garden-hint { padding-top:9px; }
   .seed-rack { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }

@@ -316,7 +316,8 @@ function openGarden() {
   clearTimeout(noteTimer)
   openPanel('garden','','garden-dialog')
   cleanup=gardenPanel(els['panel-inner'], {
-    library, visitor:visitingGarden, scene:sim?.garden, close:closePanel,
+    library, visitor:visitingGarden, scene:sim?.garden, close:closePanel, saveCard,
+    wear:beds=>sim?.setCrown(beds),
     chime:note=>sound.chime(note), walk:sim?()=>land('orchard','orchard-garden'):null,
     goHome(){
       visitingGarden=null
@@ -480,14 +481,14 @@ function leavePhoto() {
 }
 click('photo-open',enterPhoto);click('photo-close',leavePhoto)
 click('sky-cycle',()=>{els['sky-label'].textContent=sim.cycleSky();log.sky=sim.skyIndex;saveLog(log)})
-async function saveCard(button,take=()=>sim.takePostcard()){
+async function saveCard(button,take=()=>sim.takePostcard(),notify=showNotice){
   button.disabled=true
   try{
     const photo=await take()
     downloadImage(photo.blob,photo.filename)
-    try{await keepPhoto(photo);showNotice('Postcard saved to your album and downloads.')}
-    catch{showNotice('Postcard downloaded. Album storage is unavailable.')}
-  }catch{showNotice('Your browser could not save this postcard.')}
+    try{await keepPhoto(photo);notify('Postcard saved to your album and downloads.')}
+    catch{notify('Postcard downloaded. Album storage is unavailable.')}
+  }catch{notify('Your browser could not save this postcard.')}
   finally{button.disabled=false}
 }
 album=createAlbum({sheet,cleanup:fn=>{cleanup=fn},notify:showNotice,canPhotograph:()=>!!sim,
@@ -782,7 +783,10 @@ window.addEventListener('hashchange',()=>{
   }else if(document.body.dataset.edition==='atlas'&&incoming)editChart()
 })
 window.addEventListener('storage',event=>{
-  if(library.ownsKey(event.key)&&modal!=='garden')sim?.garden.sync(homeGarden.snapshot().beds)
+  if(library.ownsKey(event.key)){
+    sim?.setCrown(library.crown())
+    if(modal!=='garden')sim?.garden.sync(homeGarden.snapshot().beds)
+  }
   if(event.key!=='common-sky-log-v1')return
   const {livery,cockpit,eyeLevel,quality,sky,sound:wasOn}=log
   refreshLog(log);progress();postalStatus();soundUI()
@@ -828,7 +832,7 @@ if(paperEdition){
   if(!guestChart&&!visitingGarden)atlas(preview)
 }else try {
   const {openScene}=await import('./astra/scene.js')
-  sim=await openScene(els.world,{log,beds:homeGarden.snapshot().beds,chart:currentChart,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail,onRecovery:recoverGraphics})
+  sim=await openScene(els.world,{log,beds:homeGarden.snapshot().beds,crown:library.crown(),chart:currentChart,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail,onRecovery:recoverGraphics})
   for(const beacon of sim.world.beacons)beacon.setLit(log.lit.includes(beacon.id))
   els['cover-ferry'].textContent='Ride the ferry';els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=resumeLabel()
   document.body.dataset.renderer=sim.backend

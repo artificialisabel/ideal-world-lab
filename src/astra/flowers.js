@@ -72,6 +72,43 @@ export function buildPlant(kit, bed) {
   return b.build(kit.materials.canvas)
 }
 
+// The garland repeats the six beds around the helmet. Both pilots share a
+// single mesh geometry, scaled to suit the walking and seated figures.
+export function createGarland(kit, head, pilot) {
+  let worn, seated, design = ''
+  return function setCrown(beds) {
+    const key = beds ? beds.map(bed => bed.seed).join('.') : ''
+    if (key === design) return
+    if (worn) {
+      worn.removeFromParent()
+      seated.removeFromParent()
+      worn.geometry.dispose()
+      worn = seated = null
+    }
+    design = key
+    if (!beds) return
+    const b = new kit.Builder()
+    b.torus(.29, .023, 6, 28, { rot: [Math.PI / 2, 0, 0], color: 0x396237 })
+    for (let i = 0; i < 12; i++) {
+      const angle = i * circle / 12
+      const seed = varieties[beds[i % 6].seed]
+      b.push({ rot: [0, angle, 0] })
+      b.ball(.093, 0, { pos: [.079, .003, .282], scale: [1.25, .4, .6], rot: [0, .27, .23], color: 0x63973d })
+      b.push({ pos: [0, .012, .311] })
+      flowerHead(b, seed, i % 2 ? .099 : .081, .41, 0)
+      b.pop()
+      b.pop()
+    }
+    worn = b.build(kit.materials.canvas)
+    worn.position.set(0, .218, .012)
+    head.add(worn)
+    seated = worn.clone()
+    seated.position.set(0, 1.218, .49)
+    seated.scale.setScalar(.81)
+    pilot.add(seated)
+  }
+}
+
 export function buildBee(kit) {
   const b = new kit.Builder()
   b.ball(.097, 1, { scale: [1.34, 1, 1], color: 0xffbe31 })
