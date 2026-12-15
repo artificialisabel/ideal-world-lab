@@ -1,4 +1,8 @@
 const paths = {
+  seat: '<path d="M3 5h18v6H3zM6 11v4m12-4v4M2 15h20v2H2zm3 2v4m14-4v4"/>',
+  bowl: '<path d="M2 11h20c0 5-4 9-10 9S2 16 2 11ZM8 22h8M7 8c2-3-2-3 0-5m5 5c2-3-2-3 0-6m5 6c2-3-2-3 0-5"/>',
+  kite: '<path d="m14 2 7 5-3 12L5 9l9-7ZM5 9l16-2m-7-5 4 17c-2 5-7-4-10 1l-1 2"/>',
+  meteor: '<path d="M20 3 9 14m5-11-4 4m11 2-5 5M7 11l1.7 4.3L13 17l-4.3 1.7L7 23l-1.7-4.3L1 17l4.3-1.7L7 11Z"/>',
   paw: '<ellipse cx="4" cy="10" rx="1.6" ry="2.4"/><ellipse cx="9" cy="5.5" rx="1.6" ry="2.4"/><ellipse cx="15" cy="5.5" rx="1.6" ry="2.4"/><ellipse cx="20" cy="10" rx="1.6" ry="2.4"/><path d="M5 18c0-2 5-7 7-7s7 5 7 7c0 5-5 2-7 2s-7 3-7-2Z"/>',
   music: '<path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="2.6"/><ellipse cx="17.5" cy="14.5" rx="3.5" ry="2.6"/>',
   stop: '<rect x="5" y="5" width="14" height="14" rx="1"/>',

@@ -70,8 +70,6 @@ Choose **Share** to name your garden and copy a link with all six beds. Each vis
 
 When all six beds bloom, open **Print & crown** to save a botanical illustration or weave the flowers into a crown. Astra wears it on walks and in the Sunlark. You can remove it from the seed library even after you replant the beds.
 
-Fill all six beds with flowers to print a botanical keepsake or wear your own blooms as a crown. The crown travels with Astra on foot and in flight. You can take it off in the seed library.
-
 ## Islanders and errands
 
 Open **Notebook → Islanders & errands** on foot, or use **Field atlas → Pilot log**. Visit an islander and stop beside them to listen. The notebook keeps their words in this browser. Choose **Captions** to move speech from the world to a readable strip above the scene.
@@ -86,14 +84,18 @@ Play a tune by tapping the brass tubes or pressing **1–8**. Select any of the 
 
 ## After dark
 
-Choose **Field atlas → Pilot log → After dark** to visit the Harbor dance or the Rain Archive at Blue hour. Join the circle at the Commons Well and turn sound on to hear the band. If you have a tune saved from the Teahouse, you can request it on fiddle. Step away to stop dancing.
+Choose **Field atlas → Pilot log → [After dark](https://artificialisabel.github.io/ideal-world-lab/#evening)** for five evening stops. Join the circle at the Commons Well and turn sound on to hear the band. If you have a tune saved from the Teahouse, you can request it on fiddle. Step away to stop dancing.
+
+When the sky whale circles the Harbor, listen for her answer to the fiddle. You can also join supper at Canopy Orchard, watch the kite lanterns at Windward Mill or count meteors from Starfall. With sound on, each falling star rings a little bell in the direction it appears.
 
 On the Bedtime Rug, Sefa reads to whoever comes by. The first story changes each day. Stay for the next one or return to morning from **After dark**.
+
+There are nine seats, from a cushion at Fable’s feet to a swing under the great tree. Open **Notebook → Places to sit** for a guided walk, or choose **Sit** when you find one. Press **X** to sit or stand, **V** to change the view. Walking also stands you up.
 
 Ballast waits by the jetty. When the little dog comes along on a walk, open the postcard camera and choose **With Ballast** for a portrait together.
 
 ## The reading room
 
-Choose **Read along** at the Bedtime Rug, or find the reading room in the pilot log. Swipe or use the arrow keys to turn the pages of [The Snail Who Was Early](https://artificialisabel.github.io/ideal-world-lab/#book=snail) and four other books. Each has its own share link.
+Choose **Read along** at the Bedtime Rug, or find the reading room in the pilot log. Swipe or use the arrow keys to turn the pages of [The Snail Who Was Early](https://artificialisabel.github.io/ideal-world-lab/#book=snail) and five other books. Each has its own share link. The Host tells [The Kettle That Was a Mountain](https://artificialisabel.github.io/ideal-world-lab/#book=kettle) if you sit on the gold cushion at the Teahouse.
 
 **Make a paper book** prepares a single illustrated print sheet in A4 or US Letter size. The folding directions are beside the preview. You can also make the books in the illustrated edition.

@@ -118,7 +118,7 @@ export async function openScene(host, options) {
   }
   function updateProjection() {
     camera.clearViewOffset()
-    camera.fov=mode==='flight'&&cockpit?clamp(2*Math.atan(.48/camera.aspect)*180/Math.PI,76,114):['flight','landing'].includes(mode)?57:mode==='shore'?(shore.state.eyeLevel?65:54):mode==='ferry'?55:mode==='photo'?46:43
+    camera.fov=mode==='flight'&&cockpit?clamp(2*Math.atan(.48/camera.aspect)*180/Math.PI,76,114):['flight','landing'].includes(mode)?57:mode==='shore'?(shore.state.firstPerson?65:54):mode==='ferry'?55:mode==='photo'?46:43
     if(mode==='stars')camera.fov=clamp((camera.aspect<1?2*Math.atan(.62/camera.aspect)*180/Math.PI:46)*watchZoom,20,116)
     if(mode==='cover') {
       const portrait=width<=650 || width/height<.95
@@ -184,9 +184,9 @@ export async function openScene(host, options) {
   }
   function shoreCamera(dt,immediate=false) {
     const s=shore.state
-    shore.avatar.group.visible=!s.eyeLevel
-    if(s.eyeLevel){
-      camera.position.copy(s.pos);camera.position.y+=1.50
+    shore.avatar.group.visible=!s.firstPerson
+    if(s.firstPerson){
+      camera.position.copy(shore.avatar.group.position);camera.position.y+=1.50
       const cp=Math.cos(s.eyePitch)
       target.set(-Math.sin(s.azimuth)*cp,Math.sin(s.eyePitch),-Math.cos(s.azimuth)*cp).add(camera.position)
       camera.up.copy(up);camera.lookAt(target);sky.lightAt(s.pos)
@@ -196,6 +196,13 @@ export async function openScene(host, options) {
     if(s.near?.id==='archive-bedtime' && world.bedtime.active) {
       target.lerp(world.bedtime.position,.58)
       target.y=s.pos.y+1.2
+    }
+    if(s.seated) {
+      target.copy(shore.avatar.group.position)
+      target.y+=1.18
+      const ahead=s.seated.id==='orchard-swing' ? 0 : s.seated.id==='archive-rug' ? 1.46 : 1.1
+      target.x-=Math.sin(s.yaw)*ahead
+      target.z-=Math.cos(s.yaw)*ahead
     }
     if(s.dancing){
       target.lerp(world.dance.position,.70)
@@ -237,7 +244,7 @@ export async function openScene(host, options) {
     landing=null;mode='flight';flight.plot(id);updateProjection();dirty=true
   }
   function setEyeLevel(value){
-    shore.state.eyeLevel=value;dirty=true;updateProjection()
+    shore.state.gazing=false;shore.state.eyeLevel=value;dirty=true;updateProjection()
     if(mode==='shore')shoreCamera(0,true)
   }
   function setCockpit(value){cockpit=value;resetView();updateProjection();if(mode==='flight')chaseCamera(0)}
@@ -337,12 +344,12 @@ export async function openScene(host, options) {
   }
   function composePortrait(together) {
     pairPortrait = together && dogNearby()
-    photoTarget.copy(shore.state.pos)
+    photoTarget.copy(shore.avatar.group.position)
     if(pairPortrait)photoTarget.lerp(world.dog.position,.5)
     photoTarget.y+=pairPortrait ? .85 : .98
     const portrait=shore.portrait(photoTarget,pairPortrait?world.dog.position:null,camera.aspect,post.boxes[shore.state.id])
     photoDist=portrait.distance;photoAz=portrait.azimuth;photoEl=portrait.elevation
-    shore.avatar.group.rotation.y=photoAz-Math.PI-.18
+    if(!shore.state.seated)shore.avatar.group.rotation.y=photoAz-Math.PI-.18
     dirty=true
   }
   function openPhoto() {
@@ -523,7 +530,12 @@ export async function openScene(host, options) {
     } else if(mode==='ferry'){ferry.cameraView(camera,width/height<1);sky.lightAt(ferry.state.position)}
     else if(mode==='stars'){bearings=telescopeCamera()}
     else if(mode==='landing') {if(!paused)approachPad(dt)}
-    else if(mode==='shore'){if(!paused)shore.update(dt,elapsed);shoreCamera(dt)}
+    else if(mode==='shore'){
+      const first=camera.fov===65
+      if(!paused)shore.update(dt,elapsed)
+      if(first!==shore.state.firstPerson)updateProjection()
+      shoreCamera(dt,first!==shore.state.firstPerson)
+    }
     else {
       postcardCamera();camera.position.copy(eye);camera.lookAt(target)
     }
@@ -531,8 +543,9 @@ export async function openScene(host, options) {
     walkingLight()
     world.folk.setListening(mode==='shore' && !shore.state.dancing && shore.state.goTo!=='dance')
     world.update(paused?0:dt,elapsed)
+    if(shore.state.seated)shore.syncSeat()
     if(mode==='photo' && pairPortrait && !festival) world.dog.group.rotation.y=photoAz+.16
-    if(world.avatar?.lookAt) world.avatar.lookAt(mode==='ferry'?ferry.state.position:mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.state.pos:plane.group.position)
+    if(world.avatar?.lookAt) world.avatar.lookAt(mode==='ferry'?ferry.state.position:mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.avatar.group.position:plane.group.position)
     sky.update(elapsed,camera);constellation.update(elapsed,camera,sky.preset===2,mode==='stars')
     aurora.update(elapsed,camera,sky.preset===2&&options.log.lit.length===5,reduced)
     renderer.render(scene,camera)
@@ -629,6 +642,10 @@ export async function openScene(host, options) {
 
   }
   return {dogNearby,composePortrait,chimes,garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
+    panFor(position) {
+      right.setFromMatrixColumn(camera.matrixWorld,0)
+      return clamp(right.dot(temp.subVectors(position,camera.position).normalize()),-1,1)
+    },
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get photoIsland(){return festival?'haven':photoFrom==='shore'?shore.state.id:photoFrom==='ferry'?ferry.state.from:state.nearest},
     get skyName(){return skies[sky.preset].name},get skyIndex(){return sky.preset},

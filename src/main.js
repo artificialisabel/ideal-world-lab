@@ -21,7 +21,7 @@ import { createSoundscape } from './astra/sound.js'
 import { createSeedLibrary, readGardenLink } from './app/seeds.js'
 import { books, readBookLink } from './app/storybooks/stories.js'
 import { libraryView } from './app/storybooks/library.js'
-import { evening } from './app/evening.js'
+import { evening, eveningStops } from './app/evening.js'
 import { loadTune, readTune, blank } from './app/tunes.js'
 import { chimePanel } from './app/chime-panel.js'
 import { gardenPanel } from './app/garden-panel.js'
@@ -170,9 +170,11 @@ function frame(state,marker,sceneMode,walk,bearings) {
       const site=sim.world.places.find(s=>s.id===id)
       return site&&here.distanceTo(site.position)<site.radius*1.3
     }
+    const whale=sim?.world.whale
     sound.update(isFlight?state.speed:0,isFlight&&!modal,{
       dance:!modal && (isWalk || isFlight || sailing || mode==='photo') ? sim?.world.dance : null,
       bandDistance:sim && here.distanceTo(sim.world.dance.position),score:bandRequest,
+      whaleChoir:whale?.listening,whalePan:whale?.listening>.1 ? sim.panFor(whale.position) : 0,
       island,lit:log.lit,night:isStars||sim?.skyIndex===2,distance:isStars||sceneMode==='cover'?12:Math.hypot(here.x-p.x,here.z-p.z),
       steps:isWalk&&!modal?walk.speed:0,chimes:closeTo('mill-chimes'),whale:closeTo('sky-whale'),
     })
@@ -189,30 +191,40 @@ function frame(state,marker,sceneMode,walk,bearings) {
       dogIsland=walk.id
       sound.bark()
     }
-    if(els['shore-eye'].getAttribute('aria-pressed')!==String(log.eyeLevel)){
-      els['shore-eye'].setAttribute('aria-pressed',String(log.eyeLevel))
-      els['shore-eye'].lastElementChild.textContent=log.eyeLevel?'Follow view':'Eye level'
+    if(els['shore-eye'].getAttribute('aria-pressed')!==String(walk.firstPerson)){
+      els['shore-eye'].setAttribute('aria-pressed',String(walk.firstPerson))
+      els['shore-eye'].lastElementChild.textContent=walk.firstPerson?'Follow view':'Eye level'
     }
     if(walk.near&&shoreNearby?.id!==walk.near.id)els['navigation-status'].textContent=walk.near.name+' is within reach.'
     shoreNearby=walk.near
     const pier=sim.world.landingPads.find(p=>p.id===walk.id)?.shore
-    const listening = walk.near?.id==='archive-bedtime' && sim.world.bedtime.active
+    const kettle=walk.seated?.id==='teahouse'
+    const listening = kettle || (walk.near?.id==='archive-bedtime' && sim.world.bedtime.active)
+    const gathering=eveningStops.some(stop=>stop.site===walk.near?.id)
     const danceRange=walk.id==='haven'?walk.pos.distanceTo(sim.world.dance.position):Infinity
-    els['shore-ferry'].hidden=walk.dancing || listening || danceRange<3.6||!pier||Math.hypot(walk.pos.x-pier.x,walk.pos.z-pier.z)>5.5
-    els['shore-dance'].hidden=!walk.dancing && (danceRange>6.7 || !els['shore-ferry'].hidden)
+    els['shore-ferry'].hidden=walk.dancing || walk.seated || gathering || danceRange<3.6||!pier||Math.hypot(walk.pos.x-pier.x,walk.pos.z-pier.z)>5.5
+    els['shore-dance'].hidden=!walk.dancing && !gathering && (danceRange>6.7 || !els['shore-ferry'].hidden)
     if(walk.dancing && sim.skyIndex===0)walk.dancing=false
     if(els['shore-dance'].getAttribute('aria-pressed')!==String(walk.dancing)){
       updateCaptions()
       els['shore-dance'].setAttribute('aria-pressed',String(walk.dancing))
       els['shore-dance'].lastElementChild.textContent=walk.dancing?'Stop dancing':'After dark'
     }
-    const deliver=postOffice.recipientWithinReach(),box=!listening && postOffice.atBox(walk.id)
-    els['shore-interact'].hidden=!walk.near
+    const deliver=postOffice.recipientWithinReach(),box=!walk.seated && !listening && postOffice.atBox(walk.id)
+    const sit=els['shore-sit']
+    sit.hidden=!walk.seat
+    if(walk.seat) {
+      sit.title=walk.seated?'Stand up (X)':walk.seat.name+' (X)'
+      sit.setAttribute('aria-pressed',String(!!walk.seated))
+      sit.querySelector('span:nth-child(2)').textContent=walk.seated?'Stand':'Sit'
+    }
+    if(kettle)shoreNearby={id:'kettle-story'}
+    els['shore-interact'].hidden=!shoreNearby
     els['shore-mail'].hidden=!deliver&&!box
     els['shore-mail-label'].textContent=deliver?'Deliver parcel':'Sky post'
-    els['shore-approach'].hidden=walk.dancing || (!walk.near&&!box&&!deliver) || !!modal
-    if(walk.near)els['flight-hint'].hidden=true
-    if(walk.near)els['shore-prompt'].textContent=listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
+    els['shore-approach'].hidden=walk.dancing || (!shoreNearby&&!box&&!deliver&&!walk.seat) || !!modal
+    if(shoreNearby || walk.seated)els['flight-hint'].hidden=true
+    if(shoreNearby)els['shore-prompt'].textContent=listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
     return
   }
   if(mode!=='flight'||sceneMode!=='flight') return
@@ -395,10 +407,10 @@ function islanders(island=currentIsland()) {
     visit:person=>land(person.island,person),
     setCaptions:enabled=>{log.captions=enabled;saveLog(log);updateCaptions()}})
 }
-function readingRoom(selected,readAlong=false) {
+function readingRoom(selected,readAlong=false,firstPage=0) {
   const bedtime=sim?.world.bedtime
   const start=selected || books.find(book=>book.title===bedtime?.title) || books[Math.floor(Date.now()/86400000)%books.length]
-  const leaf=readAlong && bedtime?.active ? Math.max(0,bedtime.line+1) : 0
+  const leaf=readAlong && bedtime?.active ? Math.max(0,bedtime.line+1) : firstPage
   openPanel('reading','','book-dialog')
   cleanup=libraryView(els['panel-inner'],{start,leaf,close:closePanel})
   $('.close-sheet').focus({preventScroll:true})
@@ -423,17 +435,20 @@ function changeLight(index) {
   saveLog(log)
 }
 function afterDark() {
+  if(!sim)return
   evening({sheet,log,read:()=>readingRoom(),bedtime:sim.world.bedtime,
-    hearStory:()=>{changeLight(2);land('archive','archive-bedtime')},
-    join:({score,sound:enabled})=>{
+    visit:({site,island,seat},enabled,score)=>{
       log.sound=sound.enable(enabled)
       soundUI()
-      bandRequest=score
-      log.playOwn=!!score
-      log.eyeLevel=false
-      sim.setEyeLevel(false)
+      const dance=site==='haven-well'
+      if(dance) {
+        bandRequest=score
+        log.playOwn=!!score
+        log.eyeLevel=false
+        sim.setEyeLevel(false)
+      }
       changeLight(2)
-      land('haven','dance')
+      land(island,dance?'dance':seat?'seat:'+seat:site)
     },
     daylight:()=>changeLight(0),
     openChimes:()=>openChimes(),
@@ -682,8 +697,9 @@ document.addEventListener('keydown',e=>{
     if(e.code==='Escape'){e.preventDefault();pause()}
     if(e.code==='KeyL'){e.preventDefault();depart()}
     if(e.code==='KeyV'){e.preventDefault();els['shore-eye'].click()}
-    if(log.eyeLevel&&(e.code==='PageUp'||e.code==='PageDown')){e.preventDefault();sim.shore.orbit(0,e.code==='PageUp'?-20:20)}
+    if(sim.shore.state.firstPerson&&(e.code==='PageUp'||e.code==='PageDown')){e.preventDefault();sim.shore.orbit(0,e.code==='PageUp'?-20:20)}
     if(e.code==='KeyF'&&!els['shore-ferry'].hidden){e.preventDefault();els['shore-ferry'].click()}
+    if(e.code==='KeyX'&&!els['shore-sit'].hidden){e.preventDefault();els['shore-sit'].click()}
     if(e.code==='KeyJ'){e.preventDefault();journal(sim.shore.state.id)}
     if(e.code==='KeyP'){e.preventDefault();enterPhoto()}
     if(e.code==='KeyE'){
@@ -753,14 +769,23 @@ function arrived(id,resumed=false) {
 function walkToVisit(island,id) {
   if(id==='dance'){
     sim.shore.joinDance()
-    hint('Walking to the Commons Well',2400)
+    hint('Walk in any direction to leave the dance.',3800)
   } else if(typeof id==='object') {
     sim.shore.visitPerson(id)
     hint('Walking to '+id.who.split(',')[0],2600)
+  } else if(id.startsWith('seat:')) {
+    const seat=sim.world.seats.find(s=>s.id===id.slice(5))
+    sim.shore.sit(seat.id)
+    hint('Walking to a seat · '+seat.name,2600)
   } else if(id==='postbox') {
     const box=sim.post.boxes[island]
     sim.shore.walkTo(box.x,box.z)
-  } else sim.shore.visit(id)
+  } else {
+    sim.shore.visit(id)
+    if(sim.skyIndex===2 && eveningStops.some(stop=>stop.site===id)) {
+      hint('Walking to '+sim.shore.state.locations.find(p=>p.id===id).name,2400)
+    }
+  }
 }
 function shoreCount() {
   if(sim.shore.state.id==='teahouse'){
@@ -785,6 +810,7 @@ function journal(id) {
     sheet('journal','Cloudtop Teahouse','<p>Through the moon gate, someone keeps the kettle warm. Try the brass chimes beside the pavilion.</p>' +
       '<div class="sheet-actions"><button id="chime-walk" class="primary">Walk to the chimes ' + icon('arrow',14) + '</button></div>')
     $('.sheet-actions').append(locals)
+    offerSeats(id)
     $('#chime-walk').onclick=()=>land('teahouse','cloud-chimes')
     return
   }
@@ -805,10 +831,33 @@ function journal(id) {
   }
   sheet('journal','Island notebook',notebookRows(id,sim.world.places,log.discoveries))
   $('.journal-list').before(locals)
+  offerSeats(id)
   document.querySelectorAll('[data-read]').forEach(button=>button.onclick=()=>readDiscovery(sim.world.places.find(p=>p.id===button.dataset.read)))
   document.querySelectorAll('[data-visit]').forEach(button=>button.onclick=()=>land(id,button.dataset.visit))
 }
+function offerSeats(id) {
+  const seats=sim.world.seats.filter(s=>s.island===id)
+  if(!seats.length)return
+  const list=document.createElement('div')
+  list.className='journal-seats'
+  list.innerHTML='<h3>Places to sit</h3>'
+  for(const seat of seats) {
+    const button=document.createElement('button')
+    button.className='secondary'
+    button.dataset.seat=seat.id
+    button.innerHTML=icon('seat',15)+' '+seat.name
+    button.onclick=()=>land(id,'seat:'+seat.id)
+    list.append(button)
+  }
+  $('.sheet').append(list)
+}
 function readDiscovery(p) {
+  if(p.id==='kettle-story'){
+    const book=books.find(b=>b.id==='kettle')
+    const line=sim.world.folk.speaking?.line
+    readingRoom(book,false,Math.max(0,book.pages.findIndex(p=>p.text===line)))
+    return
+  }
   if(p.id==='archive-bedtime' && sim?.world.bedtime.active && mode==='shore' && sim.shore.state.near?.id===p.id){
     if(!log.discoveries.includes(p.id)){log.discoveries.push(p.id);saveLog(log);shoreCount()}
     readingRoom(null,true)
@@ -837,7 +886,7 @@ function readDiscovery(p) {
     visit.onclick=()=>land('teahouse')
     $('.sheet-actions').prepend(visit)
   }
-  if(sim && (p.id==='haven-well'||p.id==='archive-bedtime')){
+  if(sim && eveningStops.some(stop=>stop.site===p.id)){
     const danceButton=document.createElement('button')
     danceButton.className='secondary'
     danceButton.innerHTML=icon('music',15)+' After dark'
@@ -969,8 +1018,14 @@ click('shore-ferry',()=>{
   sound.chime(byId[sim.shore.state.id].pitch*.6)
   timetable(sim.shore.state.id)
 })
+click('shore-sit',()=>{
+  const {seat,seated}=sim.shore.state
+  if(seated)sim.shore.stand()
+  else if(seat)sim.shore.sit(seat.id)
+  els.viewport.focus({preventScroll:true})
+})
 click('shore-eye',()=>{
-  log.eyeLevel=!log.eyeLevel;saveLog(log);sim.setEyeLevel(log.eyeLevel)
+  log.eyeLevel=!sim.shore.state.firstPerson;saveLog(log);sim.setEyeLevel(log.eyeLevel)
   if(log.eyeLevel)hint(coarse?'Drag the view to look around.':'Drag to look around. Arrow keys turn and walk.',3500)
 })
 click('take-off',depart);click('shore-pause',pause);click('shore-photo',enterPhoto)
@@ -985,7 +1040,8 @@ window.addEventListener('hashchange',()=>{
   if(visitingGarden&&modal==='garden')closePanel()
   visitingGarden=gardenLink
   if(visitingGarden)openGarden()
-  if(guestBook)readingRoom(guestBook)
+  if(location.hash==='#evening')afterDark()
+  else if(guestBook)readingRoom(guestBook)
   else if(guestTune)openChimes(guestTune)
   const incoming=readSharedChart(location.hash)
   if(!incoming&&!guestChart)return
@@ -1052,6 +1108,10 @@ if(paperEdition){
 }else try {
   const {openScene}=await import('./astra/scene.js')
   sim=await openScene(els.world,{log,beds:homeGarden.snapshot().beds,crown:library.crown(),chart:currentChart,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail,onRecovery:recoverGraphics})
+  sim.world.meteors.onFall=({count,big,position})=>{
+    if (!log.sound || modal || (mode!=='stars' && !(mode==='shore' && sim.shore.state.id==='observatory')))return
+    sound.meteor(count,big,sim.panFor(position))
+  }
   sim.world.folk.onSpeak=listen
   sim.world.folk.onErrand=saveErrand
   restoreErrands()
@@ -1064,6 +1124,7 @@ if(paperEdition){
   else if(modal==='chimes'||guestTune&&!modal)openChimes(guestTune)
   else if(modal)sim.setPaused(true)
   else if(guestChart)watchStars()
+  else if(location.hash==='#evening')afterDark()
 } catch(e) {
   els.world.querySelector('canvas')?.remove()
   console.error('The 3D flight deck could not start.',e)

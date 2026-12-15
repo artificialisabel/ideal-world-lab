@@ -141,7 +141,46 @@ function key(page) {
     ornate+twinkle(119,147,.9)+twinkle(308,255,.7)
 }
 
-const pictures = {lamp,snail,boat,soup,key}
+// The ridge folds in on itself. Its last patch of snow stays painted on the pot.
+function kettle(page) {
+  const cold=page===2 || page===3
+  const waking=page===4
+  const boiling=page>=6
+  const copper=waking?'#955d49':'#c85233'
+  const mountain=(x,y,s,tint)=>group(x,y,
+    path(tint,'M-174 162-55 16-30 9 0-36 89 49 166 162Z')+
+    path('#294763','M0-36 89 49 166 162 28 162 39 61 8 39Z')+
+    path(cream,'M-55 16-30 9 0-36 63 24 35 13 17 25-2 2-28 28-24 6Z'),s)
+  const steam=repeat(3,k=>group(66+k*14,210-8*k,
+    line('#fff3c990',5,'M0 0Q-25-21 0-45T0-95'),boiling?1.3:.57,-6+k*7))
+  const cup=(x,y,tilt)=>group(x,y,
+    dot(25,-17,10,cream)+dot(25,-17,5,plum)+rect(-24,-31,48,30,cream,8)+
+    rect(-24,-25,48,5,'#2f8c84')+rect(-16,-2,32,6,cream,3)+line('#874430',4,'M-17-30H17'),.94,tilt)
+  const pot=group(218,242,
+    line(navy,21,'M-74-16C-92-177 92-177 74-16')+
+    line(gold,9,'M-71-76Q-54-124 0-124T71-76')+
+    path(copper,'M-66-26Q-114-5-138-48L-167-48Q-138-24-135-5T-75 37Z')+
+    rect(-169,-52,38,9,cream,4)+
+    path(copper,'M-50-61Q-109-25-93 32L-76 48H76L93 32Q109-25 50-61Z')+
+    path('#9d3732','M50-61Q109-25 93 32L76 48H34Q103 7 50-61Z')+
+    rect(-88,29,176,8,gold,4)+rect(-81,43,162,9,navy,4)+
+    mountain(-3,-22,.28,'#398687')+
+    line(gold,4,'M-56-12L-61 5M53-12L60 5')+
+    group(0,boiling?-9:0,path(gold,'M-63-60Q0-108 63-60Z')+
+      rect(-63,-64,126,8,cream,4)+dot(0,-86,12,navy)+dot(-4,-90,3,cream),1,boiling?7:0),waking?.73:1,waking?11:0)
+  return rect(0,0,420,360,cold?'#24476a':'#2b4454')+sky(page)+moon(332,65,1.24)+
+    mountain(54,146,.89,'#426788')+mountain(383,128,.95,'#4f7883')+
+    mountain(194,cold?103:waking?145:169,cold?1.34:1,'#589da3')+
+    cloud(64,221,.86,'#c2dbd8')+cloud(349,230,1.2,'#c2dbd8')+
+    path('#143748','M0 238Q127 264 214 249T420 231V360H0Z')+
+    (cold?repeat(8,i=>pine(i*61,329,1.18-(i%3)*.19,'#1e565a'))+repeat(49,i=>dot(i*53%420,(i*83+page*73)%320,2,cream)):
+      rect(0,281,420,79,'#81422e')+rect(0,287,420,13,'#b9763d')+
+      (page>=5?repeat(6,i=>group(145+30*i,307,path(i%2?gold:coral,'M0 0Q-26 0-3-49Q20-7 0 0'),.81+i%2*.22)): '')+
+      (waking?'':steam)+pot+(page>=5||page===0?cup(90,326,-5)+cup(327,322,4):''))+
+    (page===7?twinkle(51,102,2)+twinkle(106,80,1.3)+twinkle(120,139,.8):'')
+}
+
+const pictures = {lamp,snail,boat,soup,key,kettle}
 export function picture(book,page) {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="360" viewBox="0 0 420 360" role="img" aria-label="'+book.picture+'">'+
     pictures[book.id](page)+'</svg>'

@@ -20,13 +20,13 @@ export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,o
   }
   const activities=activity('log-post','mail','Sky post',log.delivered.length+' of '+parcels.length+' stamps')+
     (canFly?activity('log-trails','wind','Wind trails',Object.keys(log.best).length+' of '+courses.length+' flown')+
-    activity('log-evening','music','After dark','Harbor dance &amp; storytime')+
+    activity('log-evening','music','After dark','Five evening gatherings')+
     activity('log-ferry','ferry','Island ferry',log.ferryStops.length+' of 5 ports punched'):'')+
     activity('log-stars','spark','Starfall telescope',log.chart?'Your saved constellation':'Draw a constellation')+
     activity('log-garden','sprout','Common Garden',seedCount+' of 25 seed packets')+
     activity('log-people','speech',canFly?'Islanders &amp; errands':'Islanders',canFly?met+' met · '+log.errands.length+' errands complete':'Greetings from the islands')+
     (!canFly||log.discoveries.includes('obs-teahouse')?activity('log-chimes','music','Cloud chimes','Write a tune for the Teahouse'):'')+
-    activity('log-library','book','The reading room','Five illustrated pocket books')+
+    activity('log-library','book','The reading room','Six illustrated pocket books')+
     activity('log-album','camera','Postcard album','Photographs and notes')+
     (log.lit.length===5?activity('log-festival','sun','Lantern festival',canFly?'Visit the five-island lookout':'Open the festival postcard'):'')
   sheet('pilot-log','Pilot log','<div class="log-spread"><section><h3>Island notebooks</h3><div class="log-islands">'+islands+'</div></section><section><h3>Passages &amp; keepsakes</h3><div>'+activities+'</div></section></div><div class="log-sightings"><h3>Airborne sightings</h3>'+(entries?'<div>'+entries+'</div>':'<p>Look under the islands and above the clouds. The Sunlark records a sighting when you fly close.</p>')+clue+'</div>','log-dialog')

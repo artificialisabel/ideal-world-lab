@@ -48,3 +48,13 @@ dialog.voice-dialog { width:min(565px,calc(100vw - 28px)); }
   gap:5px; padding:4px 0; margin:-4px 0; max-width:100%; text-align:left;
 }
 #carrying:hover { text-decoration:underline; }
+/* Keep errands below the island card and clear of the look controls. */
+@media (max-width:900px) and (min-height:541px) {
+  body[data-mode="shore"] #notice { top:152px; }
+  body[data-mode="shore"]:has(#notice:not([hidden])) #shore-caption:not(.sr-only) { top:212px; }
+  #shore-caption:not(.sr-only) { top:152px; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  body[data-mode="shore"] #notice { top:8px; left:calc(50% + 40px); max-width:calc(100% - 375px); padding:7px; }
+  body[data-mode="shore"]:has(#notice:not([hidden])) #shore-caption:not(.sr-only) { top:72px; }
+}

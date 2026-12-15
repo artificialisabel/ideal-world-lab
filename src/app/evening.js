@@ -22,35 +22,46 @@ function lanterns() {
     <path d="M0 14Q197 80 394 14" stroke="#e8d5ab" stroke-width="1.3" fill="none"/>${lamps}</svg>`
 }
 
-export function evening({sheet, log, join, daylight, openChimes, bedtime, hearStory, read}) {
+export const eveningStops = [
+  { site:'haven-well', island:'haven', id:'join-dance', glyph:'music', action:'Join the dance', detail:'Sunwake Harbor · The Ferry Dog’s Reel' },
+  { site:'orchard-table', island:'orchard', id:'eat-supper', seat:'orchard-supper', glyph:'bowl', action:'Sit down to supper', detail:'Canopy Orchard · A place by candlelight' },
+  { site:'mill-kites', island:'mill', id:'see-kites', glyph:'kite', action:'Look up at the lanterns', detail:'Windward Mill · Lights on the kite strings' },
+  { site:'archive-bedtime', island:'archive', id:'hear-story', seat:'archive-rug', glyph:'book', action:'Join storytime', detail:'Rain Archive · <span id="story-title"></span>' },
+  { site:'obs-ring', island:'observatory', id:'see-meteors', seat:'observatory-ring', glyph:'meteor', action:'Count shooting stars', detail:'Starfall · The stargazers’ ring' },
+]
+export function evening({sheet, log, visit, daylight, openChimes, bedtime, read}) {
   const tune=loadTune()
   const custom=Boolean(tune && tune.beats!==blank)
   const knowsChimes=log.discoveries.includes('obs-teahouse')
+  const rows=eveningStops.map(stop=>
+    '<button class="evening-stop" id="'+stop.id+'">'+icon(stop.glyph,24)+'<span>'+stop.action+
+    '<small>'+stop.detail+'</small></span>'+icon('right',17)+'</button>').join('')
   sheet('evening','After dark',lanterns()+
-    '<section class="evening-event"><h3>Dance at the Commons Well</h3>'+
-    '<p>At Blue hour the neighbors make room in their circle. Join the dance at Sunwake Harbor. Walk in any direction to step out.</p>'+
-    '<fieldset class="band-options"><legend>The Harbor band will play</legend>'+
-    '<label><input type="radio" name="reel" value="reel" checked> The Ferry Dog’s Reel</label>'+
-    (custom?'<label><input type="radio" name="reel" value="visitor"><span id="your-request"></span></label>':'')+
-    '</fieldset><div class="evening-actions"><button class="primary" id="join-dance">'+icon('music',16)+' Join the dance</button>'+
-    '<label><input type="checkbox" id="dance-sound"> Sound on</label></div></section>'+
-    '<section class="evening-event"><h3>Storytime at the Rain Archive</h3>'+
-    '<p>On the rug outside the library, Sefa opens a book. Tonight she’s reading <em id="story-title"></em>.</p>'+
-    '<div class="evening-actions"><button class="secondary" id="hear-story">'+icon('book',15)+' Join storytime</button><button class="quiet-link" id="story-books">Read the books</button></div></section>'+
-    '<div class="sheet-actions">'+(knowsChimes?'<button class="secondary" id="write-reel">Compose a tune</button>':'')+
+    '<div class="evening-intro"><span>Choose a stop at Blue hour.</span><label><input type="checkbox" id="dance-sound"> Sound on</label></div>'+
+    rows+
+    (custom?'<fieldset class="band-options"><legend>Request a dance tune</legend>'+
+      '<label><input type="radio" name="reel" value="reel" checked> The Ferry Dog’s Reel</label>'+
+      '<label><input type="radio" name="reel" value="visitor"><span id="your-request"></span></label></fieldset>':'')+
+    '<div class="evening-actions"><button class="quiet-link" id="story-books">Read the books</button>'+
+    (knowsChimes?'<button class="quiet-link" id="write-reel">Compose a tune</button>':'')+
     (log.sky!==0?'<button class="quiet-link" id="return-morning">Return to morning</button>':'')+'</div>',
     'evening-dialog')
   const get=selector=>document.querySelector(selector)
   get('#story-title').textContent=bedtime.title
-  get('#hear-story').onclick=hearStory
   get('#story-books').onclick=read
   if(custom) {
     get('#your-request').textContent=tune.name+' · your tune'
-    if(log.playOwn)get('[value="visitor"]').checked=true
+    const request=get('[value="visitor"]')
+    request.checked=log.playOwn
+    const nowPlaying=()=>get('#join-dance small').textContent='Sunwake Harbor · '+(request.checked?tune.name:'The Ferry Dog’s Reel')
+    get('.band-options').onchange=nowPlaying
+    nowPlaying()
   }
   const sound=get('#dance-sound')
   sound.checked=log.sound
-  get('#join-dance').onclick=()=>join({score:custom && get('[value="visitor"]').checked ? tune.beats : null,sound:sound.checked})
+  for (const stop of eveningStops) {
+    get('#'+stop.id).onclick=()=>visit(stop,sound.checked,custom && get('[value="visitor"]').checked ? tune.beats : null)
+  }
   if(knowsChimes)get('#write-reel').onclick=openChimes
   if(get('#return-morning'))get('#return-morning').onclick=daylight
 }

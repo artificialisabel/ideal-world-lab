@@ -3,6 +3,7 @@ import { createBand } from './band.js'
 // and the whale's call are synthesized after the visitor enables audio.
 export function createSoundscape() {
   let band,context,master,airVolume,rainVolume,motorVolume,motor
+  let lastAnswer=-1
   let nextBird=0,nextIslandNote=0,nextFoot=0,nextChime=0,nextWhale=0
   let active=false,paused=false,volume=.66,voices=0
   const pad=[],scale=[261.63,329.63,392,440,523.25]
@@ -66,6 +67,11 @@ export function createSoundscape() {
     tone(pitch*2.01,time,1.2,level*.21,'sine',pitch*2,pan)
     tone(pitch*3.98,time,.65,level*.07,'sine',pitch*3.98,pan)
   }
+  function meteor(count,big,pan) {
+    if(!context || !active || paused)return
+    const pitch=[880,1174.66,987.77,1318.51,783.99][count%5]
+    bell(big ? pitch/2 : pitch,context.currentTime,big ? .059 : .031,pan)
+  }
   let lastGreeting = -1
   function greet(pitch, id) {
     if (!context || !active || paused || context.currentTime - lastGreeting < .6) return
@@ -91,6 +97,21 @@ export function createSoundscape() {
     if(!context||!active||paused)return
     const now=context.currentTime,near=Math.max(0,1-(env.distance||0)/86),region=env.island||'haven'
     band.update(env.dance,env.bandDistance,env.score)
+    // At the end of each two-bar phrase the sky whale answers the fiddle.
+    if(env.whaleChoir>.2 && env.dance && env.bandDistance<34) {
+      const phrase=Math.floor(env.dance.beat/8)
+      const offset=env.dance.beat%8
+      if(phrase!==lastAnswer && offset>=5 && offset<5.55) {
+        lastAnswer=phrase
+        const fundamental=[98,87.31,110,130.81][phrase%4]
+        const level=env.whaleChoir*(1-env.bandDistance/34)*.057
+        for(const harmonic of [1,2,3]) {
+          const pitch=fundamental*harmonic
+          tone(pitch*1.46,now,1.1,level/harmonic,'sine',pitch,env.whalePan*.74)
+          tone(pitch,now+.78,.93,level*.7/harmonic,'sine',pitch*1.03,env.whalePan*.9)
+        }
+      }
+    }
     motor.frequency.setTargetAtTime(39+speed*1.4,now,.22)
     motorVolume.gain.setTargetAtTime(flying?.013+speed*.00055:0,now,.3)
     airVolume.gain.setTargetAtTime(.07+speed*.0037,now,.45)
@@ -127,5 +148,5 @@ export function createSoundscape() {
   }
   function suspend(value){if(value)band?.fade();paused=value;mix()}
   function setVolume(value){volume=Math.max(0,Math.min(1,value));mix()}
-  return {pauseBand:()=>band?.fade(),enable,bark,greet,chime,update,suspend,setVolume}
+  return {pauseBand:()=>band?.fade(),enable,bark,greet,chime,meteor,update,suspend,setVolume}
 }

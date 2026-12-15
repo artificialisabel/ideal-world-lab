@@ -51,13 +51,14 @@ export function createNavigator() {
   const scarf=new T.Group();scarf.position.set(.12,1.20,.17);rig.add(scarf)
   const tail=block(scarf,scarlet,[.075,-.115,.154],[.145,.075,.435]);tail.rotation.x=.55;tail.rotation.z=-.2
   const tail2=block(scarf,scarlet,[-.062,-.111,.122],[.113,.064,.315]);tail2.rotation.x=.68;tail2.rotation.z=.27
-  const legs=[],arms=[]
+  const legs=[],arms=[],knees=[]
   for(const s of [-1,1]) {
     const leg=new T.Group();leg.position.set(s*.136,.68,.02);rig.add(leg);legs.push(leg)
     egg(leg,jacket,[0,-.139,0],[.117,.178,.132])
-    egg(leg,boots,[0,-.38,.003],[.111,.175,.117])
-    egg(leg,leather,[0,-.546,-.039],[.125,.111,.187])
-    block(leg,boots,[0,-.622,-.043],[.204,.048,.267])
+    const knee=new T.Group();knee.position.y=-.30;leg.add(knee);knees.push(knee)
+    egg(knee,boots,[0,-.08,.003],[.111,.175,.117])
+    egg(knee,leather,[0,-.246,-.039],[.125,.111,.187])
+    block(knee,boots,[0,-.322,-.043],[.204,.048,.267])
     const arm=new T.Group();arm.position.set(s*.27,1.11,0);rig.add(arm);arms.push(arm)
     egg(arm,jacket,[s*.037,-.10,0],[.114,.153,.119])
     egg(arm,porcelain,[s*.071,-.27,-.019],[.082,.139,.087])
@@ -67,7 +68,7 @@ export function createNavigator() {
   group.visible=false
   const limbs = [...arms,...legs]
   let gait=0
-  function update(dt,t,speed,beat=null) {
+  function update(dt,t,speed,beat=null,seated=false) {
     gait+=dt*speed*2.6
     const strength=Math.min(1,speed/3.6)
     rig.position.y=.025+Math.abs(Math.sin(gait))*.058*strength
@@ -79,7 +80,22 @@ export function createNavigator() {
     scarf.rotation.x=-.22-.10*Math.sin(t*4)-strength*.24
     rig.rotation.y=0
     rig.position.x=0
-    for(const limb of limbs)limb.rotation.z=0
+    for(const limb of limbs){limb.rotation.z=0;limb.rotation.y=0}
+    const cushion=seated && ['archive-rug','observatory-ring','orchard-treehouse','haven-circle','teahouse'].includes(seated.id)
+    for(const knee of knees)knee.rotation.x=seated?(cushion?-.44:-1.48):0
+    if(seated) {
+      rig.position.y=.04
+      head.rotation.y=.30*Math.sin(t*.72)
+      for(let i=0;i<2;i++) {
+        legs[i].rotation.x=cushion?1.77:1.48
+        legs[i].rotation.y=cushion?(i?-.34:.34):0
+        if(seated.id==='orchard-swing'){
+          arms[i].rotation.z=(i?1:-1)*2.87
+          arms[i].rotation.x=.09
+          legs[i].rotation.x+=.22*Math.sin(t*1.1)
+        }else arms[i].rotation.x=(seated.id==='orchard-supper'?1.49:.72)+.12*Math.sin(t*2)
+      }
+    }
     if(beat!==null) {
       const swing=Math.sin(beat*Math.PI), sway=Math.sin(beat*Math.PI*.5)
       const phase=beat%1
