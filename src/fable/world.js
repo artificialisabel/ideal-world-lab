@@ -127,6 +127,8 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     heightAt: (x, z) => { const lx = x - teaAt.x, lz = z - teaAt.z, d = tea.landingPad.deckAt(lx, lz), h = teaAt.y + tea.heightAt(lx, lz); return d === null ? h : teaRim(lx, lz) ? Math.max(teaAt.y + d, h) : teaAt.y + d; },
     isGround: (x, z) => teaRim(x - teaAt.x, z - teaAt.z) || tea.landingPad.deckAt(x - teaAt.x, z - teaAt.z) !== null,
     pad: { id: 'teahouse', position: toWorld(tea.landingPad.local), radius: tea.landingPad.radius, shore: toWorld(tea.landingPad.shoreLocal) },
+    /** The isle's own animation (chimes, steam, windsock), for when the rest of the world is paused. world.update already includes it. */
+    update: tea.update,
     chimes: tea.chimes.map((c) => ({ position: toWorld(c.local), note: c.note, freq: c.freq, strike: c.strike })),
     chimesStand: new THREE.Vector3(teaAt.x + tea.chimesStand[0], teaAt.y + tea.heightAt(...tea.chimesStand), teaAt.z + tea.chimesStand[1]),
   }];
@@ -226,11 +228,24 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     return best;
   };
 
+  let nightSet = null;
   return {
     groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
     setVisitor: (p) => avatar.lookAt(p),
-    update(dt, t) { for (const u of updaters) u(dt, t); },
+    /** How dark it is, 0 (day) to 1 (night), for lit windows, street lamps and hand lanterns. Left alone (or set to null) it is read from the scene's fog colour. */
+    setNight(v) { nightSet = v === undefined ? null : v; },
+    get night() { return kit.night.level; },
+    update(dt, t) {
+      let want = nightSet;
+      if (want === null) {
+        const c = ctx.scene && ctx.scene.fog && ctx.scene.fog.color;
+        want = !c ? 0 : 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.4 ? 1 : c.r - c.b > 0.12 ? 0.6 : 0;
+      }
+      const k = kit.night.level;
+      if (Math.abs(want - k) > 0.002) kit.night.set(k + (want - k) * Math.min(1, dt * 1.6)); else if (k !== want) kit.night.set(want);
+      for (const u of updaters) u(dt, t);
+    },
   };
 }

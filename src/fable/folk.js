@@ -107,6 +107,15 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
   });
   for (const m of all) if (m.instanceColor) m.instanceColor.needsUpdate = true;
 
+  // after dark, grown-ups on their feet carry a lantern in the other hand
+  const bearers = people.filter((p) => !p.seat && !p.child);
+  const lanternGeo = geoOf((b) => {
+    b.ball(0.075, 1, { pos: [0, -0.16, 0], flat: false, color: 0xffd98c });
+    b.cone(0.09, 0.07, 6, { pos: [0, -0.07, 0], color: 0x5a3a1c }); b.cyl(0.07, 0.07, 0.02, 6, { pos: [0, -0.25, 0], color: 0x5a3a1c });
+  });
+  const lanterns = new THREE.InstancedMesh(lanternGeo, kit.materials.glow, Math.max(1, bearers.length));
+  const glows = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 2), new THREE.MeshBasicMaterial({ color: 0xffb057, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), Math.max(1, bearers.length));
+  for (const m of [lanterns, glows]) { m.frustumCulled = false; m.visible = false; group.add(m); }
   const dummy = new THREE.Object3D();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const visitor = new THREE.Vector3(), before = new THREE.Vector3();
@@ -331,6 +340,20 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       arms.setMatrixAt(i, limb); hands.setMatrixAt(i, limb);
     }
     for (const m of all) m.instanceMatrix.needsUpdate = true;
+    lanterns.visible = glows.visible = kit.night.level > 0.02;
+    if (lanterns.visible) {
+      const k = kit.night.level;
+      glows.material.opacity = 0.16 * k;
+      bearers.forEach((p, i) => {
+        hand(p, dummy.position, -0.85); dummy.position.y -= 0.12 * p.s;
+        dummy.rotation.set(0, p.yaw, Math.sin(t * 2.2 + p.ph) * (0.06 + 0.16 * Math.min(1, p.pace)));
+        dummy.scale.setScalar(p.s * Math.min(1, k * 1.6)); dummy.updateMatrix();
+        lanterns.setMatrixAt(i, dummy.matrix);
+        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05)); dummy.updateMatrix();
+        glows.setMatrixAt(i, dummy.matrix);
+      });
+      lanterns.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true;
+    }
 
     // one voice at a time
     if (best !== talker) { talker = best; said = 0; if (talker) speak(talker); else api.speaking = null; }

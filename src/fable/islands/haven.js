@@ -173,7 +173,7 @@ export function buildHaven(kit, def) {
   // lamps + bunting
   const lampSpots = [[11.5, 10.5], [10.8, 4.6], [4.6, 10.9], [4.2, 4.0], [17.2, 20.4], [-0.2, -4.2]];
   const lampTops = lampSpots.map(([x, z]) => {
-    const p = kit.lamp(B, x, heightAt(x, z), z);
+    const p = kit.lamp(B, x, heightAt(x, z), z, { ground: heightAt });
     G.ball(0.15, 0, { pos: p, color: 0xffe2a0 });
     return p;
   });

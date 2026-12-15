@@ -94,6 +94,8 @@ export function createKit(THREE) {
       color: PAL.water, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.82,
     }),
     canvas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }),
+    night: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
+    pool: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   };
 
   function compose(o = {}) {
@@ -107,6 +109,59 @@ export function createKit(THREE) {
     const m = new THREE.Matrix4().compose(_p, _q, _s);
     if (o.parent) m.premultiply(o.parent);
     return m;
+  }
+
+  // ---- After dark ------------------------------------------------------
+  // Every pane of window glass (WINDOW) and every lamp glass (LAMP_GLASS) gets a warm twin that only shows at
+  // night, and every street lamp gets a halo and a pool of light on the grass. Builders do this by themselves;
+  // night.set(0..1) turns it all up or down (world.js calls it).
+  const WINDOW = new THREE.Color(0x34506b), LAMP_GLASS = new THREE.Color(0xffe9b8);
+  const WARM = [0xffd58a, 0xffc46b, 0xffe0a6, 0xffb866].map((h) => new THREE.Color(h));
+  const night = {
+    level: 0, groups: [],
+    set(v) {
+      night.level = v;
+      materials.night.opacity = Math.min(1, v * 1.1);
+      materials.pool.opacity = v * 0.8;
+      if (nightHalo) nightHalo.opacity = v * 0.75;
+      for (const g of night.groups) g.visible = v > 0.01;
+    },
+  };
+  let nightHalo = null;
+  const same = (col, i, c) => Math.abs(col[i] - c.r) + Math.abs(col[i + 1] - c.g) + Math.abs(col[i + 2] - c.b) < 0.004;
+  function nightOverlay(b) {
+    const pos = [], col = [], { pos: P, nor: N, col: C } = b;
+    let last = -9, run = 0, warm = null;
+    for (let i = 0; i < C.length; i += 9) {
+      const pane = same(C, i, WINDOW), glass = !pane && same(C, i, LAMP_GLASS);
+      if (!pane && !glass) continue;
+      // a pane is one box (12 triangles); about one in five is dark, because somebody is asleep
+      if (glass) warm = LAMP_GLASS;
+      else if (i !== last + 9 || ++run >= 12) { run = 0; const h = hash2(Math.round(P[i] * 13), Math.round((P[i + 1] + P[i + 2]) * 11), 3); warm = h < 0.2 ? null : WARM[Math.floor(h * 97) % 4]; }
+      last = i;
+      if (!warm) continue;
+      for (let k = 0; k < 9; k += 3) { for (let a = 0; a < 3; a++) pos.push(P[i + k + a] + N[i + k + a] * 0.012); col.push(warm.r, warm.g, warm.b); }
+    }
+    const lamps = b.lamps || [];
+    if (!pos.length && !lamps.length) return null;
+    const g = new THREE.Group(); g.visible = false; night.groups.push(g);
+    const mesh = (p, c, mat) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; g.add(m); };
+    if (pos.length) mesh(pos, col, materials.night);
+    const pp = [], pc = [], rings = [[0, 1], [0.8, 0.62], [1.7, 0.2], [2.7, 0]];
+    for (const l of lamps) {
+      if (!nightHalo) { nightHalo = halo(0xffc878, 1, 0).material; }
+      const s = new THREE.Sprite(nightHalo); s.scale.setScalar(2.6); s.position.copy(l.at); g.add(s);
+      if (!l.ground) continue;
+      const v = (r, a) => { const x = l.at.x + Math.cos(a) * r, z = l.at.z + Math.sin(a) * r; return [x, l.ground(x, z) + 0.07, z]; };
+      const put = (q, k) => { pp.push(...q); pc.push(0.62 * k, 0.36 * k, 0.12 * k); };
+      for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2, a1 = ((i + 1) / 12) * Math.PI * 2, [r0, k0] = rings[j], [r1, k1] = rings[j + 1];
+        if (r0 > 0) { put(v(r0, a0), k0); put(v(r0, a1), k0); put(v(r1, a1), k1); }
+        put(v(r0, a0), k0); put(v(r1, a1), k1); put(v(r1, a0), k1);
+      }
+    }
+    if (pp.length) mesh(pp, pc, materials.pool);
+    return g;
   }
 
   // Collects coloured triangles; build() returns one Mesh.
@@ -235,6 +290,8 @@ export function createKit(THREE) {
     build(material = materials.solid, { cast = true, receive = true } = {}) {
       const mesh = new THREE.Mesh(this.geometry(), material);
       mesh.castShadow = cast; mesh.receiveShadow = receive;
+      const after = nightOverlay(this);
+      if (after) mesh.add(after);
       return mesh;
     }
   }
@@ -520,6 +577,9 @@ export function createKit(THREE) {
     B.cyl(0.06, 0.09, 1.9, 5, { pos: [x, y + 0.95, z], color: PAL.slate });
     B.box(0.34, 0.08, 0.34, { pos: [x, y + 1.92, z], color: PAL.slate });
     B.cone(0.26, 0.22, 4, { pos: [x, y + 2.42, z], rot: [0, Math.PI / 4, 0], color: o.cap || PAL.coralDeep });
+    const at = new THREE.Vector3(x, y + 2.14, z);
+    if (B.base) at.applyMatrix4(B.base);
+    (B.lamps = B.lamps || []).push({ at, ground: o.ground || null });
     return [x, y + 2.14, z]; // lantern glass position (caller adds a glow)
   }
 
@@ -731,5 +791,5 @@ export function createKit(THREE) {
     });
   }
 
-  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, makeRng, noise2, fbm };
+  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, night, makeRng, noise2, fbm };
 }

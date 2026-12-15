@@ -37,6 +37,7 @@ export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radiu
     for (const sx of [-1.28, 1.28]) {
       B.cyl(0.12, 0.14, 1.0, 6, { pos: [sx, 0.45, z], color: PAL.woodDark });
       B.cyl(0.16, 0.16, 0.12, 6, { pos: [sx, 0.9, z], color: i % 2 ? PAL.coral : PAL.ivory });
+      if (i !== 1) B.ball(0.13, 1, { pos: [sx, 1.05, z], color: 0xffe9b8, flat: false }); // landing lights, after dark
     }
   }
   for (const sx of [-1.28, 1.28]) B.box(0.05, 0.05, r1 - r0 - 1.2, { pos: [sx, 0.68, (r0 + r1) / 2 + 0.4], color: PAL.canvasLight });

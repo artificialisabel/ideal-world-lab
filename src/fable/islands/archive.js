@@ -545,7 +545,7 @@ export function buildArchive(kit, def) {
 
   // lamps along the path
   for (const [x, z] of [[-1.3, 12.5], [2.6, 17.2], [9.2, 8.3], [15.2, -5.2]]) {
-    const p = kit.lamp(B, x, isl.heightAt(x, z), z, { cap: PAL.tealDeep });
+    const p = kit.lamp(B, x, isl.heightAt(x, z), z, { cap: PAL.tealDeep, ground: isl.heightAt });
     G.ball(0.15, 0, { pos: p, color: 0xffe2a0 });
   }
 
@@ -577,8 +577,9 @@ export function buildArchive(kit, def) {
       tower.light.update(dt, t);
       litK += (litTarget - litK) * Math.min(1, dt * 1.2);
       if (Math.abs(litTarget - litK) < 0.003) litK = litTarget;
-      winMat.emissiveIntensity = litK * 1.5;
-      winMat.color.setHex(0x34506b).lerp(_col.setHex(0xffe0a6), litK * 0.8);
+      const glowK = Math.max(litK, kit.night.level * 0.8);
+      winMat.emissiveIntensity = glowK * 1.5;
+      winMat.color.setHex(0x34506b).lerp(_col.setHex(0xffe0a6), glowK * 0.8);
       rainbow.visible = litK > 0.01;
       rainbowMat.opacity = litK * (0.5 + 0.06 * Math.sin(t * 0.8));
       fallTex.offset.y = (t * 0.55) % 1;

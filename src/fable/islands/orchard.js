@@ -380,6 +380,9 @@ export function buildOrchard(kit, def) {
     panel.position.set(SX + Math.sin(ry) * 0.317, y + 1.62, SZ + Math.cos(ry) * 0.317); panel.rotation.y = ry; panel.receiveShadow = true;
     group.add(panel);
   }
+  // lamps by the seed library, the garden and the long table
+  for (const [x, z] of [[14.6, 8.0], [8.3, 5.2], [5.2, -5.9], [-7.4, 4.0]]) B.ball(0.15, 0, { pos: kit.lamp(B, x, heightAt(x, z), z, { cap: PAL.coral, ground: heightAt }), color: 0xffe9b8 });
+
   // ---- The Common Garden ----
   const garden = addGarden(kit, B, C, heightAt);
   group.add(garden.sign);

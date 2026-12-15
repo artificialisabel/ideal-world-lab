@@ -588,6 +588,9 @@ export function buildMill(kit, def) {
     kit.bunting(C, [MILL.x + g0.x, my + g0.y, MILL.z + g0.z], [BAKERY.x - 1.0, by + 4.2, BAKERY.z - 0.6], { sag: 1.6 });
   }
 
+  // lamps along the paths
+  for (const [x, z] of [[-8.4, 4.6], [2.6, 1.0], [6.2, 10.4], [12.2, 1.6]]) B.ball(0.15, 0, { pos: kit.lamp(B, x, heightAt(x, z), z, { cap: PAL.canvas, ground: heightAt }), color: 0xffe9b8 });
+
   // ---- The Cooperative's ledger board and the repair bench, beside the path from the jetty ----
   {
     const LX = 1.6, LZ = 6.4, ry = -Math.PI / 2 + 0.12; // faces visitors walking in from the west

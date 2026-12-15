@@ -75,3 +75,10 @@ triangles, using each island's `heightAt` as the reference height. So:
   `world.folk.carrying` (`{id, label, toWho, toIsland, fromWho, fromIsland, position}` or `null`, `position` = recipient),
   `world.folk.onErrand = (e) => …` (`e.state` is `carried` or `done`), `world.folk.errands()` (all eight, with state) and
   `world.folk.setErrands({done: [ids], carrying: id | null})` to restore a visitor's progress.
+
+## After dark
+
+Window glass (`0x34506b`) and lamp glass (`0xffe9b8`) light up by themselves: `Builder.build()` adds a warm twin of every
+such triangle, and `kit.lamp(B, x, y, z, { ground: heightAt })` adds a halo and a pool of light on the ground. Grown-ups
+carry lanterns. `world.js` reads the hour from the scene's fog colour; `world.setNight(0..1)` overrides it (`null` to go
+back). So: to add a lit window, build it in that colour. Keep those two colours for glass.
