@@ -164,7 +164,9 @@ export function createShore(world,scene,pocket) {
     return new T.Vector3(x,island.heightAt(x,z)+.1,z)
   }
   function clear(){held.clear();stick.x=stick.y=0}
+  let helping
   function stand() {
+    state.snowFriend=null
     state.figure=null
     state.gazing=state.dancing=false
     if(!state.seated)return
@@ -263,6 +265,36 @@ export function createShore(world,scene,pocket) {
   }
   function visit(id) {const p=state.locations.find(v=>v.id===id);if(p)walkTo(p.point.x,p.point.z,id)}
 
+  function snowman(){
+    return state.id==='pocket'?(world.mayor.home?world.mayor:null):world.snowfolk.find(p=>p.island===state.id)
+  }
+  function meetSnow(){
+    const person=snowman()
+    if(!person)return
+    // Stand on the side with the carrot nose. Check the line of sight
+    // as well as the ground when trees or buildings crowd a plot.
+    const middle=person.position
+    const face=person.g.rotation.y
+    const look=middle.clone();look.y+=1.08
+    const ideal=window.innerWidth<window.innerHeight?2.85:2.36
+    let best=Infinity,destination
+    for(const distance of [2.36,2.85,1.93,3.24]){
+      for(let j=0;j<20;j++){
+        const a=face+j*TAU/20
+        const x=middle.x+Math.sin(a)*distance,z=middle.z+Math.cos(a)*distance
+        if(!map.safe(x,z))continue
+        const spot=map.coords(map.closest(x,z))
+        const eye=new T.Vector3(spot.x,map.height(spot.x,spot.z)+1.5,spot.z)
+        const blocked=map.cameraDistance(eye,look)<eye.distanceTo(look)-.31
+        const score=1-Math.cos(a-face)+Math.abs(distance-ideal)*.55+Math.abs(eye.y-look.y-.45)*.26+(blocked?6:0)
+        if(score<best){best=score;destination=spot}
+      }
+    }
+    if(destination)walkTo(destination.x,destination.z,'snowfolk')
+  }
+  function helpSnow(person){
+    helping={person,goal:Math.min(1,person.made+.37)}
+  }
   function outing(id){
     if(id==='ducks'){
       // Stop on the south bank, looking at the water, out of the way of
@@ -354,6 +386,11 @@ export function createShore(world,scene,pocket) {
     if (personGoal && personGoal.person.position.distanceTo(personGoal.start) > .85) {
       visitPerson(personGoal.person)
     }
+    if(helping){
+      const {person,goal}=helping
+      if(person.made>=goal||world.snow<.6)helping=null
+      else person.made=Math.min(goal,person.made+dt*.8)
+    }
     if(state.goTo==='leaf-wait' && world.autumn>.85){
       const pile=world.pastimes.piles.find(p=>p.id===state.id)
       if(pile)walkTo(pile.position.x,pile.position.z,'leaves')
@@ -409,6 +446,16 @@ export function createShore(world,scene,pocket) {
       state.yaw+=delta*(1-Math.exp(-dt*13))
     }
     if(following && !route.length) {
+      if(destination==='snowfolk'){
+        const who=snowman()
+        if(who){
+          state.snowFriend=who
+          state.gazing=true
+          state.azimuth=state.yaw=Math.atan2(pos.x-who.position.x,pos.z-who.position.z)
+          const d=Math.hypot(pos.x-who.position.x,pos.z-who.position.z)
+          state.eyePitch=Math.atan2(who.position.y+.92*who.g.scale.y-pos.y-1.5,d)
+        }
+      }
       if(destination==='leaf-start')state.goTo='leaf-wait'
       if(destination==='ducks'){
         state.gazing=true
@@ -535,5 +582,5 @@ export function createShore(world,scene,pocket) {
     }
     return best
   }
-  return {state,avatar,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,update,orbit,zoom}
+  return {state,avatar,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
 }

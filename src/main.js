@@ -1,6 +1,8 @@
 import './app/style.css'
 import './app/cover.css'
 import { fillIcons, icon, wings } from './app/icons.js'
+import { winterGuide, inviteMayor } from './app/winter-guide.js'
+import { bySnowId } from './app/snowfolk.js'
 import { seasonPanel } from './app/season-panel.js'
 import { seasons, seasonById } from './app/seasons.js'
 import { pocketPanel } from './app/pocket-panel.js'
@@ -56,6 +58,7 @@ let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteT
 const entryParams=new URLSearchParams(location.search)
 const paperEdition=entryParams.get('view')==='atlas'
 let preview=entryParams.get('island')
+if(location.hash==='#snowfolk'&&!paperEdition)log.season='winter'
 const initialSeason=seasons.find(s=>'#'+s.id===location.hash)
 const outingSeasons={skate:'winter',aurora:'winter',ducks:'spring',leaves:'autumn',kite:'summer'}
 const initialTrip=['#skate','#aurora','#ducks','#leaves'].includes(location.hash)?location.hash.slice(1):null
@@ -137,7 +140,7 @@ function setSeason(id){
   if(!sim)return
   if(log.season!=='winter')beforeSnow=log.season
   log.season=id
-  if(['#winter','#summer','#autumn','#spring','#ducks','#leaves','#aurora','#skate','#seasons'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
+  if(['#winter','#summer','#autumn','#spring','#ducks','#leaves','#aurora','#skate','#seasons','#snowfolk'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
   weatherButtons();saveLog(log)
 }
 function toggleSnow(){
@@ -145,7 +148,7 @@ function toggleSnow(){
 }
 function chooseSeason(){
   if(!sim)return
-  seasonPanel({sheet,current:log.season,choose:id=>{closePanel();setSeason(id)},outing:seasonTrip})
+  seasonPanel({sheet,guide:openWinterGuide,current:log.season,choose:id=>{closePanel();setSeason(id)},outing:seasonTrip})
 }
 function seasonTrip(id){
   if(!sim)return
@@ -261,8 +264,8 @@ function frame(state,marker,sceneMode,walk,bearings) {
       els['shore-eye'].setAttribute('aria-pressed',String(walk.firstPerson))
       els['shore-eye'].lastElementChild.textContent=walk.firstPerson?'Follow view':'Eye level'
     }
-    if(walk.near&&!walk.figure&&walk.seated?.id!=='teahouse'&&shoreNearby?.id!==walk.near.id)els['navigation-status'].textContent=walk.near.name+' is within reach.'
-    shoreNearby=walk.near
+    const previous=shoreNearby
+    shoreNearby=walk.goTo==='snowfolk'?null:walk.near
     const pier=sim.world.landingPads.find(p=>p.id===walk.id)?.shore
     const kettle=walk.seated?.id==='teahouse'
     const listening = kettle || (walk.near?.id==='archive-bedtime' && sim.world.bedtime.active)
@@ -284,14 +287,22 @@ function frame(state,marker,sceneMode,walk,bearings) {
       sit.setAttribute('aria-pressed',String(!!walk.seated))
       sit.querySelector('span:nth-child(2)').textContent=walk.seated?'Stand':'Sit'
     }
+    const friend=sim.shore.snowman()
+    const closeFriend=friend && !walk.seated && !walk.dancing && !walk.goTo && !walk.figure &&
+      sim.snow>.6 && (walk.snowFriend===friend||(!walk.near && friend.position.distanceTo(walk.pos)<3.1))
+    if(closeFriend)shoreNearby={id:'winter-friend',friend,ready:friend.made===1}
     if(walk.figure)shoreNearby={id:'stop-skating'}
     if(kettle)shoreNearby={id:'kettle-story'}
+    if(closeFriend && (previous?.friend!==friend||previous.ready!==(friend.made===1))){
+      els['navigation-status'].textContent=friend.name+' is within reach. '+(friend.made===1?'Say hello.':'Add a scoop of snow.')
+    }else if(shoreNearby===walk.near&&walk.near&&previous?.id!==walk.near.id)els['navigation-status'].textContent=walk.near.name+' is within reach.'
     els['shore-interact'].hidden=!shoreNearby
     els['shore-mail'].hidden=!deliver&&!box
     els['shore-mail-label'].textContent=deliver?'Deliver parcel':'Sky post'
     els['shore-approach'].hidden=walk.dancing || (!shoreNearby&&!box&&!deliver&&!walk.seat) || !!modal
     if(shoreNearby || walk.seated)els['flight-hint'].hidden=true
-    if(shoreNearby)els['shore-prompt'].textContent=walk.figure?'Stop skating':listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
+    if(closeFriend)els['shore-prompt'].textContent=friend.made<1?'Add a scoop of snow':'Say hello'
+    else if(shoreNearby)els['shore-prompt'].textContent=walk.figure?'Stop skating':listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
     return
   }
   if(mode!=='flight'||sceneMode!=='flight') return
@@ -590,6 +601,15 @@ function openPocket(){
   }
 }
 click('pocket-open',openPocket)
+function snowVisit(person){
+  if(person.island==='pocket'&&!sim.world.mayor.home){inviteMayor(sheet,openPocket);return}
+  if(person.island==='teahouse'&&!log.discoveries.includes('obs-teahouse'))log.discoveries.push('obs-teahouse')
+  setSeason('winter')
+  land(person.island,'snowfolk')
+}
+function openWinterGuide(person,justMet=false){
+  winterGuide({sheet,log,travel:sim?snowVisit:null},person,justMet)
+}
 function goSkating(){
   if(!sim)return
   if(log.season!=='winter')toggleSnow()
@@ -597,7 +617,7 @@ function goSkating(){
 }
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,chooseSeason,openPocket,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,openWinterGuide,chooseSeason,openPocket,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -908,6 +928,8 @@ function land(id,visit=null) {
 }
 function arrived(id,resumed=false) {
   dogIsland=null
+  els['shore-approach'].hidden=true
+  shoreNearby=null
   setMode('shore');locationBar(id)
   els['shore-name'].textContent=id==='pocket'?pockets.design.name:ports[id].name
   els['shore-grid'].textContent=gridRef(ports[id].x,ports[id].z)
@@ -917,7 +939,10 @@ function arrived(id,resumed=false) {
   else if(!resumed)hint(coarse?'Tap a path to walk. Drag the sky to look around.':'Click a path or use WASD to walk. Drag to look around.',5000)
 }
 function walkToVisit(island,id) {
-  if(id==='ducks'||id==='leaves'){
+  if(id==='snowfolk'){
+    sim.shore.meetSnow()
+    hint('Walking to '+sim.shore.snowman().name.replace(/^The /,'the '),2700)
+  }else if(id==='ducks'||id==='leaves'){
     sim.shore.outing(id)
     hint(id==='ducks'?'Stand still at the edge and the ducks will come to you.':'Run through a leaf pile to send the leaves flying.',4500)
   } else if(id==='skate'){
@@ -1030,6 +1055,21 @@ function offerSkating(before){
   else $('.sheet-actions').prepend(button)
 }
 function readDiscovery(p) {
+  if(p.id==='winter-friend'){
+    const {friend}=p
+    if(friend.made<1){
+      sim.shore.helpSnow(friend)
+      sound.rustle(false,1,0)
+      return
+    }
+    const first=!log.snowfolk.includes(friend.id)
+    if(first){
+      log.snowfolk.push(friend.id);saveLog(log)
+      sound.chime(261.63*2**(log.snowfolk.length/12),log.snowfolk.length===7)
+    }
+    openWinterGuide(bySnowId(friend.id),first)
+    return
+  }
   if(p.id==='pocket'){openPocket();return}
   if(p.id==='pocket-bell'){sound.chime(p.pitch);showNotice(log.sound?'The bell rings over '+pockets.design.name+'.':'Turn sound on to hear the bell.');return}
   if(p.id==='stop-skating'){sim.shore.stand();return}
@@ -1239,6 +1279,7 @@ window.addEventListener('hashchange',()=>{
   if(visitingGarden&&modal==='garden')closePanel()
   visitingGarden=gardenLink
   if(visitingGarden)openGarden()
+  if(location.hash==='#snowfolk')openWinterGuide()
   const selected=seasons.find(s=>'#'+s.id===location.hash)
   if(selected&&sim){log.season=selected.id;weatherButtons();changeLight(selected.id==='winter'?2:0)}
   else if(location.hash==='#seasons')chooseSeason()
@@ -1302,7 +1343,8 @@ function illustrated(status) {
   els['start-label'].textContent='Explore the atlas';els['start-flight'].disabled=false
   els['graphics-status'].textContent=status;els['graphics-status'].hidden=false
   els['start-flight'].onclick=()=>atlas()
-  if(guestBook&&!modal)readingRoom(guestBook)
+  if(location.hash==='#snowfolk'&&!modal)openWinterGuide()
+  else if(guestBook&&!modal)readingRoom(guestBook)
   else if(visitingGarden&&!modal)openGarden()
   else if(guestChart&&!modal)editChart()
   else if(guestTune&&!modal)openChimes(guestTune)
@@ -1339,6 +1381,7 @@ if(paperEdition){
   else if(modal==='chimes'||guestTune&&!modal)openChimes(guestTune)
   else if(modal)sim.setPaused(true)
   else if(guestChart)watchStars()
+  else if(location.hash==='#snowfolk')openWinterGuide()
   else if(initialTrip)seasonTrip(initialTrip)
   else if(location.hash==='#seasons')chooseSeason()
   else if(location.hash==='#kite')openKite()

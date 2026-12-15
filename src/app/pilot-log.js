@@ -3,7 +3,7 @@ import { parcels } from './parcels.js'
 import { courses } from './courses.js'
 import { icon } from './icons.js'
 
-export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,openAlbum,openPost,openTrails,openFerry,openStars,openGarden,seedCount,openIslanders,openChimes,openEvening,openKite,goSkating,chooseSeason,openPocket,openReading,met,read}) {
+export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,openAlbum,openPost,openTrails,openFerry,openStars,openGarden,seedCount,openIslanders,openChimes,openEvening,openKite,goSkating,openWinterGuide,chooseSeason,openPocket,openReading,met,read}) {
   const source=import.meta.env.BASE_URL+'plates/'
   const islands=places.map(p=>{
     const known=locations.filter(site=>site.island===p.id&&!site.secret)
@@ -26,6 +26,7 @@ export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,o
     activity('log-skate','snow','Skate a figure eight','Snow at Fallwater Pond')+
     activity('log-evening','music','After dark','Five evening gatherings')+
     activity('log-ferry','ferry','Island ferry',log.ferryStops.length+' of 5 ports punched'):'')+
+    activity('log-snowfolk','snow','Seven in the snow',canFly?log.snowfolk.length+' of 7 snowfolk met':'Read &amp; fold a paper chain')+
     activity('log-stars','spark','Starfall telescope',log.chart?'Your saved constellation':'Draw a constellation')+
     activity('log-garden','sprout','Common Garden',seedCount+' of 25 seed packets')+
     activity('log-people','speech',canFly?'Islanders &amp; errands':'Islanders',canFly?met+' met · '+log.errands.length+' errands complete':'Greetings from the islands')+
@@ -40,6 +41,7 @@ export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,o
   document.querySelector('#log-library').onclick=openReading
   document.querySelector('#log-album').onclick=openAlbum
   document.querySelector('#log-post').onclick=openPost
+  document.querySelector('#log-snowfolk').onclick=()=>openWinterGuide()
   document.querySelector('#log-stars').onclick=openStars
   if(canFly){document.querySelector('#log-seasons').onclick=chooseSeason;document.querySelector('#log-isle').onclick=openPocket;document.querySelector('#log-skate').onclick=goSkating;document.querySelector('#log-evening').onclick=openEvening;document.querySelector('#log-kite').onclick=openKite}
   const chimes=document.querySelector('#log-chimes');if(chimes)chimes.onclick=openChimes

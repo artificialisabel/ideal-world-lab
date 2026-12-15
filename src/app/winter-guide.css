@@ -1,0 +1,34 @@
+dialog.winter-guide { width:min(710px,calc(100vw - 30px)); }
+.winter-info { display:flex; gap:1rem; justify-content:space-between; align-items:center; font-size:14px; margin:12px 0 18px; }
+.winter-info>span+span { font:500 12px var(--mono); white-space:nowrap; color:var(--red); }
+.snow-lineup { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.snow-lineup button {
+  position:relative; min-width:0; display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:0 0 12px; border-radius:6px; border:1px solid #b7c8c2; color:#294754; background:#faf9f0; overflow:hidden;
+}
+.snow-lineup button:hover,.snow-lineup button:focus-visible { box-shadow:0 0 0 2px #497981; }
+.snow-lineup button>svg[viewBox^="0 0 180"] { width:100%; }
+.snow-lineup b { font:400 clamp(19px,3vw,22px)/1 var(--serif); letter-spacing:-.01em; }
+.snow-lineup small { font-size:11px; color:#4f6c71; }
+.snow-lineup .snow-met {
+  background:#fbf6df; border:1px solid #446d69; display:grid; place-items:center; width:24px; height:24px; border-radius:50%;
+  position:absolute; top:7px; right:7px;
+}
+.snow-lineup #snow-print { background:#204861; color:#ffedcb; justify-content:center; padding:10px 3px; }
+#snow-print svg { margin-bottom:12px; }
+#snow-print small { color:#d5e3e4; }
+.winter-note { display:grid; grid-template-columns:minmax(136px,32%) 1fr; align-items:center; gap:24px; margin:19px 0; }
+.winter-note svg { width:100%; border-radius:6px; }
+.winter-note small { font:500 11px var(--mono); letter-spacing:.06em; color:#496a76; text-transform:uppercase; }
+.winter-note blockquote { margin:11px 0 0; font:400 clamp(22px,3.5vw,28px)/1.23 var(--serif); }
+.chain-print svg { display:block; width:100%; height:auto; margin-top:12px; }
+#snow-result:empty { display:none; }
+@media(max-width:600px) {
+  .winter-guide .sheet { padding:20px; }
+  .snow-lineup { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .snow-lineup button>svg[viewBox^="0 0 180"] { max-width:clamp(93px,12dvh,116px); }
+  .snow-lineup button { padding-bottom:9px; }
+  .winter-note { grid-template-columns:1fr; gap:14px; }
+  .winter-note svg { width:120px; justify-self:center; }
+  .winter-info { font-size:13px; gap:9px; }
+}

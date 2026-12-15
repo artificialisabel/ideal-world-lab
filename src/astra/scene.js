@@ -110,6 +110,7 @@ export async function openScene(host, options) {
   let snow=0,lastSnow
   function weather(dt){
     snow=season(studio?.active?studio.season:options.log.season,reduced?2:dt*.34)
+    if(options.log.season!=='winter' && shore.state.snowFriend)shore.stand()
     if(options.log.season!=='winter' && shore.state.figure?.waiting)shore.state.figure=null
     if(options.log.season!=='autumn' && shore.state.goTo==='leaf-wait')shore.state.goTo=null
     if(lastSnow!==snow){
@@ -593,7 +594,7 @@ export async function openScene(host, options) {
     if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
     shore.drawTracks(elapsed,mode==='shore')
     walkingLight()
-    world.folk.setListening(mode==='shore' && !shore.state.dancing && !shore.state.figure && shore.state.goTo!=='dance')
+    world.folk.setListening(mode==='shore' && !shore.state.dancing && !shore.state.figure && !shore.state.snowFriend && shore.state.goTo!=='dance')
     world.update(paused?0:dt,elapsed)
     pocket.update(elapsed)
     if(shore.state.seated)shore.syncSeat()

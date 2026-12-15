@@ -1,3 +1,4 @@
+import { winterRoll } from './snowfolk.js'
 import { seasonById } from './seasons.js'
 import { ERRANDS } from '../fable/people.js'
 import { validChart } from './stars.js'
@@ -84,7 +85,7 @@ function readLog() {
     : []
   const errands = ERRANDS.filter(e => Array.isArray(data.errands) && data.errands.includes(e.id)).map(e => e.id)
   const carrying = ERRANDS.some(e => e.id === data.carrying) && !errands.includes(data.carrying) ? data.carrying : null
-  return { playOwn:data.playOwn===true, errands, carrying, voices, captions:data.captions===true, ...readPost(data), ferryStops:valid(data.ferryStops), chart:validChart(data.chart), checkpoint:readCheckpoint(data.checkpoint), volume:Number.isFinite(data.volume)?Math.max(0,Math.min(1,data.volume)):.66, best, livery, cockpit:data.cockpit===true,eyeLevel:data.eyeLevel===true,
+  return { snowfolk:winterRoll(data.snowfolk),playOwn:data.playOwn===true, errands, carrying, voices, captions:data.captions===true, ...readPost(data), ferryStops:valid(data.ferryStops), chart:validChart(data.chart), checkpoint:readCheckpoint(data.checkpoint), volume:Number.isFinite(data.volume)?Math.max(0,Math.min(1,data.volume)):.66, best, livery, cockpit:data.cockpit===true,eyeLevel:data.eyeLevel===true,
     quality:['auto','full','light'].includes(data.quality)?data.quality:'auto',
     season:seasonById(data.season||(data.snow===true?'winter':'summer')).id,sky:[0,1,2].includes(data.sky)?data.sky:0, discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
 }
@@ -93,7 +94,7 @@ function readLog() {
 // preserve a parcel loaded, or a constellation drawn, in another open tab.
 const baselines = new WeakMap()
 const personal = ['playOwn','carrying','captions','cargo','chart','checkpoint','volume','livery','cockpit','eyeLevel','quality','sky','season','sound']
-const collections = ['errands','voices','lit','discoveries','delivered','ferryStops']
+const collections = ['snowfolk','errands','voices','lit','discoveries','delivered','ferryStops']
 
 function remember(log) {
   baselines.set(log,Object.fromEntries(personal.map(key=>[key,JSON.stringify(log[key])])))
