@@ -38,7 +38,7 @@ export function createDog(kit, isles) {
 
   const visitor = new THREE.Vector3(), last = new THREE.Vector3(1e6, 0, 0);
   let seen = false, isle = null, state = 'wait', yaw = 0, speed = 0, gait = 0, rest = 0, sit = 1, lie = 0, joy = 0, pace = 0, trail = [];
-  const api = { group, position: group.position, name: 'Ballast', /** 'wait' by the jetty, or 'follow'. */ get state() { return state; }, get island() { return isle ? isle.id : null; }, /** the harbour band, {active, beat, position}: he can't help himself */ dance: null, setVisitor(v) { if (v) { visitor.copy(v); seen = true; } else seen = false; }, update };
+  const api = { group, position: group.position, name: 'Ballast', /** One more island he knows about (same id: instead of the old one). */ know(i) { const k = isles.findIndex((q) => q.id === i.id); if (k < 0) isles.push(i); else isles[k] = i; if (isle && isle.id === i.id) isle = i; }, /** 'wait' by the jetty, or 'follow'. */ get state() { return state; }, get island() { return isle ? isle.id : null; }, /** the harbour band, {active, beat, position}: he can't help himself */ dance: null, setVisitor(v) { if (v) { visitor.copy(v); seen = true; } else seen = false; }, update };
 
   const settle = (i) => { // sit on the grass at the head of that island's jetty, facing whoever is coming
     isle = i; state = 'wait'; trail = []; speed = 0; sit = 1; lie = 0; joy = 0;

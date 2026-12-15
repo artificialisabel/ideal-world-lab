@@ -252,7 +252,8 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   // Where the snow is kept swept (world x, z, radius): the story circle, the dance ring, the reading rug.
   kit.snow.warm.push({ x: avatar.group.position.x, z: avatar.group.position.z, r: 3.6 }, { x: 8, z: 8, r: 3.8 }, { x: 18 + 1.4, z: -140 + 10.6, r: 3.4 });
 
-  const winter = createWinter(kit, [...islands, ...secretIsles]);
+  const home = [...islands, ...secretIsles]; // every island with ground to walk on
+  const winter = createWinter(kit, home);
   winter.ponds = ponds;
   group.add(winter.group);
   updaters.push(winter.update);
@@ -281,6 +282,23 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
       if (v > 0 && !kit.snow.ready) { kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], airy); for (const e of extras.values()) kit.snow.survey([e.root], airy, e); }
       kit.snow.set(v);
     },
+    /**
+     * The visitor has an island of their own: {id: 'pocket', center, group, radius, heightAt(x, z), pieces: [{type, position, yaw}], shore?, isGround?(x, z)}, world space.
+     * Call at the start and after every change (null: it's gone). Islanders come over to look at it, snow finds its roofs, and Ballast waits by the shore.
+     */
+    visitPocket(island) {
+      folk.visitPocket(island);
+      const k = home.findIndex((i) => i.id === 'pocket'); if (k >= 0) home.splice(k, 1);
+      for (let i = kit.snow.warm.length - 1; i >= 0; i--) if (kit.snow.warm[i].pocket) kit.snow.warm.splice(i, 1);
+      if (!island) return;
+      const c = island.center, on = { ...island, id: 'pocket', isGround: island.isGround || ((x, z) => Math.hypot(x - c.x, z - c.z) < island.radius * 0.95) };
+      home.push(on);
+      if (island.shore) dog.know({ ...on, pad: { shore: island.shore } });
+      for (const p of island.pieces || []) if (p.type === 'fire') kit.snow.warm.push({ x: p.position.x, z: p.position.z, r: 2.9, pocket: true });
+      if (island.group) this.snowOver(island.group, { x: c.x, z: c.z, r: island.radius * 1.15 });
+    },
+    /** callers.visible = false keeps them out of the picture (while somebody is building). */
+    callers: folk.callers,
     /** Something new has been built (or moved) under `root`, inside radius r of world (x, z): let the snow find its roofs. Call again after every change; it takes about a millisecond. */
     snowOver(root, { x, z, r }) { const e = { root, x, z, r }; extras.set(root, e); if (kit.snow.ready) kit.snow.survey([root], airy, e); },
     get snow() { return kit.snow.level; },

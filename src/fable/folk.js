@@ -4,6 +4,7 @@
 // Six instanced meshes plus one speech bubble. Who they are and what they say: people.js.
 import { PAL, makeRng } from './kit.js';
 import { FOLK, ERRANDS, ALL_DONE, SAT_DOWN, SHOUTS, WINTER } from './people.js';
+import { CALLERS, createCallers } from './callers.js';
 import { buildItem, buildInstrument } from './items.js';
 import { BEDTIME, GOODNIGHT, KETTLE, RUG, createPictures } from './bedtime.js';
 
@@ -101,6 +102,13 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       cloth: rng.pick(CLOTHES), skin: rng.pick(SKIN), hair: rng.pick(HAIR),
     });
   }
+  // callers: they only exist once the visitor has an island of their own (callers.js)
+  const callers = createCallers(kit);
+  CALLERS.forEach((c, i) => {
+    const first = c.who.split(',')[0].toLowerCase();
+    people.push({ island: 'pocket', pos: new THREE.Vector3(0, -900, 0), yaw0: 0, yaw: 0, s: (c.child ? 0.72 : 1) * 1.22, hat: !!c.hat, child: !!c.child, ph: rng() * 6.28, hi: 0, id: `pocket-${first}`, who: c.who, say: [''], next: 0, met: false, wave: 0, pace: 0,
+      call: { i, from: c.from, out: 0, stop: null, way: null, rest: 0 }, cloth: rng.pick(CLOTHES), skin: rng.pick(SKIN), hair: rng.pick(HAIR) });
+  });
   people.forEach((p) => { if (p.child && p.hair === 0x9a9a9a) p.hair = 0x7a4a2a; }); // nobody here goes grey at seven
   people.forEach((p) => { p.yaw = p.yaw0; });
   const n = people.length;
@@ -237,6 +245,9 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     setBubbleVisible(v) { bubbleOn = !!v; if (!bubbleOn) bubble.visible = false; },
     /** false: nobody starts talking, and no parcels change hands (joining the dance, taking photographs). Everything else carries on. */
     setListening(v) { listening = !!v; if (!listening) offering = null; },
+    callers,
+    /** The visitor's own island (or null): see callers.set. Whoever is there looks round again from wherever they were. */
+    visitPocket(island) { callers.set(island); for (const p of people) if (p.call) p.call.stop = p.call.way = null; },
     /** Whoever is on the move near v (world position), for footprints. */
     strolling: (v) => (v ? people.filter((p) => !p.skate && p.pace > 0.15 && Math.abs(p.pos.x - v.x) < 45 && Math.abs(p.pos.z - v.z) < 45) : []),
     /** Gives somebody (folk id) a thing to say the next time the visitor stops beside them, once. */
@@ -259,7 +270,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   let bubbleOn = true;
   let talker = null, said = 0, held = 0, fade = 0;
   const snowed = () => kit.snow.level > 0.6;
-  const linesOf = (p) => [...(snowed() && WINTER[p.id] && !(p.eve && p.eve.k > 0.5) ? WINTER[p.id] : []), ...(p.eve && p.eve.k > 0.5 ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.night ? (kit.night.level > 0.5 ? l.night : null) : l.after ? (morning ? l.after : null) : isLit(p.island) ? l.lit : l.dark)), ...(snowed() && WINTER[p.id] && p.eve && p.eve.k > 0.5 ? WINTER[p.id] : [])].filter(Boolean);
+  const linesOf = (p) => p.call ? callers.lines(p.call.stop, p.call.n) : [...(snowed() && WINTER[p.id] && !(p.eve && p.eve.k > 0.5) ? WINTER[p.id] : []), ...(p.eve && p.eve.k > 0.5 ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.night ? (kit.night.level > 0.5 ? l.night : null) : l.after ? (morning ? l.after : null) : isLit(p.island) ? l.lit : l.dark)), ...(snowed() && WINTER[p.id] && p.eve && p.eve.k > 0.5 ? WINTER[p.id] : [])].filter(Boolean);
   function speak(p) {
     const lines = linesOf(p);
     if (!lines.length) return;
@@ -442,6 +453,35 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     return k.a + (k.v > 0 ? Math.PI / 2 : -Math.PI / 2) + 0.35 * Math.sin(t * 2.4 + p.ph) * k.go;
   }
 
+  // Somebody looking round the visitor's own island: stand in front of a thing, then stroll along the lanes to the next.
+  let stopped = 0;
+  function call(p, dt) {
+    const c = p.call, isle = callers.isle, here = !!isle && callers.visible && c.i < callers.count;
+    c.out = !callers.visible ? 0 : Math.max(0, Math.min(1, c.out + (here && c.stop ? dt : -dt) / 0.7));
+    if (!here) { if (c.out <= 0) { c.stop = c.way = null; p.pos.y = -900; } p.pace = 0; return null; }
+    if (!c.stop) {
+      if (!(c.stop = callers.next(c.i, people.map((q) => q.call && q.call.stop), null))) return null;
+      p.pos.set(c.stop.x, 0, c.stop.z); c.way = null; c.n = stopped++; c.rest = 14 + p.ph * 2; p.met = false; p.next = 0;
+      p.yaw = p.yaw0 = Math.atan2(c.stop.at[0] - c.stop.x, c.stop.at[1] - c.stop.z);
+    }
+    const busy = p.wave > 0 || (p === talker && held < 11);
+    if (!c.way) {
+      p.pace = 0;
+      if (!busy && (c.rest -= dt) < 0) {
+        const to = callers.next(c.i, people.map((q) => q !== p && q.call ? q.call.stop : null), c.stop);
+        const way = to && to !== c.stop ? callers.route(c.stop, to) : null;
+        if (way) { c.way = way; c.stop = to; c.n = stopped++; p.next = 0; p.said = false; } else c.rest = 8;
+      }
+    } else {
+      p.pace += ((busy ? 0 : 1.05) - p.pace) * Math.min(1, dt * 5);
+      const [gx, gz] = c.way[0], dx = gx - p.pos.x, dz = gz - p.pos.z, d = Math.hypot(dx, dz), step = p.pace * dt;
+      if (d <= step + 0.02) { p.pos.x = gx; p.pos.z = gz; c.way.shift(); if (!c.way.length) { c.way = null; c.rest = 12 + p.ph * 2; } } else { p.pos.x += (dx / d) * step; p.pos.z += (dz / d) * step; if (p.pace > 0.1) p.yaw0 = Math.atan2(dx, dz); }
+    }
+    if (!c.way) p.yaw0 = Math.atan2(c.stop.at[0] - p.pos.x, c.stop.at[1] - p.pos.z);
+    p.pos.y = isle.heightAt(p.pos.x, p.pos.z);
+    return p.yaw0 + (c.way ? 0 : Math.sin(clock * 0.3 + p.ph) * 0.3);
+  }
+
   function stroll(p, dt) {
     const w = p.walk;
     let target = 0;
@@ -478,15 +518,16 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     for (let i = 0; i < n; i++) {
       const p = people[i];
       let want = p.yaw0 + Math.sin(t * 0.3 + p.ph) * 0.35, cheer = 0;
-      const eve = p.eve ? evening(p, dt, t) : p.skate ? glide(p, dt, t) : null;
+      const eve = p.eve ? evening(p, dt, t) : p.skate ? glide(p, dt, t) : p.call ? call(p, dt) : null;
       if (eve !== null) want = eve;
       else if (p.walk) { const w = stroll(p, dt); if (w !== null) p.yaw0 = want = w; }
-      if (hasVisitor && !(p.skate && p.skate.out < 0.5)) {
+      const away = p.skate || p.call;
+      if (hasVisitor && !(away && away.out < 0.5)) {
         const dx = visitor.x - p.pos.x, dz = visitor.z - p.pos.z, dy = visitor.y - p.pos.y;
         const d = Math.hypot(dx, dz, dy), aloft = flying || Math.abs(dy) > 3;
         const sees = aloft ? 24 : p.greeter ? 13 : 7;
         if (d < sees && d > 0.4) {
-          if ((eve === null || (p.skate && p.skate.go < 0.3)) && (!p.walk || p === talker || p.wave > 0)) want = Math.atan2(dx, dz);
+          if ((eve === null || (p.skate && p.skate.go < 0.3) || (p.call && !p.call.way)) && (!p.walk || p === talker || p.wave > 0)) want = Math.atan2(dx, dz);
           if (!p.met) { p.met = true; p.wave = aloft ? 4 : p.greeter ? 4.5 : 2.2; }
           else if (aloft && p.wave <= 0) p.wave = 2;
         } else if (d > sees * 1.5) { p.met = false; }
@@ -506,6 +547,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02 - (p.eve && p.eve.gaze ? 0.42 * p.eve.k : 0), p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * (0.03 * p.hi + 0.07 * Math.min(1, p.pace)) + (reel * 0.1 + strum * 0.05) * Math.sin(api.dance.beat * Math.PI / 2));
       dummy.scale.set(p.s, p.s * breathe * (1 - 0.14 * (p.eve && p.eve.sit !== undefined ? p.eve.sit : p.seat ? 1 : 0)), p.s);
       if (p.skate) { dummy.rotation.x += 0.13 * p.skate.go; dummy.rotation.z -= 0.2 * p.skate.go * Math.sign(p.skate.v); dummy.scale.multiplyScalar(Math.max(0.0001, p.skate.out)); }
+      if (p.call) dummy.scale.multiplyScalar(Math.max(0.0001, p.call.out));
       dummy.updateMatrix();
       bodies.setMatrixAt(i, dummy.matrix);
       heads.setMatrixAt(i, dummy.matrix);
@@ -526,9 +568,9 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       bearers.forEach((p, i) => {
         hand(p, dummy.position, -0.85); dummy.position.y -= 0.12 * p.s;
         dummy.rotation.set(0, p.yaw, Math.sin(t * 2.2 + p.ph) * (0.06 + 0.16 * Math.min(1, p.pace)));
-        dummy.scale.setScalar(p.eve && !p.eve.hear && !p.eve.gaze && p.eve.k > 0.3 ? 0.0001 : p.s * Math.min(1, k * 1.6) * (p.skate ? p.skate.out + 1e-4 : 1)); dummy.updateMatrix(); // hands full
+        dummy.scale.setScalar(p.eve && !p.eve.hear && !p.eve.gaze && p.eve.k > 0.3 ? 0.0001 : p.s * Math.min(1, k * 1.6) * (p.skate || p.call ? (p.skate || p.call).out + 1e-4 : 1)); dummy.updateMatrix(); // hands full
         lanterns.setMatrixAt(i, dummy.matrix);
-        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.eve && !p.eve.hear && !p.eve.gaze && p.eve.k > 0.3 ? 0.0001 : p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05) * (p.skate ? p.skate.out + 1e-4 : 1)); dummy.updateMatrix();
+        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.eve && !p.eve.hear && !p.eve.gaze && p.eve.k > 0.3 ? 0.0001 : p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05) * (p.skate || p.call ? (p.skate || p.call).out + 1e-4 : 1)); dummy.updateMatrix();
         glows.setMatrixAt(i, dummy.matrix);
       });
       lanterns.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true;
