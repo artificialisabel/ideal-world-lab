@@ -135,6 +135,7 @@ export function createShore(world,scene) {
   const cache=new Map(),held=new Set(),stick={x:0,y:0},pos=new T.Vector3()
   const state={pos,eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
   let map,route=[],goal=null,lastCeiling=Infinity
+  let personGoal = null
   const lastRoofPoint=new T.Vector3(Infinity,Infinity,Infinity),roofEnd=new T.Vector3()
   function headroom(point){
     if(lastRoofPoint.distanceToSquared(point)>.008){
@@ -167,7 +168,7 @@ export function createShore(world,scene) {
     pos.set(spawn.x,map.height(spawn.x,spawn.z),spawn.z)
     state.yaw=Math.atan2(-toward.x,-toward.z);state.azimuth=state.yaw
     state.elevation=.42;state.eyePitch=0;state.zoom=9.6;state.speed=0;state.goTo=null
-    route=[];goal=null;clear()
+    route=[];goal=null;personGoal=null;clear()
     state.locations=world.places.filter(p=>p.island===id && !p.secret).map(p=>{
       const point=map.coords(map.closest(p.position.x,p.position.z))
       return {...p,point}
@@ -182,14 +183,39 @@ export function createShore(world,scene) {
     state.yaw=snapshot.yaw;state.eyePitch=snapshot.eyePitch||0;state.azimuth=snapshot.azimuth;state.elevation=snapshot.elevation;state.zoom=snapshot.zoom
     avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;measure()
   }
-  function exit(){clear();route=[];goal=null;avatar.group.visible=false;ring.visible=false}
+  function exit(){clear();route=[];goal=null;personGoal=null;avatar.group.visible=false;ring.visible=false}
   function walkTo(x,z,id=null) {
+    personGoal = null
     route=map.path(pos,x,z)
     if(route.length===0)return
     goal=route[route.length-1];state.goTo=id
     ring.position.set(goal.x,map.height(goal.x,goal.z)+.06,goal.z);ring.visible=true
   }
   function visit(id) {const p=state.locations.find(v=>v.id===id);if(p)walkTo(p.point.x,p.point.z,id)}
+
+  function visitPerson(person) {
+    if (person.island !== state.id) return
+    const here = person.position
+    const others = world.folk.people.filter(p => p !== person && p.position.distanceTo(here) < 4)
+    let best = Infinity, destination = here
+    // Leave room to talk. At a shared table, stand on the side closest to
+    // the intended speaker, even if another seat is a little nearer the path.
+    for (const radius of [1.4, .92, 1.96]) {
+      for (let step = 0; step < 16; step++) {
+        const angle = TAU * step / 16
+        const x = here.x + radius * Math.sin(angle), z = here.z + radius * Math.cos(angle)
+        if (!map.safe(x, z)) continue
+        const point = map.coords(map.closest(x, z))
+        const standing = new T.Vector3(point.x, map.height(point.x, point.z), point.z)
+        const distance = standing.distanceTo(here)
+        let penalty = Math.abs(distance - 1.35) + standing.distanceTo(pos) * .04
+        for (const other of others) penalty += Math.max(0, distance + 1 - standing.distanceTo(other.position)) * 3
+        if (penalty < best) { best = penalty; destination = point }
+      }
+    }
+    walkTo(destination.x, destination.z, 'person')
+    personGoal = { person, start: here.clone() }
+  }
   function measure() {
     let best=null,dist=Infinity
     for(const p of state.locations) {
@@ -206,6 +232,9 @@ export function createShore(world,scene) {
     return false
   }
   function update(dt,t) {
+    if (personGoal && personGoal.person.position.distanceTo(personGoal.start) > .85) {
+      visitPerson(personGoal.person)
+    }
     const arrows=Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft'))
     if(state.eyeLevel)state.azimuth=(state.azimuth-arrows*dt*1.65)%TAU
     let turn=Number(held.has('KeyD'))-Number(held.has('KeyA'))+(state.eyeLevel?0:arrows)+stick.x
@@ -217,7 +246,7 @@ export function createShore(world,scene) {
       const k=Math.max(1,mag);turn/=k;up/=k
       dx=Math.cos(state.azimuth)*turn-Math.sin(state.azimuth)*up
       dz=-Math.sin(state.azimuth)*turn-Math.cos(state.azimuth)*up
-      route=[];goal=null;ring.visible=false;state.goTo=null
+      route=[];goal=null;personGoal=null;ring.visible=false;state.goTo=null
     } else if(route.length) {
       following=true
       const dest=route[0],x=dest.x-pos.x,z=dest.z-pos.z,distance=Math.hypot(x,z)
@@ -234,6 +263,13 @@ export function createShore(world,scene) {
     if(moving) {
       const angle=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(angle-state.yaw),Math.cos(angle-state.yaw))
       state.yaw+=delta*(1-Math.exp(-dt*13))
+    }
+    if (personGoal && !route.length) {
+      const at = personGoal.person.position
+      state.yaw = Math.atan2(pos.x - at.x, pos.z - at.z)
+      state.azimuth = state.yaw
+      state.eyePitch = -.27
+      personGoal = null
     }
     state.speed=moving?speed:0
     pos.y=T.MathUtils.damp(pos.y,map.height(pos.x,pos.z),14,dt)
@@ -281,5 +317,5 @@ export function createShore(world,scene) {
     }
     return best
   }
-  return {state,avatar,held,stick,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,update,orbit,zoom}
+  return {state,avatar,held,stick,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,update,orbit,zoom}
 }

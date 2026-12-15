@@ -65,7 +65,10 @@ function readLog() {
   const best={}
   for(const [id,time] of Object.entries(data.best||{}))if(courseById[id]&&Number.isFinite(time)&&time>0)best[id]=time
   const livery=getLivery(data.livery).id
-  return { ...readPost(data), ferryStops:valid(data.ferryStops), chart:validChart(data.chart), checkpoint:readCheckpoint(data.checkpoint), volume:Number.isFinite(data.volume)?Math.max(0,Math.min(1,data.volume)):.66, best, livery, cockpit:data.cockpit===true,eyeLevel:data.eyeLevel===true,
+  const voices = Array.isArray(data.voices)
+    ? [...new Set(data.voices.filter(line => typeof line === 'string' && line.length <= 300))].slice(-500)
+    : []
+  return { voices, captions:data.captions===true, ...readPost(data), ferryStops:valid(data.ferryStops), chart:validChart(data.chart), checkpoint:readCheckpoint(data.checkpoint), volume:Number.isFinite(data.volume)?Math.max(0,Math.min(1,data.volume)):.66, best, livery, cockpit:data.cockpit===true,eyeLevel:data.eyeLevel===true,
     quality:['auto','full','light'].includes(data.quality)?data.quality:'auto',
     sky:[0,1,2].includes(data.sky)?data.sky:0, discoveries, lit: valid(data.lit), sound: data.sound === true, hasFlown: data.hasFlown === true }
 }
@@ -73,8 +76,8 @@ function readLog() {
 // Remember the fields this tab actually edited. A periodic position save must
 // preserve a parcel loaded, or a constellation drawn, in another open tab.
 const baselines = new WeakMap()
-const personal = ['cargo','chart','checkpoint','volume','livery','cockpit','eyeLevel','quality','sky','sound']
-const collections = ['lit','discoveries','delivered','ferryStops']
+const personal = ['captions','cargo','chart','checkpoint','volume','livery','cockpit','eyeLevel','quality','sky','sound']
+const collections = ['voices','lit','discoveries','delivered','ferryStops']
 
 function remember(log) {
   baselines.set(log,Object.fromEntries(personal.map(key=>[key,JSON.stringify(log[key])])))

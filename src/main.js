@@ -5,6 +5,7 @@ import { showAtlas } from './app/atlas.js'
 import { createAlbum,downloadImage } from './app/postcard-album.js'
 import { keepPhoto } from './app/photo-store.js'
 import { mountOfflineControl } from './app/offline.js'
+import { showIslanders, peopleMet, rememberGreeting } from './app/islanders.js'
 import { showPilotLog } from './app/pilot-log.js'
 import { showTimetable,saveTicket,ferryCaption } from './app/wayfarer.js'
 import { firstChart,readSharedChart,chartLink } from './app/stars.js'
@@ -51,8 +52,29 @@ document.addEventListener('pointerdown',unlockSound,true)
 document.addEventListener('keydown',unlockSound,true)
 const coarse=matchMedia('(pointer:coarse)').matches
 function click(id,fn){els[id].addEventListener('click',fn)}
+let lastSpeech = null
+function listen(greeting) {
+  if (mode !== 'shore' || modal || greeting === lastSpeech) return
+  if (greeting && greeting.island !== sim.shore.state.id) return
+  const caption = els['shore-caption']
+  lastSpeech = greeting
+  if (!greeting) { caption.replaceChildren(); return }
+  const name = document.createElement('strong')
+  name.textContent = greeting.who
+  caption.replaceChildren(name, greeting.line)
+  if (rememberGreeting(log, greeting)) saveLog(log)
+  if (log.sound) sound.greet(byId[greeting.island].pitch, greeting.id)
+}
+function updateCaptions() {
+  sim?.world.folk.setBubbleVisible(!log.captions && mode === 'shore' && !modal)
+  els['shore-caption'].classList.toggle('sr-only', !log.captions)
+  if (mode !== 'shore' && lastSpeech) {
+    lastSpeech = null
+    els['shore-caption'].replaceChildren()
+  }
+}
 function setMode(value) {
-  mode=value;document.body.dataset.mode=value
+  mode=value;document.body.dataset.mode=value;updateCaptions()
   els['cover-copy'].hidden=value!=='cover'
   els['flight-hud'].hidden=value!=='flight'
   els['shore-hud'].hidden=value!=='shore'
@@ -144,6 +166,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
     return
   }
   if(mode==='shore'&&sceneMode==='shore') {
+    listen(sim.world.folk.speaking)
     if(els['shore-eye'].getAttribute('aria-pressed')!==String(log.eyeLevel)){
       els['shore-eye'].setAttribute('aria-pressed',String(log.eyeLevel))
       els['shore-eye'].lastElementChild.textContent=log.eyeLevel?'Follow view':'Eye level'
@@ -280,12 +303,12 @@ function returnCover() {
 function cleanPanel() {if(cleanup)cleanup();cleanup=null}
 function openPanel(type,html,classes='') {
   cleanPanel();modal=type;els.panel.className=classes;els['panel-inner'].innerHTML=html
-  sim?.setPaused(true)
+  sim?.setPaused(true);updateCaptions()
   if(!els.panel.open) els.panel.showModal()
 }
 function closePanel() {
   if(!els.panel.open) return
-  cleanPanel();modal='';els.panel.close();sim?.setPaused(false)
+  cleanPanel();modal='';els.panel.close();sim?.setPaused(false);updateCaptions()
 }
 els.panel.addEventListener('cancel',e=>{e.preventDefault();closePanel()})
 els.panel.addEventListener('click',e=>{
@@ -306,9 +329,14 @@ function currentIsland() {
   if(mode==='shore')return sim.shore.state.id
   return sim.flight.state.course
 }
+function islanders(island=currentIsland()) {
+  showIslanders({sheet, log, island, people:sim?.world.folk.people,
+    visit:person=>land(person.island,person),
+    setCaptions:enabled=>{log.captions=enabled;saveLog(log);updateCaptions()}})
+}
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -600,7 +628,10 @@ function arrived(id,resumed=false) {
   else if(!resumed)hint(coarse?'Tap a path to walk. Drag the sky to look around.':'Click a path or use WASD to walk. Drag to look around.',5000)
 }
 function walkToVisit(island,id) {
-  if(id==='postbox') {
+  if(typeof id==='object') {
+    sim.shore.visitPerson(id)
+    hint('Walking to '+id.who.split(',')[0],2600)
+  } else if(id==='postbox') {
     const box=sim.post.boxes[island]
     sim.shore.walkTo(box.x,box.z)
   } else sim.shore.visit(id)
@@ -615,6 +646,11 @@ function depart() {
   hint('Back aboard the Sunlark.',2100)
 }
 function journal(id) {
+  const locals = document.createElement('button')
+  locals.className = 'secondary'
+  locals.id = 'journal-people'
+  locals.innerHTML = icon('speech',15) + (sim ? ' Meet the islanders' : ' Island greetings')
+  locals.onclick = () => islanders(id)
   if(!sim){
     const entries=PLACES.filter(p=>p.island===id&&(!p.secret||log.discoveries.includes(p.id)))
     const rows=entries.map(p=>'<details name="atlas-stories" data-entry="'+p.id+'"><summary>'+p.name+'</summary><p>'+p.text+'</p></details>').join('')
@@ -623,6 +659,7 @@ function journal(id) {
       if(el.open&&!log.discoveries.includes(el.dataset.entry)){log.discoveries.push(el.dataset.entry);saveLog(log)}
     }))
     $('#paper-back').onclick=()=>atlas(id)
+    $('.sheet-actions').append(locals)
     const special={haven:['Sit with Fable',conversation],orchard:['Tend the garden',openGarden],archive:['Postcard album',()=>album.open()],observatory:['Draw a star chart',editChart]}[id]
     if(special){
       const link=document.createElement('button');link.className='secondary';link.textContent=special[0];link.onclick=special[1];$('.sheet-actions').append(link)
@@ -630,6 +667,7 @@ function journal(id) {
     return
   }
   sheet('journal','Island notebook',notebookRows(id,sim.world.places,log.discoveries))
+  $('.journal-list').before(locals)
   document.querySelectorAll('[data-read]').forEach(button=>button.onclick=()=>readDiscovery(sim.world.places.find(p=>p.id===button.dataset.read)))
   document.querySelectorAll('[data-visit]').forEach(button=>button.onclick=()=>land(id,button.dataset.visit))
 }
@@ -700,7 +738,7 @@ function finishTrail(course,time){
   sheet('trail-result','Trail complete','<p class="sheet-overline">'+course.name+'</p><p class="trail-time">'+clockTime(time)+'</p><p>'+course.gates.length+' gates cleared.'+(previous?' Previous best '+clockTime(previous)+'.':' Your first time is in the flight log.')+'</p><div class="sheet-actions"><button class="primary" id="trial-free">Keep flying '+icon('arrow',15)+'</button><button class="secondary" id="trial-again">Fly again</button><button class="secondary" id="trial-select">Other trails</button></div>')
   $('#trial-free').onclick=closePanel;$('#trial-again').onclick=()=>beginTrail(course.id);$('#trial-select').onclick=()=>workshop.trails(course.id)
 }
-workshop=createWorkshop({sim:()=>sim,log,sheet,close:closePanel,write:()=>{saveLog(log);sound.setVolume(log.volume)},launch:beginTrail})
+workshop=createWorkshop({sim:()=>sim,log,sheet,close:closePanel,write:()=>{saveLog(log);sound.setVolume(log.volume);updateCaptions()},launch:beginTrail})
 function watchStars() {
   if(!sim){editChart();return}
   closePanel();clearTimeout(noteTimer)
@@ -789,7 +827,7 @@ window.addEventListener('storage',event=>{
   }
   if(event.key!=='common-sky-log-v1')return
   const {livery,cockpit,eyeLevel,quality,sky,sound:wasOn}=log
-  refreshLog(log);progress();postalStatus();soundUI()
+  refreshLog(log);progress();postalStatus();soundUI();updateCaptions()
   if(log.sound&&!wasOn&&!document.hidden&&navigator.userActivation?.hasBeenActive)sound.enable(true)
   sound.setVolume(log.volume)
   if(!log.sound)sound.enable(false)
@@ -833,6 +871,8 @@ if(paperEdition){
 }else try {
   const {openScene}=await import('./astra/scene.js')
   sim=await openScene(els.world,{log,beds:homeGarden.snapshot().beds,crown:library.crown(),chart:currentChart,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail,onRecovery:recoverGraphics})
+  sim.world.folk.onSpeak=listen
+  updateCaptions()
   for(const beacon of sim.world.beacons)beacon.setLit(log.lit.includes(beacon.id))
   els['cover-ferry'].textContent='Ride the ferry';els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=resumeLabel()
   document.body.dataset.renderer=sim.backend

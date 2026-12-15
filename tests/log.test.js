@@ -33,3 +33,25 @@ test('a flight checkpoint in an older tab preserves newly loaded cargo and a dra
     delete globalThis.localStorage
   }
 })
+
+test('two walks keep both sets of greetings and the latest caption choice', () => {
+  let storage = JSON.stringify({voices:[null, 42, 'haven-pim/Hello', 'haven-pim/Hello']})
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:()=>storage, setItem:(key,value)=>{storage=value},
+  }})
+  try {
+    const harbor = loadLog(), orchard = loadLog()
+    assert.deepEqual(harbor.voices, ['haven-pim/Hello'])
+    harbor.captions = true
+    harbor.voices.push('haven-pim/Good morning')
+    saveLog(harbor)
+    orchard.voices.push('orchard-fig/Come up the stairs')
+    saveLog(orchard)
+    refreshLog(harbor)
+    assert.equal(orchard.captions, true)
+    assert.deepEqual(harbor.voices, ['haven-pim/Hello', 'haven-pim/Good morning', 'orchard-fig/Come up the stairs'])
+    assert.deepEqual(harbor.voices, loadLog().voices)
+  } finally {
+    delete globalThis.localStorage
+  }
+})

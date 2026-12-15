@@ -3,7 +3,7 @@ import { parcels } from './parcels.js'
 import { courses } from './courses.js'
 import { icon } from './icons.js'
 
-export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,openAlbum,openPost,openTrails,openFerry,openStars,openGarden,seedCount,read}) {
+export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,openAlbum,openPost,openTrails,openFerry,openStars,openGarden,seedCount,openIslanders,met,read}) {
   const source=import.meta.env.BASE_URL+'plates/'
   const islands=places.map(p=>{
     const known=locations.filter(site=>site.island===p.id&&!site.secret)
@@ -21,6 +21,7 @@ export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,o
     activity('log-ferry','ferry','Island ferry',log.ferryStops.length+' of 5 ports punched'):'')+
     activity('log-stars','spark','Starfall telescope',log.chart?'Your saved constellation':'Draw a constellation')+
     activity('log-garden','sprout','Common Garden',seedCount+' of 25 seed packets')+
+    activity('log-people','speech','Islanders',canFly?met+' met on your walks':'Greetings from the islands')+
     activity('log-album','camera','Postcard album','Photographs and notes')+
     (log.lit.length===5?activity('log-festival','sun','Lantern festival',canFly?'Visit the five-island lookout':'Open the festival postcard'):'')
   sheet('pilot-log','Pilot log','<div class="log-spread"><section><h3>Island notebooks</h3><div class="log-islands">'+islands+'</div></section><section><h3>Passages &amp; keepsakes</h3><div>'+activities+'</div></section></div><div class="log-sightings"><h3>Airborne sightings</h3>'+(entries?'<div>'+entries+'</div>':'<p>Look under the islands and above the clouds. The Sunlark records a sighting when you fly close.</p>')+'</div>','log-dialog')
@@ -30,6 +31,7 @@ export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,o
   document.querySelector('#log-album').onclick=openAlbum
   document.querySelector('#log-post').onclick=openPost
   document.querySelector('#log-stars').onclick=openStars
+  document.querySelector('#log-people').onclick=openIslanders
   document.querySelector('#log-garden').onclick=openGarden
   if(canFly){document.querySelector('#log-trails').onclick=openTrails;document.querySelector('#log-ferry').onclick=openFerry}
 }
