@@ -123,3 +123,6 @@ somebody may say something (`people.js: SAT_DOWN`), the swing swings higher, and
 kettle's story (`bedtime.js: KETTLE`).
 - A line written `{after: '…'}` is said first thing in the morning after a night the visitor was here for; `{n}` is then
   last night's meteor count. Ballast dances if he is following you near the well while the band plays.
+
+`world.folk.remark(id, line)` gives somebody one line to say the next time the visitor stops beside them;
+`world.folk.letterRead()` does that for Solveig once her letter has been read on the kite string.

@@ -224,6 +224,10 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     setBubbleVisible(v) { bubbleOn = !!v; if (!bubbleOn) bubble.visible = false; },
     /** false: nobody starts talking, and no parcels change hands (joining the dance, taking photographs). Everything else carries on. */
     setListening(v) { listening = !!v; if (!listening) offering = null; },
+    /** Gives somebody (folk id) a thing to say the next time the visitor stops beside them, once. */
+    remark(id, line) { if (byId[id]) byId[id].remark = line; },
+    /** Solveig's letter, caught on a kite string and read. */
+    letterRead() { api.remark('mill-solveig', 'You GOT it? It worked? ...What\'s it like where you are?'); },
     /** The visitor has sat down on world.seats[].id (null: got up again). The people round about notice. */
     setSeated(id) {
       if (id === seat) return; seat = id || null; quip = null; kettle = -1;
@@ -246,6 +250,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     let line = null;
     const news = errands.find((e) => e.from === p.id && e.state === 'done' && !e.told);
     if (carried && carried.to === p.id) { line = carried.give; deliver(carried); }
+    else if (p.remark) { line = p.remark; p.remark = null; }
     else if (quip && quip.p === p && !quip.said) { line = quip.line; quip.said = true; }
     else if (tells(p)) { kettle += 1; line = kettle ? KETTLE.lines[kettle - 1][1] : `Sit, sit. I'll tell you “${KETTLE.title}”.`; }
     else if (p === reader && reading() && !(tale.told && !tale.read && !carried && errands.some((e) => e.from === p.id && e.state === 'waiting') && !offering)) line = nextLine(); // (a parcel can be asked about between stories)
