@@ -31,6 +31,8 @@ Press **Y** or select the season on the title screen to open [The turning year](
 - In autumn, [kick up the leaves](https://artificialisabel.github.io/ideal-world-lab/#leaves) at Sunwake Harbor. Run back through the pile when it settles.
 - In winter, [skate a figure eight](https://artificialisabel.github.io/ideal-world-lab/#skate) on Fallwater Pond. Steer to leave the pattern and glide on your own. At Blue hour, take the [northern passage](https://artificialisabel.github.io/ideal-world-lab/#aurora) through the aurora to Starfall.
 
+[Draw with Drizzle](https://artificialisabel.github.io/ideal-world-lab/#meadow) turns your own sketch into a flower trail. Choose a sample or draw one continuous line up to 46 metres long. On a keyboard, move the cursor with the arrow keys, press Enter to mark a point and Backspace to undo. **Copy link** lets a friend open the same sketch. **Grow this trail** starts the walk and offers a chance to save a postcard when the flowers are out.
+
 [Seven in the snow](https://artificialisabel.github.io/ideal-world-lab/#snowfolk) follows a red thread from the Captain to the Mayor. Choose a snowperson and say hello. Help with a scoop of snow if they’re still growing. Each has a note for you and will pose for a portrait. The Mayor needs at least one piece and one empty plot on Pocket Island.
 
 The [illustrated winter guide](https://artificialisabel.github.io/ideal-world-lab/?view=atlas#snowfolk) lets you read the whole story without 3D graphics. Both editions include a paper chain to print, cut and fold.

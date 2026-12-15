@@ -1,3 +1,4 @@
+import { traceMeadow } from '../app/meadow.js'
 import { meadowPath, walkMeadow } from './rain-walk.js'
 import { framePair } from './winter-portrait.js'
 import * as T from 'three/webgpu'
@@ -302,6 +303,16 @@ export function createShore(world,scene,pocket) {
   function helpSnow(person){
     helping={person,goal:Math.min(1,person.made+.37)}
   }
+  let pendingMarks=null
+  function drawTrail(marks){
+    const visit=state.rainWalk
+    if(!visit)return false
+    const path=traceMeadow(marks,world.drizzle.spot.position,map.safe)
+    if(!path.length)return false
+    visit.path=path
+    visit.custom=true
+    return true
+  }
   function rainStep(id){
     const {drizzle}=world,visit=state.rainWalk
     if(!visit)return
@@ -328,18 +339,22 @@ export function createShore(world,scene,pocket) {
       visit.wait+=dt
       // A cloud can drift from the patch of grass the visitor selected.
       // Once the first route ends, follow her until we're in the shower.
+      if(visit.custom&&visit.wait>4.4&&visit.seeking===undefined)rainStep('meet-cloud')
       if(visit.seeking!==undefined){
         visit.seeking-=dt
         if(!state.goTo&&visit.seeking<=0&&Math.hypot(pos.x-drizzle.position.x,pos.z-drizzle.position.z)>1.45)
           rainStep('meet-cloud')
       }
-    }else if(drizzle.state==='leaving')state.rainWalk=null
+    }else if(drizzle.state==='following'&&visit.custom&&!visit.loop&&!state.goTo){
+      rainStep('heart-walk')
+    }else if(drizzle.state==='leaving'&&visit.wait>0)state.rainWalk=null
     if(!state.rainWalk&&['heart-start','rain-path'].includes(state.goTo)){
       route=[];state.goTo=null
     }
   }
-  function outing(id){
+  function outing(id,marks=null){
     if(id==='drizzle'){
+      pendingMarks=marks
       const {position}=world.drizzle.spot
       walkTo(position.x,position.z,'west-lawn')
     }else if(id==='fireflies'){
@@ -518,8 +533,10 @@ export function createShore(world,scene,pocket) {
       if(destination==='west-lawn'){
         const {spot}=world.drizzle
         state.rainWalk={wait:0,rainbow:null,path:meadowPath(spot.position,map.safe)}
+        if(pendingMarks){drawTrail(pendingMarks);pendingMarks=null}
         state.azimuth=spot.yaw;state.yaw=spot.yaw+Math.PI-.21
         state.zoom=9.4;state.elevation=.22
+        world.drizzle.newPage()
         world.drizzle.call()
       }
       if(destination==='heart-start'&&state.rainWalk){
@@ -670,5 +687,5 @@ export function createShore(world,scene,pocket) {
     if(world.dog.island===state.id)locals.push(world.dog.position)
     return framePair(map,friend,locals)
   }
-  return {state,avatar,rainStep,withSnowfolk,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
+  return {state,avatar,drawTrail,rainStep,withSnowfolk,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
 }

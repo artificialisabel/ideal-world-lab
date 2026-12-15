@@ -37,7 +37,7 @@ function woodcut(i){
     ${tree(8,74,.68)}${tree(55,83,.98)}${i!==1?air:''}</svg>`
 }
 
-export function seasonPanel({sheet,current,choose,outing,guide}){
+export function seasonPanel({sheet,current,choose,outing,guide,sketch}){
   const cards=seasons.map(({id,label,line},i)=>`<button class="season-card" data-season="${id}" aria-pressed="${current===id}">
     ${woodcut(i)}<span><b>${label}</b><small>${line}</small></span>${current===id?icon('check',18):''}</button>`).join('')
   const visits=[
@@ -50,9 +50,11 @@ export function seasonPanel({sheet,current,choose,outing,guide}){
   ].map(([id,glyph,name,where])=>`<button data-outing="${id}">${icon(glyph,20)}<span>${name}<small>${where}</small></span>${icon('right',16)}</button>`).join('')
   sheet('seasons','The turning year',`<div class="season-grid">${cards}</div><h3>Seasonal outings</h3>
     <div class="season-trips">${visits}
+      <button id="meadow-open">${icon('flower',20)}<span>Draw with Drizzle<small>Make a flower trail and share it</small></span>${icon('right',16)}</button>
       <button id="winter-index">${icon('book',20)}<span>Seven in the snow<small>Visit the snowfolk · Fold a paper chain</small></span>${icon('right',16)}</button>
     </div>`,'seasons-dialog')
   const root=document.querySelector('.seasons-dialog')
+  root.querySelector('#meadow-open').onclick=()=>sketch()
   root.querySelector('#winter-index').onclick=()=>guide()
   for(const button of root.querySelectorAll('[data-season]'))button.onclick=()=>choose(button.dataset.season)
   for(const button of root.querySelectorAll('[data-outing]'))button.onclick=()=>outing(button.dataset.outing)

@@ -2,6 +2,8 @@ import './app/style.css'
 import './app/cover.css'
 import { fillIcons, icon, wings } from './app/icons.js'
 import { winterGuide, inviteMayor } from './app/winter-guide.js'
+import { meadowPanel } from './app/meadow-panel.js'
+import { readMeadow } from './app/meadow.js'
 import { rainAction } from './astra/rain-walk.js'
 import { bySnowId } from './app/snowfolk.js'
 import { seasonPanel } from './app/season-panel.js'
@@ -154,7 +156,27 @@ function toggleSnow(){
 }
 function chooseSeason(){
   if(!sim)return
-  seasonPanel({sheet,guide:openWinterGuide,current:log.season,choose:id=>{closePanel();setSeason(id)},outing:seasonTrip})
+  seasonPanel({sheet,guide:openWinterGuide,sketch:openMeadow,current:log.season,choose:id=>{closePanel();setSeason(id)},outing:seasonTrip})
+}
+let latestTrail=null
+function openMeadow(initial=latestTrail){
+  if(!sim)return
+  meadowPanel({sheet,initial,plant:marks=>{
+    latestTrail=marks
+    const shore=sim.shore
+    if(mode==='shore'&&rainAction(shore.state,sim.world.drizzle)?.id==='heart-walk'){
+      if(!shore.drawTrail(marks)){
+        document.querySelector('#meadow-status').textContent='The trail runs off the lawn. Try a smaller shape.'
+        return
+      }
+      closePanel()
+      shore.rainStep('heart-walk')
+    }else{
+      if(log.season!=='spring')setSeason('spring')
+      changeLight(0)
+      land('haven',{marks})
+    }
+  }})
 }
 function seasonTrip(id){
   if(!sim)return
@@ -311,6 +333,9 @@ function frame(state,marker,sceneMode,walk,bearings) {
     if(closeFriend && (previous?.friend!==friend||previous.ready!==(friend.made===1))){
       els['navigation-status'].textContent=friend.name+' is within reach. '+(friend.made===1?'Say hello.':'Add a scoop of snow.')
     }else if(shoreNearby===walk.near&&walk.near&&previous?.id!==walk.near.id)els['navigation-status'].textContent=walk.near.name+' is within reach.'
+    const sketch=els['shore-sketch']
+    sketch.hidden=rain?.id!=='heart-walk'&&rain?.id!=='rainbow-card'
+    if(!sketch.hidden)sketch.lastChild.textContent=rain.id==='heart-walk'?'Draw a trail':'Draw again'
     els['shore-interact'].hidden=!shoreNearby
     els['shore-mail'].hidden=!deliver&&!box
     els['shore-mail-label'].textContent=deliver?'Deliver parcel':'Sky post'
@@ -467,9 +492,12 @@ function cleanPanel() {
   cleanup=null
 }
 function openPanel(type,html,classes='') {
+  const changed=modal!==type
   cleanPanel();modal=type;els.panel.className=classes;els['panel-inner'].innerHTML=html
   sim?.setPaused(true);sound.pauseBand();updateCaptions()
-  if(!els.panel.open) els.panel.showModal()
+  if(!els.panel.open)els.panel.showModal()
+  else if(changed)els.panel.querySelector('.close-sheet')?.focus({preventScroll:true})
+  if(changed)els.panel.scrollTop=0
 }
 function closePanel() {
   if(!els.panel.open) return
@@ -641,7 +669,7 @@ function goSkating(){
 }
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,openWinterGuide,chooseSeason,openPocket,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,openMeadow,openWinterGuide,chooseSeason,openPocket,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -971,8 +999,8 @@ function walkToVisit(island,id) {
   if(id==='snowfolk'){
     sim.shore.meetSnow()
     hint('Walking to '+sim.shore.snowman().name.replace(/^The /,'the '),2700)
-  }else if(id==='drizzle'){
-    sim.shore.outing(id)
+  }else if(id==='drizzle'||id?.marks){
+    sim.shore.outing('drizzle',id.marks)
     hint('Watch for a little cloud on the west lawn.',12000)
   }else if(id==='fireflies'){
     sim.shore.outing(id)
@@ -1096,7 +1124,7 @@ function readDiscovery(p) {
     return
   }
   if(p.id==='rainbow-card'||p.id==='flower-card'){
-    const title=p.id==='rainbow-card'?'Drizzle’s rainbow':'A heart on the west lawn'
+    const title=p.id==='rainbow-card'?'Drizzle’s rainbow':sim.shore.state.rainWalk?.custom?'My flower trail':'A heart on the west lawn'
     saveCard(els['shore-interact'],()=>sim.takePostcard(title))
     return
   }
@@ -1311,6 +1339,7 @@ click('shore-eye',()=>{
 })
 click('take-off',depart);click('shore-pause',pause);click('shore-photo',enterPhoto)
 click('journal-open',()=>journal(sim.shore.state.id))
+click('shore-sketch',()=>openMeadow())
 click('shore-interact',()=>{if(shoreNearby)readDiscovery(shoreNearby)})
 window.addEventListener('hashchange',()=>{
   const island=readPocket(location.hash)
@@ -1333,6 +1362,7 @@ window.addEventListener('hashchange',()=>{
   const selected=seasons.find(s=>'#'+s.id===location.hash)
   if(selected&&sim){log.season=selected.id;weatherButtons();changeLight(selected.id==='winter'?2:0)}
   else if(location.hash==='#seasons')chooseSeason()
+  else if(location.hash==='#meadow'||location.hash.startsWith('#meadow='))openMeadow(readMeadow(location.hash))
   else if(linkedTrip())seasonTrip(linkedTrip())
   else if(location.hash==='#kite')openKite()
   else if(location.hash==='#evening')afterDark()
@@ -1452,6 +1482,7 @@ if(paperEdition){
   else if(modal)sim.setPaused(true)
   else if(guestChart)watchStars()
   else if(location.hash==='#snowfolk')openWinterGuide()
+  else if(location.hash==='#meadow'||location.hash.startsWith('#meadow='))openMeadow(readMeadow(location.hash))
   else if(initialTrip)seasonTrip(initialTrip)
   else if(location.hash==='#seasons')chooseSeason()
   else if(location.hash==='#kite')openKite()

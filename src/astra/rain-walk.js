@@ -19,7 +19,7 @@ export function meadowPath(spot,safe){
 // Drizzle by simply walking up to her on a spring or summer afternoon.
 export function rainAction(walk,cloud){
   const visit=walk.rainWalk
-  if(!visit||walk.goTo)return null
+  if(!visit||walk.goTo||(visit.custom&&!visit.loop))return null
   if(cloud.state==='waiting'&&visit.seeking===undefined&&visit.wait>4.3)return {id:'meet-cloud',label:'Walk to Drizzle',glyph:'rain'}
   if(cloud.state==='following'){
     if(visit.loop&&visit.finished&&cloud.rain>.095)return {id:'flower-card',label:'Save the meadow',glyph:'camera'}

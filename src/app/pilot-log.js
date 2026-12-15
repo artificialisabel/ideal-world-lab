@@ -3,7 +3,7 @@ import { parcels } from './parcels.js'
 import { courses } from './courses.js'
 import { icon } from './icons.js'
 
-export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,openAlbum,openPost,openTrails,openFerry,openStars,openGarden,seedCount,openIslanders,openChimes,openEvening,openKite,goSkating,openWinterGuide,chooseSeason,openPocket,openReading,met,read}) {
+export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,openAlbum,openPost,openTrails,openFerry,openStars,openGarden,seedCount,openIslanders,openChimes,openEvening,openKite,goSkating,openMeadow,openWinterGuide,chooseSeason,openPocket,openReading,met,read}) {
   const source=import.meta.env.BASE_URL+'plates/'
   const islands=places.map(p=>{
     const known=locations.filter(site=>site.island===p.id&&!site.secret)
@@ -36,6 +36,7 @@ export function showPilotLog({sheet,log,locations,canFly,openBook,openFestival,o
   ]
   const workshop=[
     activity('isle','home','Pocket Island','Build a village and share it',canFly&&openPocket),
+    activity('meadow','rain','Draw with Drizzle','Send a trail of flowers',canFly&&openMeadow),
     activity('garden','sprout','Common Garden',seedCount+' of 25 seed packets',openGarden),
     activity('stars','spark','Starfall telescope',log.chart?'Your saved constellation':'Draw a constellation',openStars),
     activity('chimes','music','Cloud chimes','Write a tune for the Teahouse',(!canFly||log.discoveries.includes('obs-teahouse'))&&openChimes),

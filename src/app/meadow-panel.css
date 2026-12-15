@@ -1,0 +1,30 @@
+#panel.meadow-dialog { width:min(526px,calc(100vw - 24px)); }
+#meadow-help { margin:12px 0; }
+.meadow-tools { display:flex; align-items:center; gap:6px; margin:12px 0 8px; }
+.meadow-tools button { min-height:35px; padding:5px 10px; display:grid; place-items:center; background:#fdfaf0; font-size:13px; border:1px solid #abbcae; border-radius:4px; }
+.meadow-tools button:is(:hover,:focus-visible) { background:#e4ecd8; }
+.meadow-tools #meadow-undo { margin-left:auto; }
+#meadow-lawn { display:block; width:100%; background:#41765d; border-radius:6px; cursor:crosshair; touch-action:none; user-select:none; }
+.meadow-meta { display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:8px; color:var(--soft); font-size:12px; }
+#meadow-distance { white-space:nowrap; font:500 11px var(--mono); }
+.meadow-dialog .sheet-actions { margin-top:16px; }
+#meadow-link { margin-top:10px; padding:8px; width:100%; }
+@media(max-width:475px){
+  .meadow-dialog .sheet { padding:17px; }
+  .meadow-tools { gap:3px; }
+  .meadow-tools button { font-size:12px; padding:4px 6px; }
+  .meadow-dialog .sheet-actions button { font-size:12px; padding:9px; }
+  .meadow-meta { font-size:11px; }
+}
+@media(min-width:556px) and (max-height:530px) {
+  #panel.meadow-dialog { width:min(800px,calc(100vw - 24px)); max-height:calc(100dvh - 20px); }
+  .meadow-dialog .sheet { display:grid; grid-template-columns:minmax(246px,43%) 1fr; gap:9px 14px; padding:15px; align-items:center; }
+  .meadow-dialog .sheet-header h2 { font-size:clamp(25px,4.1vw,34px); }
+  #meadow-help { margin:0; font-size:12px; }
+  #meadow-lawn { grid-column:2; grid-row:1/6; }
+  .meadow-meta { grid-column:2; grid-row:6; }
+  .meadow-tools { margin:0; gap:4px; }
+  .meadow-tools button { font-size:12px; padding:4px 6px; }
+  .meadow-dialog .sheet-actions { margin-top:0; gap:5px; }
+  .meadow-dialog .sheet-actions button { font-size:12px; padding:8px; }
+}
