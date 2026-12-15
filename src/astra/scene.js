@@ -1,3 +1,4 @@
+import { createChimeStage } from './chimes.js'
 import * as T from 'three/webgpu'
 import { createWorld } from '../fable/world.js'
 import { createAircraft } from './aircraft.js'
@@ -14,7 +15,7 @@ import { createSkyPost } from './post.js'
 import { createShore } from './shore.js'
 import { createGarden } from './garden.js'
 import { createGarland } from './flowers.js'
-import { byId, gridRef } from '../app/places.js'
+import { byId, chartIsland, ports, gridRef } from '../app/places.js'
 
 const clamp = T.MathUtils.clamp
 
@@ -72,6 +73,7 @@ export async function openScene(host, options) {
   let mode='cover', preview='haven', paused=false, elapsed=0, previous=0, lastHud=-1, smoothCamera=false
   let width=1,height=1, photoAz=0, photoEl=.31,photoDist=73, drag=null
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const chimes=createChimeStage(world,scene,sky,shore.avatar.group)
   const garden=createGarden(world,scene,sky,options.beds,reduced)
   const setCrown=createGarland(world.kit,shore.avatar.head,plane.pilot)
   setCrown(options.crown)
@@ -208,7 +210,7 @@ export async function openScene(host, options) {
     if(mode==='shore')takeOff()
     if(mode==='photo')closePhoto()
     if(mode==='cover')start(id)
-    const pad=shore.padFor(id),p=byId[id]
+    const pad=shore.padFor(id),p=ports[id]
     const out=new T.Vector3(pad.x-p.x,0,pad.z-p.z).normalize()
     const finish=pad.clone();finish.y+=.93
     const distance=state.pos.distanceTo(finish)
@@ -220,7 +222,7 @@ export async function openScene(host, options) {
     mode='landing';paused=false;flight.clear();updateProjection()
   }
   function moorAt(id) {
-    const pad=shore.padFor(id),p=byId[id]
+    const pad=shore.padFor(id),p=ports[id]
     state.pos.copy(pad);state.pos.y+=.93
     state.yaw=Math.atan2(pad.x-p.x,pad.z-p.z);state.pitch=state.bank=state.speed=0;state.nearest=id
     plane.group.position.copy(state.pos);plane.group.rotation.set(0,state.yaw,0,'YXZ');plane.setParked(true)
@@ -279,12 +281,12 @@ export async function openScene(host, options) {
     options.onArrival(id)
   }
   function takeOff() {
-    const id=shore.state.id||state.course, pad=shore.padFor(id),p=byId[id]
+    const id=shore.state.id||state.course, pad=shore.padFor(id),p=ports[id]
     shore.exit();plane.setParked(false);landing=null
-    flight.launch(id)
+    flight.launch(chartIsland(id))
     const out=new T.Vector3(pad.x-p.x,0,pad.z-p.z).normalize()
     state.pos.copy(pad).addScaledVector(out,7);state.pos.y+=6.2
-    state.yaw=Math.atan2(out.x,out.z);state.speed=5;flight.plot(id)
+    state.yaw=Math.atan2(out.x,out.z);state.speed=5;flight.plot(chartIsland(id))
     mode='flight';paused=false;updateProjection();smoothCamera=false;chaseCamera(0);smoothCamera=true
   }
   function start(id) {
@@ -373,7 +375,7 @@ export async function openScene(host, options) {
       const rect=host.getBoundingClientRect()
       ndc.set((e.clientX-rect.left)/width*2-1,-(e.clientY-rect.top)/height*2+1)
       raycaster.setFromCamera(ndc,camera)
-      const island=world.islands.find(i=>i.id===shore.state.id)
+      const island=world.islands.find(i=>i.id===shore.state.id) || world.secretIsles.find(i=>i.id===shore.state.id)
       const hit=raycaster.intersectObject(island.group,true).find(h=>h.object.isMesh&&!h.object.material.transparent)
       if(hit)shore.walkTo(hit.point.x,hit.point.z)
     }
@@ -450,6 +452,7 @@ export async function openScene(host, options) {
     const raw=previous?(now-previous)/1000:.016
     const dt=Math.min(raw,.10);previous=now
     if(document.hidden)return
+    if(chimes.active){chimes.draw(renderer,dt);return}
     if(garden.active){garden.draw(renderer, dt);return}
     if(paused&&!dirty)return
     dirty=false
@@ -556,7 +559,7 @@ export async function openScene(host, options) {
     c.fillStyle='#f8f3e2';c.fillRect(0,0,out.width,out.height)
     c.drawImage(renderer.domElement,border,border,w-border*2,h)
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
-    const p=byId[mode==='ferry'?ferry.state.from:photoFrom==='shore'?shore.state.id:state.nearest]
+    const p=ports[mode==='ferry'?ferry.state.from:photoFrom==='shore'?shore.state.id:state.nearest]
     const watching=mode==='stars',title=festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.name
     c.fillText(title,border,border+h+62,w-2*border-235)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
@@ -573,7 +576,7 @@ export async function openScene(host, options) {
       filename:'Common Sky — '+title.replace(/[\/:*?"<>|]/g,'-')+'.png'}
 
   }
-  return {garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
+  return {chimes,garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get photoIsland(){return festival?'haven':photoFrom==='shore'?shore.state.id:photoFrom==='ferry'?ferry.state.from:state.nearest},
     get skyName(){return skies[sky.preset].name},get skyIndex(){return sky.preset},

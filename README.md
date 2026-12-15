@@ -69,3 +69,17 @@ Use **Garden** in the flight tools, or walk to the Common Garden on Canopy Orcha
 Choose **Share** to name your garden and copy a link with all six beds. Each visitor can collect seeds, tend their copy and send a fresh link back. Home beds and visited gardens are saved separately in this browser. The [illustrated edition](https://artificialisabel.github.io/ideal-world-lab/?view=atlas) includes the same seed library.
 
 When all six beds bloom, open **Print & crown** to save a botanical illustration or weave the flowers into a crown. Astra wears it on walks and in the Sunlark. You can remove it from the seed library even after you replant the beds.
+
+Fill all six beds with flowers to print a botanical keepsake or wear your own blooms as a crown. The crown travels with Astra on foot and in flight. You can take it off in the seed library.
+
+## Islanders and errands
+
+Open **Notebook → Islanders & errands** on foot, or use **Field atlas → Pilot log**. Visit an islander and stop beside them to listen. The notebook keeps their words in this browser. Choose **Captions** to move speech from the world to a readable strip above the scene.
+
+If someone asks you to take something to a friend, stay beside them for a moment. You can carry one errand alongside a Sky Post parcel. Walk up to the recipient to hand it over. The sender would like to hear how it went.
+
+## Cloud chimes
+
+Look for a hint in the pilot log. Once you find the island above the clouds, land to walk through its moon gate. You can return through **Airborne sightings**.
+
+Play a tune by tapping the brass tubes or pressing **1–8**. Select any of the sixteen beats to change it. **0** leaves a rest and **P** starts or stops playback. A shared tune opens as a separate copy. Try [Third cup](https://artificialisabel.github.io/ideal-world-lab/#tune=1034205060543201&bpm=112&title=Third+cup) or export your own as a WAV file.

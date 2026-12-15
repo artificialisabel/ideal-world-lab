@@ -150,20 +150,22 @@ export function createShore(world,scene) {
   const glowMaterial=new T.MeshBasicMaterial({color:0xc67643,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false})
   const disk=new T.Mesh(new T.CircleGeometry(.39,32).rotateX(-Math.PI/2),glowMaterial);ring.add(disk)
 
+  const islands = [...world.islands, ...world.secretIsles]
+  const pads = [...world.landingPads, ...world.secretIsles.map(i => i.pad)]
   function padFor(id) {
-    const pad=world.landingPads.find(p=>p.id===id)
+    const pad=pads.find(p=>p.id===id)
     if(pad)return pad.position.clone()
-    const island=world.islands.find(i=>i.id===id)
+    const island=islands.find(i=>i.id===id)
     const x=island.center.x+island.radius*.52,z=island.center.z+island.radius*.53
     return new T.Vector3(x,island.heightAt(x,z)+.1,z)
   }
   function clear(){held.clear();stick.x=stick.y=0}
   function enter(id) {
-    state.id=id;const island=world.islands.find(i=>i.id===id),pad=padFor(id)
+    state.id=id;const island=islands.find(i=>i.id===id),pad=padFor(id)
     if(!cache.has(id))cache.set(id,survey(island,pad))
     map=cache.get(id);lastRoofPoint.set(Infinity,Infinity,Infinity)
     const toward=new T.Vector3().subVectors(island.center,pad).setY(0).normalize()
-    const gate=world.landingPads.find(p=>p.id===id)?.shore || pad
+    const gate=pads.find(p=>p.id===id)?.shore || pad
     const spawn=map.coords(map.closest(gate.x+toward.x*1.6,gate.z+toward.z*1.6))
     pos.set(spawn.x,map.height(spawn.x,spawn.z),spawn.z)
     state.yaw=Math.atan2(-toward.x,-toward.z);state.azimuth=state.yaw
@@ -173,6 +175,10 @@ export function createShore(world,scene) {
       const point=map.coords(map.closest(p.position.x,p.position.z))
       return {...p,point}
     })
+    if (island.chimesStand) {
+      const point = map.coords(map.closest(island.chimesStand.x, island.chimesStand.z))
+      state.locations.push({id:'cloud-chimes', island:id, name:'Play the cloud chimes', radius:4, point})
+    }
     avatar.group.visible=true;avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;measure()
   }
   function restore(snapshot) {
@@ -240,6 +246,7 @@ export function createShore(world,scene) {
     let turn=Number(held.has('KeyD'))-Number(held.has('KeyA'))+(state.eyeLevel?0:arrows)+stick.x
     let up=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'))+stick.y
     const mag=Math.hypot(turn,up)
+    const walkingToInstrument = state.goTo === 'cloud-chimes'
     let following=false
     let dx=0,dz=0,speed=held.has('ShiftLeft')||held.has('ShiftRight')?6.3:4.1
     if(mag>.06){
@@ -263,6 +270,13 @@ export function createShore(world,scene) {
     if(moving) {
       const angle=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(angle-state.yaw),Math.cos(angle-state.yaw))
       state.yaw+=delta*(1-Math.exp(-dt*13))
+    }
+    if (walkingToInstrument && following && !route.length) {
+      const tubes = world.secretIsles.find(i => i.id === state.id).chimes
+      const center = tubes[0].position.clone().lerp(tubes[7].position,.5)
+      state.yaw = Math.atan2(pos.x - center.x, pos.z - center.z)
+      state.azimuth = state.yaw
+      state.eyePitch = 0
     }
     if (personGoal && !route.length) {
       const at = personGoal.person.position

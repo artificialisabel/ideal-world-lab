@@ -1,5 +1,5 @@
 import { icon } from './icons.js'
-import { byId } from './places.js'
+import { ports } from './places.js'
 import { parcels } from './parcels.js'
 import { albumPage, getPrint, putNote, removePhoto } from './photo-store.js'
 
@@ -27,7 +27,7 @@ async function makeBack(card) {
   c.fillStyle='#436154';c.textAlign='center';c.font='14px "IBM Plex Mono", monospace';c.fillText('COMMON SKY',1268,218)
   c.textAlign='left';c.fillStyle='#71816d';c.font='18px "IBM Plex Mono", monospace';c.fillText('POSTED FROM',975,365)
   c.font='45px "Instrument Serif", Georgia, serif';c.fillStyle='#35594e'
-  const name=byId[card.island].name
+  const name=ports[card.island].name
   const split=name.split(' ')
   c.fillText(split[0],975,433);c.fillText(split.slice(1).join(' '),975,486)
   c.font='21px "DM Sans", sans-serif';c.fillText(dateLabel(card.taken),975,551);c.fillText(card.light,975,599)
@@ -93,7 +93,7 @@ export function createAlbum({sheet,cleanup,canPhotograph,openCamera,notify}) {
     const view=page('Travel postcard','<div class="album-print"><img id="album-full" alt=""></div><div class="postcard-back" hidden><div class="writing-side"><label for="postcard-note">Your note</label><textarea id="postcard-note" maxlength="300" rows="5" placeholder="What would you like to remember?"></textarea></div><div class="address-side"><img id="postage" alt=""><small>Posted from</small><strong id="postmark"></strong><span id="post-date"></span></div></div><p id="album-detail-title" class="album-caption"></p><div class="album-actions"><button class="secondary" id="turn-card">'+icon('reset',14)+' Turn over</button><button class="secondary" id="save-print">'+icon('download',14)+' Save image</button><button class="primary" id="keep-note" hidden>Save note</button><button class="quiet-link" id="return-album">Album</button></div><div class="album-footer"><span id="album-response" role="status"></span><button class="quiet-link" id="remove-card">Remove postcard</button></div>')
     const q=s=>document.querySelector(s),front=q('.album-print'),back=q('.postcard-back'),note=q('#postcard-note'),feedback=q('#album-response')
     note.value=card.note
-    q('#postage').src=stampPath(card.island);q('#postmark').textContent=byId[card.island].name;q('#post-date').textContent=dateLabel(card.taken)
+    q('#postage').src=stampPath(card.island);q('#postmark').textContent=ports[card.island].name;q('#post-date').textContent=dateLabel(card.taken)
     q('#album-detail-title').textContent=card.title+' · '+card.light
     q('#return-album').onclick=library
     let print

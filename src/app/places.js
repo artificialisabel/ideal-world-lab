@@ -37,12 +37,20 @@ export const places = [
 ]
 
 export const byId = Object.assign(Object.create(null),Object.fromEntries(places.map(p => [p.id, p])))
+// Only the five beacon islands appear on the chart or take ferry bookings.
+// A discovered mooring can still have a walking checkpoint and a postmark.
+export const teahouse = {
+  id:'teahouse', name:'Cloudtop Teahouse', kind:'The hidden sixth island',
+  x:122, y:62, z:58, pitch:523.25,
+}
+export const ports = Object.assign(Object.create(null), byId, {teahouse})
+export const chartIsland = id => id === teahouse.id ? 'observatory' : id
 export const placeNumber = id => String(places.findIndex(p => p.id === id) + 1).padStart(2, '0')
 
 const storageKey = 'common-sky-log-v1'
 
 function readCheckpoint(data) {
-  if(!data || !byId[data.island])return null
+  if(!data || !(data.mode === 'shore' ? ports : byId)[data.island])return null
   const number=(v,min,max,fallback)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback
   if(data.mode==='ferry')return {mode:'ferry',island:data.island,clock:number(data.clock,0,240,0),
     underway:data.underway===true,deck:data.deck===true,angle:number(data.angle,-10000,10000,.56),

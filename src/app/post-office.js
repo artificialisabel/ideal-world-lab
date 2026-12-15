@@ -11,7 +11,7 @@ export function createPostOffice({log,sim,mode,sheet,close,land,course,write,rin
     const engine=sim()
     if(!engine || mode()!=='shore' || engine.shore.state.id!==id)return false
     const box=engine.post.boxes[id],here=engine.shore.state.pos
-    return Math.hypot(box.x-here.x,box.z-here.z)<3.8
+    return !!box && Math.hypot(box.x-here.x,box.z-here.z)<3.8
   }
   function recipientWithinReach() {
     const p=parcelById[log.cargo],engine=sim()

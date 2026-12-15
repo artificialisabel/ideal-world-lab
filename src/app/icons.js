@@ -1,4 +1,7 @@
 const paths = {
+  music: '<path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="2.6"/><ellipse cx="17.5" cy="14.5" rx="3.5" ry="2.6"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="1"/>',
+  undo: '<path d="m8 5-6 6 6 6m-6-6h13a6 6 0 0 1 6 6v2"/>',
   speech: '<path d="M7 4h10a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5h-6l-6 4v-4.4A5 5 0 0 1 2 13V9a5 5 0 0 1 5-5ZM7 9h10M7 13h6"/>',
   sprout: '<path d="M12 21v-6c0-6 3-10 10-11 0 6-2 10-10 10ZM12 17C6 17 2 14 2 8c6 0 10 3 10 9ZM5 21h14"/>',
   drop: '<path d="M5 14a7 7 0 1 0 14 0c0-3-4-8-7-12-3 4-7 9-7 12ZM8.5 14.5a3.5 3.5 0 0 0 3 3"/>',

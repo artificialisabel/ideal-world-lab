@@ -61,7 +61,7 @@ export function showIslanders({ sheet, log, island, people, visit, setCaptions, 
   function render() {
     const selected = menu.value
     const locals = residents.filter(person => person.island === selected)
-    const paper = !people || selected === 'teahouse'
+    const paper = !people
     const summary = document.querySelector('#islanders-summary')
     list.replaceChildren()
     if (open) open.hidden = selected === 'errands'
