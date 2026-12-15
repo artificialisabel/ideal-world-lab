@@ -1,3 +1,5 @@
+import { seasons } from './seasons.js'
+
 // Four orientations per piece. Keep this order stable for old postcard links.
 export const palette=[
   ['grass','Erase'], ['cottage','Cottage'], ['bakery','Bakery'], ['mill','Windmill'],
@@ -47,11 +49,19 @@ export function normalizePocket(design){
   if(typeof design?.plan!=='string'||design.plan.length!==plots.length||/[^a-zA-Z0-9_-]/.test(design.plan))return null
   return {name:line(design.name,28)||'Pocket Island',note:line(design.note,160),plan:design.plan}
 }
-export function pocketLink(design,base){
+export function pocketLight(hash){
+  if(!readPocket(hash))return null
+  const data=new URLSearchParams(hash.slice(1))
+  const season=data.get('season')
+  const hour=data.get('hour')
+  if(!seasons.some(s=>s.id===season)||!['0','1','2'].includes(hour))return null
+  return {season,hour:Number(hour)}
+}
+export function pocketLink(design,base,light=null){
   const {name,note,plan}=normalizePocket(design)
   const url=new URL(base)
   url.search=''
-  url.hash=new URLSearchParams({isle:plan,name,...(note?{note}:{})}).toString()
+  url.hash=new URLSearchParams({isle:plan,name,...(note?{note}:{}),...light}).toString()
   return url.href
 }
 export function readPocket(hash){

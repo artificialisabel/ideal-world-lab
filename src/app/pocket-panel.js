@@ -1,3 +1,4 @@
+import { seasons, seasonById } from './seasons.js'
 import { icon } from './icons.js'
 import { plots, tileAt, tile, palette, place, pocketLink, emptyPlan, firstPocket } from './pocket.js'
 import './pocket-panel.css'
@@ -39,6 +40,8 @@ const markup=`
     <button id="isle-view" class="isle-tool">${icon('eye',16)}<span>View</span></button>
     ${tool('right','Turn right','right')}
     <span class="isle-divider"></span>
+    ${tool('season','Change season','sprout')}
+    ${tool('print','Save a postcard','camera')}
     <button id="isle-less" class="isle-tool" aria-label="Zoom out">−</button>
     <button id="isle-more" class="isle-tool" aria-label="Zoom in">+</button>
   </div>
@@ -53,7 +56,7 @@ const markup=`
   </article>
 </div>`
 
-export function pocketPanel(root,{book,studio,build,close,land,sound,hour,changed}){
+export function pocketPanel(root,{book,studio,build,close,land,sound,settings,save,changed}){
   root.innerHTML=markup
   const el=id=>root.querySelector('#isle-'+id)
   const desk=root.querySelector('.isle-desk')
@@ -63,6 +66,7 @@ export function pocketPanel(root,{book,studio,build,close,land,sound,hour,change
   const greeting=root.querySelector('.isle-greeting')
   const keys=new AbortController()
   const undo=[],redo=[]
+  const light=()=>({hour:studio.hour,season:studio.season})
   let type='cottage',turn=0,focus=-1,peeking=false,lastFocus,timer,press
   function info(message){
     alert.hidden=false;alert.textContent=message
@@ -110,7 +114,11 @@ export function pocketPanel(root,{book,studio,build,close,land,sound,hour,change
     el('undo').disabled=!undo.length;el('redo').disabled=!redo.length
     const count=plots.filter((_,i)=>tile(plan,i).type!=='grass').length
     el('storage').textContent=!book.stored?'Use Share to save':book.guest?'Edits make a copy':count+' / '+plots.length+' plots'
-    el('sky').innerHTML=icon(['sun','sunset','moon'][hour],18)
+    el('sky').innerHTML=icon(['sun','sunset','moon'][studio.hour],18)
+    const weather=seasonById(studio.season)
+    el('season').innerHTML=icon(weather.icon,17)
+    el('season').title=weather.label+' · Change season'
+    el('season').setAttribute('aria-label',el('season').title)
   }
   function commit(design){
     const guest=book.guest
@@ -164,7 +172,7 @@ export function pocketPanel(root,{book,studio,build,close,land,sound,hour,change
   function zoom(k){
     const z=studio.magnify(k)
     el('less').disabled=z<=.82
-    el('more').disabled=z>=1.66
+    el('more').disabled=z>=1.9
   }
   function orbit(k){studio.orbit(k);orient()}
   stage.onwheel=e=>{e.preventDefault();zoom(Math.exp(-.0011*e.deltaY))}
@@ -193,10 +201,16 @@ export function pocketPanel(root,{book,studio,build,close,land,sound,hour,change
   el('left').onclick=()=>orbit(-1);el('right').onclick=()=>orbit(1)
   el('more').onclick=()=>zoom(1.15);el('less').onclick=()=>zoom(1/1.15)
   el('undo').onclick=()=>rewind(undo,redo);el('redo').onclick=()=>rewind(redo,undo)
-  el('sky').onclick=()=>{hour=studio.light();refresh()}
+  el('sky').onclick=()=>{studio.light();refresh()}
+  el('season').onclick=()=>{
+    const i=seasons.findIndex(s=>s.id===studio.season)
+    const next=seasons[(i+1)%seasons.length]
+    studio.changeSeason(next.id);refresh();info(next.label+' · '+next.line)
+  }
+  el('print').onclick=()=>save(el('print'),book.design,info)
   el('view').onclick=()=>look(!peeking)
   el('exit').onclick=close
-  el('visit').onclick=land
+  el('visit').onclick=()=>land(light())
 
   function paper(heading,body){
     lastFocus=document.activeElement
@@ -257,8 +271,8 @@ export function pocketPanel(root,{book,studio,build,close,land,sound,hour,change
     el('sample').onclick=()=>switchIsland(firstPocket())
   }
   el('share').onclick=()=>{
-    const url=pocketLink(book.design,location.href)
-    paper('Send an island',`<p>This link includes your layout and welcome note. Visitors can walk around or make their own copy. Future changes stay with you.</p>
+    const url=pocketLink(book.design,location.href,light())
+    paper('Send an island',`<p>This link includes the island, welcome note, season and time of day. Visitors can walk around or make their own copy. Future changes stay with you.</p>
       <label>Island link<input id="isle-url" readonly></label>
       <button class="primary" id="isle-copy">${icon('link',16)} Copy link</button>
       <p id="isle-copy-status" role="status"></p>`)
@@ -289,7 +303,7 @@ export function pocketPanel(root,{book,studio,build,close,land,sound,hour,change
       if(!e.repeat)stamp(focus,['Delete','Backspace'].includes(e.key))
     }
   },{signal:keys.signal})
-  studio.start(stage)
+  studio.start(stage,settings)
   orient();selectPiece(type);look(book.guest);refresh()
   stage.focus({preventScroll:true})
   return ()=>{clearTimeout(timer);keys.abort();studio.stop()}

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { plots, tile, tileAt, links, palette, place, emptyPlan, firstPocket, pocketLink, readPocket, pocketBook, normalizePocket } from '../src/app/pocket.js'
+import { plots, tile, tileAt, links, palette, place, emptyPlan, firstPocket, pocketLink, pocketLight, readPocket, pocketBook, normalizePocket } from '../src/app/pocket.js'
 
 function disk(){
   const pages=new Map()
@@ -89,4 +89,15 @@ test('pavers turn corners and stop at front doors',()=>{
   plan=place(plan,tileAt(1,0),'bakery',1)
   assert.equal(links(plan,center),5)
   assert.equal(links(plan,tileAt(1,0)),0)
+})
+
+test('the light on a shared island is optional and validated independently of the layout',()=>{
+  const design=firstPocket()
+  const light={season:'winter',hour:2}
+  const url=new URL(pocketLink(design,'https://example.test/',light))
+  assert.deepEqual(pocketLight(url.hash),light)
+  assert.deepEqual(readPocket(url.hash),design)
+  assert.equal(pocketLight(url.hash.replace('winter','other')),null)
+  assert.equal(pocketLight(url.hash.replace('hour=2','hour=3')),null)
+  assert.equal(pocketLight('#isle='+emptyPlan),null)
 })

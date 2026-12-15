@@ -80,6 +80,7 @@ export function createPocketIsland(world,initial){
         else{
           const object=model(type,arms).clone()
           object.userData.arms=arms
+          object.userData.plot=i
           object.position.set(x,0,z)
           object.rotation.y=yaw
           object.name=type+' · '+plots[i].label
@@ -121,5 +122,5 @@ export function createPocketIsland(world,initial){
     }
   }
   build(initial)
-  return {island,model,build,update}
+  return {island,model,build,update,village}
 }

@@ -68,7 +68,7 @@ dialog.isle-dialog::backdrop { background:transparent; backdrop-filter:none; }
   align-self:end; justify-self:start; grid-column:1; grid-row:2; max-width:310px; padding:18px 22px;
   font:italic 24px/1.24 var(--serif); overflow-wrap:anywhere;
 }
-.isle-flash { position:absolute; left:50%; bottom:90px; padding:9px 16px; transform:translateX(-50%); font-size:13px; }
+.isle-flash { pointer-events:none; position:absolute; left:50%; bottom:90px; padding:9px 16px; transform:translateX(-50%); font-size:13px; }
 .isle-preview .isle-case { display:none; }
 .isle-preview .isle-stage { grid-column:1/-1; cursor:grab; }
 .isle-preview .isle-view { grid-column:1/-1; }
@@ -140,7 +140,7 @@ dialog.isle-dialog::backdrop { background:transparent; backdrop-filter:none; }
   .isle-sample span { display:none; }
   .isle-tip { grid-row:3; grid-column:1/-1; font-size:11px; text-align:center; margin:8px 0 0; }
   .isle-greeting { grid-row:3; grid-column:1; justify-self:center; max-width:min(94%,450px); font-size:20px; padding:11px 15px; }
-  .isle-flash { width:max-content; max-width:90%; text-align:center; bottom:40%; }
+  .isle-flash { width:max-content; max-width:90%; text-align:center; bottom:auto; top:16%; }
 }
 @media(max-width:375px) {
   .isle-desk { --pad:6px; }
@@ -157,4 +157,10 @@ body:not([data-mode=cover]) #pocket-open { display:none; }
 }
 @media(max-width:565px) {
   #pocket-open { display:none; }
+}
+@media (max-width:430px), (max-height:480px) {
+  .isle-view { gap:0; padding:3px; }
+  .isle-view .isle-tool { width:32px; }
+  .isle-view #isle-view { padding-inline:6px; }
+  .isle-view .isle-divider { margin-inline:3px; }
 }

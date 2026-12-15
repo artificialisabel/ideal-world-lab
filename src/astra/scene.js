@@ -1,3 +1,4 @@
+import { pocketCard } from './pocket-card.js'
 import { seasonClock } from '../app/seasons.js'
 import { createPocketIsland } from './pocket-island.js'
 import { pocketStudio } from './pocket-studio.js'
@@ -108,7 +109,7 @@ export async function openScene(host, options) {
   const season=seasonClock(options.log.season,world)
   let snow=0,lastSnow
   function weather(dt){
-    snow=season(options.log.season,reduced?2:dt*.34)
+    snow=season(studio?.active?studio.season:options.log.season,reduced?2:dt*.34)
     if(options.log.season!=='winter' && shore.state.figure?.waiting)shore.state.figure=null
     if(options.log.season!=='autumn' && shore.state.goTo==='leaf-wait')shore.state.goTo=null
     if(lastSnow!==snow){
@@ -695,7 +696,7 @@ export async function openScene(host, options) {
 
   }
   return {dogNearby,composePortrait,chimes,garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
-    pocket,buildPocket,
+    pocket,buildPocket,printPocket:design=>pocketCard(renderer,scene,studio,design),
     get studio(){
       return studio??=pocketStudio(pocket,world,scene,sky,shore.avatar.group,plane.group,reduced)
     },

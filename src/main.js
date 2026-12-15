@@ -4,7 +4,7 @@ import { fillIcons, icon, wings } from './app/icons.js'
 import { seasonPanel } from './app/season-panel.js'
 import { seasons, seasonById } from './app/seasons.js'
 import { pocketPanel } from './app/pocket-panel.js'
-import { pocketBook, readPocket } from './app/pocket.js'
+import { pocketBook, readPocket, pocketLight } from './app/pocket.js'
 import { places, byId, ports, chartIsland, loadLog, saveLog, refreshLog, placeNumber, gridRef } from './app/places.js'
 import { showAtlas } from './app/atlas.js'
 import { createAlbum,downloadImage } from './app/postcard-album.js'
@@ -568,8 +568,15 @@ function openPocket(){
   const before=sim.shore.state.id==='pocket'?sim.snapshot():null
   const oldPlan=pockets.design.plan
   const finish=pocketPanel(els['panel-inner'],{
-    book:pockets,studio:sim.studio,build:sim.buildPocket,close:closePanel,sound,hour:sim.skyIndex,
-    land:()=>land('pocket'),
+    book:pockets,studio:sim.studio,build:sim.buildPocket,close:closePanel,sound,
+    settings:pocketLight(location.hash)||{hour:log.sky,season:log.season},
+    save:(button,design,notify)=>saveCard(button,()=>sim.printPocket(design),notify),
+    land:({hour,season})=>{
+      closePanel()
+      if(log.season!==season)setSeason(season)
+      if(log.sky!==hour)changeLight(hour)
+      land('pocket')
+    },
     changed(){
       if(location.hash.startsWith('#isle='))history.replaceState(null,'',location.pathname+location.search+'#isle')
     },
