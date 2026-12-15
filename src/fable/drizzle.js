@@ -61,7 +61,10 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
   bow.renderOrder = 4; bow.visible = false; group.add(bow);
 
   const eye = new THREE.Vector3(), pos = cloud.position, goal = new THREE.Vector3();
-  blooms.onBeforeRender = rain.onBeforeRender = (_r, _s, cam) => { if (cam.isPerspectiveCamera) eye.setFromMatrixPosition(cam.matrixWorld); };
+  // draw everything once, too small to see, while the page is still opening: then nothing has to be prepared when she arrives
+  const parts = [cloud, rain, rings, blooms, stems, tops, panels, poles, bow]; let ready = 0; cloud.scale.setScalar(0.0001); bow.scale.setScalar(0.0001);
+  cloud.traverse((o) => { o.frustumCulled = false; }); bow.frustumCulled = false; for (const o of parts) o.visible = true;
+  blooms.onBeforeRender = rain.onBeforeRender = (_r, _s, cam) => { if (cam.isPerspectiveCamera) { eye.setFromMatrixPosition(cam.matrixWorld); ready++; } };
   let wait = 14, size = 0, clock = 0, shine = 0, hello = Math.floor(Math.random() * HELLO.length), blink = 3, called = false;
   const open = (x, z, y) => { const g = groundNear(x, z, y); return g !== null && snow.topAt(x, z) < g + 0.35 && snow.leafAt(x, z) < g; };
 
@@ -92,6 +95,9 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
     call() { if (!api.possible) return false; if (api.state === 'away' || api.state === 'leaving') { called = true; wait = 0; api.rain = 1; } return true; },
     update(dt, t, v) {
       if (!dt) return;
+      if (ready < 6) return;
+      if (!snow.ready) lookDown();
+      if (bow.scale.x < 1) { bow.scale.setScalar(1); for (const o of parts) o.visible = false; }
       const floor = v ? groundNear(v.x, v.z, v.y) : null, here = floor !== null && api.possible; clock += dt;
       if (api.state === 'away') {
         if (here && (wait -= dt) <= 0) { lookDown(); api.rain = 1; if (!arrive(v)) wait = called ? 0.5 : 4; else called = false; }
