@@ -25,7 +25,7 @@ export function createSnow(THREE) {
   const holds = at.g.mul(0.7).add(smoothstep(0.6, 0.97, normalWorld.y).oneMinus().mul(0.6)).add(smoothstep(0.02, 0.12, paint.r.sub(paint.g)).mul(0.18));
   const lies = smoothstep(holds, holds.add(0.2), level.mul(oneMinus(at.b)).mul(sifted));
   const cover = open.mul(up).mul(lies);
-  const SNOW = mix(vec3(0.6, 0.7, 0.86), vec3(0.86, 0.9, 0.96), smoothstep(0.15, 0.75, at.g));
+  const SNOW = mix(vec3(0.68, 0.78, 0.93), vec3(0.95, 0.97, 1.0), smoothstep(0.15, 0.75, at.g));
 
   const snow = {
     level: 0, ready: false, warm: [], map,

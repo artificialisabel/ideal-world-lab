@@ -279,7 +279,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     if (p.call) return callers.lines(p.call.stop, p.call.n);
     const out = p.eve && p.eve.k > 0.5, night = kit.night.level, cold = (snowed() && WINTER[p.id]) || [];
     const lights = cold.map((l) => l.lights).filter((l) => l && night > 0.9), snow = cold.filter((l) => typeof l === 'string');
-    const own = (out ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.night ? (night > 0.5 ? l.night : null) : l.after ? (morning ? l.after : null) : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
+    const own = (out ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.clear ? (snowed() ? null : l.clear) : l.night ? (night > 0.5 ? l.night : null) : l.after ? (morning ? l.after : null) : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
     return out ? [...lights, ...own, ...snow] : [...lights, ...snow, ...own]; // the sky first, then the weather, then everything else
   }
   function speak(p) {

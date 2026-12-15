@@ -126,3 +126,19 @@ kettle's story (`bedtime.js: KETTLE`).
 
 `world.folk.remark(id, line)` gives somebody one line to say the next time the visitor stops beside them;
 `world.folk.letterRead()` does that for Solveig once her letter has been read on the kite string.
+
+## Winter
+
+- `world.setSnow(0..1)` / `world.snow`: how much snow has settled. Applied at once, so ramp it. The first call above 0 reads the world from above (about 80 ms) so that snow stays out of rooms and from under awnings (`snow.js`).
+- `world.snowOver(root, {x, z, r})`: something was built or moved there; look at that part again (a few ms).
+- Anything built with `kit.materials.solid` or `kit.materials.canvas` whitens by itself. `kit.snow.warm` is the list of swept or warm rings `{x, z, r}`. `userData.airy = true` on a mesh or its parent: it does not keep snow off what is below.
+- `world.ponds`: `{island, center, radius, frozen}`. Above 0.6 the Harbor pond holds, and the island's `heightAt` returns the ice.
+- `world.snowfolk`: six snowmen, `{id, name, island, position, made}` (`winter.js`, which also leaves the footprints).
+- `world.snowballs.onLand = ({position, visitor}) => {}`: one has landed, `visitor` if it was on you.
+- `world.aurora`: northern lights on snowy nights. `level` 0..1, and `touch` 0..1 as the visitor flies close.
+- What people say in the snow is `WINTER` in `people.js`; `{lights: '...'}` lines are for when the aurora is out.
+
+## Somebody's own island
+
+- `world.visitPocket({id: 'pocket', center, group, radius, heightAt, pieces: [{type, position, yaw}], shore?})` at the start and after every change; `null` when there is none. Callers (`callers.js`) come at 1, 4, 7 and 11 pieces, walk the lanes between 4.8 m tiles and talk about what they see. Ballast waits by `shore`.
+- `world.callers.visible = false` keeps them out of the way while somebody is building.
