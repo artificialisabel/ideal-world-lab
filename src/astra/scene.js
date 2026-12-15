@@ -1,3 +1,4 @@
+import { createKiteField } from './kites.js'
 import { createChimeStage } from './chimes.js'
 import * as T from 'three/webgpu'
 import { createWorld } from '../fable/world.js'
@@ -100,6 +101,7 @@ export async function openScene(host, options) {
   let mode='cover', preview='haven', paused=false, elapsed=0, previous=0, lastHud=-1, smoothCamera=false
   let width=1,height=1, photoAz=0, photoEl=.31,photoDist=73, drag=null
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  let kiteField
   const chimes=createChimeStage(world,scene,sky,shore.avatar.group)
   const garden=createGarden(world,scene,sky,options.beds,reduced)
   const setCrown=createGarland(world.kit,shore.avatar.head,plane.pilot)
@@ -508,6 +510,12 @@ export async function openScene(host, options) {
     const raw=previous?(now-previous)/1000:.016
     const dt=Math.min(raw,.10);previous=now
     if(document.hidden)return
+    if(kiteField?.active){
+      lamp.intensity=0
+      elapsed+=dt
+      kiteField.draw(renderer,dt,width,height,elapsed)
+      return
+    }
     if(chimes.active){lamp.intensity=0;chimes.draw(renderer,dt);return}
     if(garden.active){lamp.intensity=0;garden.draw(renderer, dt);return}
     if(paused&&!dirty)return
@@ -615,7 +623,8 @@ export async function openScene(host, options) {
   }catch(error){stopRendering();throw error}
   async function takePostcard() {
     await document.fonts.ready
-    renderer.render(scene,camera)
+    const kite=kiteField?.active
+    renderer.render(scene,kite?kiteField.camera:camera)
     const out=document.createElement('canvas')
     const w=1440,border=30,footer=105
     const h=Math.round((w-2*border)*height/width)
@@ -624,11 +633,11 @@ export async function openScene(host, options) {
     c.fillStyle='#f8f3e2';c.fillRect(0,0,out.width,out.height)
     c.drawImage(renderer.domElement,border,border,w-border*2,h)
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
-    const p=ports[mode==='ferry'?ferry.state.from:photoFrom==='shore'?shore.state.id:state.nearest]
-    const watching=mode==='stars',title=festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.name
+    const p=ports[kite?'mill':mode==='ferry'?ferry.state.from:photoFrom==='shore'?shore.state.id:state.nearest]
+    const watching=!kite && mode==='stars',title=kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.name
     c.fillText(title,border,border+h+62,w-2*border-235)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
-    c.fillText(festival?'COMMON SKY  /  FIVE-ISLAND LANTERN FESTIVAL':watching?'COMMON SKY  /  STARFALL OBSERVATORY':'COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)
+    c.fillText(festival&&!kite?'COMMON SKY  /  FIVE-ISLAND LANTERN FESTIVAL':watching?'COMMON SKY  /  STARFALL OBSERVATORY':'COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)
     c.textAlign='right';c.fillStyle='#a65133';c.font='italic 30px "Instrument Serif", Georgia, serif'
     c.fillText('Astra & Fable',w-border,border+h+69)
     const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'))
@@ -637,11 +646,14 @@ export async function openScene(host, options) {
     small.width=Math.max(1,Math.round(out.width*ratio));small.height=Math.max(1,Math.round(out.height*ratio))
     small.getContext('2d').drawImage(out,0,0,small.width,small.height)
     const thumbnail=await new Promise(resolve=>small.toBlob(resolve,'image/webp',.78))
-    return {blob,thumbnail:thumbnail||blob,title,island:watching?'observatory':p.id,light:festival?'Lantern festival':skies[sky.preset].name,
+    return {blob,thumbnail:thumbnail||blob,title,island:watching?'observatory':p.id,light:festival&&!kite?'Lantern festival':skies[sky.preset].name,
       filename:'Common Sky — '+title.replace(/[\/:*?"<>|]/g,'-')+'.png'}
 
   }
   return {dogNearby,composePortrait,chimes,garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
+    get kite() {
+      return kiteField??=createKiteField(world,scene,sky,shore.avatar.group,plane.group,reduced)
+    },
     panFor(position) {
       right.setFromMatrixColumn(camera.matrixWorld,0)
       return clamp(right.dot(temp.subVectors(position,camera.position).normalize()),-1,1)

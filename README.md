@@ -101,3 +101,9 @@ Ballast waits by the jetty. When the little dog comes along on a walk, open the 
 Choose **Read along** at the Bedtime Rug, or find the reading room in the pilot log. Swipe or use the arrow keys to turn the pages of [The Snail Who Was Early](https://artificialisabel.github.io/ideal-world-lab/#book=snail) and five other books. Each has its own share link. The Host tells [The Kettle That Was a Mountain](https://artificialisabel.github.io/ideal-world-lab/#book=kettle) if you sit on the gold cushion at the Teahouse.
 
 **Make a paper book** prepares a single illustrated print sheet in A4 or US Letter size. The folding directions are beside the preview. You can also make the books in the illustrated edition.
+
+## The lantern kite
+
+Open [The lantern kite](https://artificialisabel.github.io/ideal-world-lab/#kite) from the Pilot log or the Kite Field at Windward Mill. Choose a kingfisher, moth or carp, then drag, tap or use the arrow keys to steer through five sparks. Each one lights a lantern on the tail. **Space** follows a spark for you.
+
+Fly high to catch a letter from Solveig. Try the sky button for a night view of the Harbor and the camera for a postcard. **Go again** starts a different course.

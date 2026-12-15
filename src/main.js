@@ -22,6 +22,7 @@ import { createSoundscape } from './astra/sound.js'
 import { createSeedLibrary, readGardenLink } from './app/seeds.js'
 import { books, readBookLink } from './app/storybooks/stories.js'
 import { libraryView } from './app/storybooks/library.js'
+import { kitePanel } from './app/kite-panel.js'
 import { evening, eveningStops } from './app/evening.js'
 import { loadTune, readTune, blank } from './app/tunes.js'
 import { chimePanel } from './app/chime-panel.js'
@@ -448,6 +449,14 @@ function changeLight(index) {
   coverClock()
   saveLog(log)
 }
+function openKite(){
+  if(!sim)return
+  openPanel('kite','','kite-dialog')
+  cleanup=kitePanel(els['panel-inner'],{
+    field:sim.kite,sky:sim.skyIndex,sound,close:closePanel,
+    save:(button,announce)=>saveCard(button,()=>sim.takePostcard(),announce),
+  })
+}
 function afterDark() {
   if(!sim)return
   evening({sheet,log,read:()=>readingRoom(),bedtime:sim.world.bedtime,
@@ -474,7 +483,7 @@ click('shore-dance',()=>{
 })
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openReading:()=>readingRoom(),openEvening:afterDark,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openReading:()=>readingRoom(),openEvening:afterDark,openKite,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -911,6 +920,14 @@ function readDiscovery(p) {
     danceButton.onclick=afterDark
     $('.sheet-actions').prepend(danceButton)
   }
+  if(sim && p.id==='mill-kites'){
+    const fly=document.createElement('button')
+    fly.className='secondary'
+    fly.id='fly-kite'
+    fly.innerHTML=icon('kite',16)+' Fly a lantern kite'
+    fly.onclick=openKite
+    $('.sheet-actions').prepend(fly)
+  }
   if(p.id==='orchard-garden'||p.id==='orchard-seeds'){
     const tend=document.createElement('button');tend.className='secondary';tend.textContent='Tend the garden'
     tend.onclick=openGarden;$('.sheet-actions').prepend(tend)
@@ -1058,7 +1075,8 @@ window.addEventListener('hashchange',()=>{
   if(visitingGarden&&modal==='garden')closePanel()
   visitingGarden=gardenLink
   if(visitingGarden)openGarden()
-  if(location.hash==='#evening')afterDark()
+  if(location.hash==='#kite')openKite()
+  else if(location.hash==='#evening')afterDark()
   else if(guestBook)readingRoom(guestBook)
   else if(guestTune)openChimes(guestTune)
   const incoming=readSharedChart(location.hash)
@@ -1142,6 +1160,7 @@ if(paperEdition){
   else if(modal==='chimes'||guestTune&&!modal)openChimes(guestTune)
   else if(modal)sim.setPaused(true)
   else if(guestChart)watchStars()
+  else if(location.hash==='#kite')openKite()
   else if(location.hash==='#evening')afterDark()
 } catch(e) {
   els.world.querySelector('canvas')?.remove()

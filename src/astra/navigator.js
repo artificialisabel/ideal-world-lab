@@ -119,5 +119,14 @@ export function createNavigator() {
     const blink=t%4.8
     for(const e of eyes)e.scale.y=.063*(blink>4.63?Math.max(.13,Math.abs(blink-4.715)/.085):1)
   }
-  return {group,head,update,setScarf(hex){scarlet.color.setHex(hex)}}
+  function holdString(bearing,lift) {
+    head.rotation.x=.36+lift*.25
+    head.rotation.y=bearing*.5
+    arms[1].rotation.x=2.23+lift*.41
+    arms[0].rotation.x=1.22
+    arms[0].rotation.z=.34
+    arms[1].rotation.z=-.18
+    rig.rotation.y=bearing*.17
+  }
+  return {group,head,update,holdString,hand:arms[1],setScarf(hex){scarlet.color.setHex(hex)}}
 }
