@@ -2,6 +2,7 @@
 // ringed by tidy rows of fruit trees, beehives and a long table laid for everyone.
 import { PAL, makeRng } from '../kit.js';
 import { createBeaconTower } from '../beacon.js';
+import { addGarden, gardenDist } from '../garden.js';
 
 export function buildOrchard(kit, def) {
   const { THREE, Builder } = kit;
@@ -43,6 +44,8 @@ export function buildOrchard(kit, def) {
       if (dt < 5.5) c.lerp(tmp.set(PAL.moss), 0.45 * (1 - dt / 5.5));
       const dk = Math.hypot(x - KNOLL.x, z - KNOLL.z);
       if (dk < 2.6) c.lerp(tmp.set(PAL.stone), 0.55);
+      const dg = gardenDist(x, z);
+      if (dg < 0.9) c.lerp(tmp.set(0xc9a673), (1 - dg / 0.9) * 0.75);
     },
   });
   const heightAt = isl.heightAt;
@@ -210,7 +213,7 @@ export function buildOrchard(kit, def) {
   }
   rowTrees.forEach(([x, z, k], n) => {
     // one tree is left out to open a clearing in front of the Seed Library (built into a scrap builder so the rng order is unchanged)
-    const T_ = Math.hypot(x - 15.7, z - 7.0) < 1.5 || Math.hypot(x - 17.3, z - 3.4) < 1.5 ? new Builder() : B; // (both stood on the walk in from the jetty)
+    const T_ = Math.hypot(x - 15.7, z - 7.0) < 1.5 || Math.hypot(x - 17.3, z - 3.4) < 1.5 || gardenDist(x, z) < 1 ? new Builder() : B; // (the first two stood on the walk in from the jetty; the rest where the Common Garden is)
     const fruit = ((k % 2) + 2) % 2 ? PAL.coral : PAL.canvas;
     kit.tree(T_, x, heightAt(x, z) - 0.05, z, 0.95 + rng() * 0.25, { rng, trunk: 1.3, leaf: n % 2 ? 0x4fae7f : 0x3f9f7a, leaf2: n % 3 ? 0x6cc58a : PAL.teal, fruit });
     // tidy mulch ring
@@ -361,6 +364,10 @@ export function buildOrchard(kit, def) {
     panel.position.set(SX + Math.sin(ry) * 0.317, y + 1.62, SZ + Math.cos(ry) * 0.317); panel.rotation.y = ry; panel.receiveShadow = true;
     group.add(panel);
   }
+  // ---- The Common Garden ----
+  const garden = addGarden(kit, B, C, heightAt);
+  group.add(garden.sign);
+
   kit.ledges(B, isl, { seed: 211, count: 13, strata: 10, maxK: 3 });
   group.add(B.build());
   group.add(C.build(kit.materials.canvas));
@@ -391,7 +398,7 @@ export function buildOrchard(kit, def) {
 
   let litTarget = 0, k = 0;
   return {
-    group, heightAt, edgeAt: isl.edgeAt,
+    group, heightAt, edgeAt: isl.edgeAt, garden,
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {

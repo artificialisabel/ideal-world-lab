@@ -39,6 +39,8 @@ export const PLACES = [
     text: 'The ladders are left against the trees on purpose. Fruit you cannot reach is for someone taller, or for the birds.' },
   { id: 'orchard-seeds', island: 'orchard', at: [14.7, 2, 5.7], radius: 4, name: 'The Seed Library',
     text: 'Take a packet, plant it anywhere, bring back a handful in autumn. The drawer marked "Mystery" is always the first one empty.' },
+  { id: 'orchard-garden', island: 'orchard', at: [5.7, 1.5, 7.9], radius: 5, name: 'The Common Garden',
+    text: 'Six beds and no names on any of them. Whoever plants a row is rarely the one who picks it, and everybody has stopped keeping track.' },
   { id: 'orchard-barrow', island: 'orchard', at: [5.2, 1.5, -3.6], radius: 4, name: 'The Windfall Barrow',
     text: 'Bruised pears go in the barrow, and the barrow goes to the bakery. Nothing here is thrown away for being imperfect.' },
 

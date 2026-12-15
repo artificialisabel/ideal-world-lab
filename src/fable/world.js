@@ -160,6 +160,13 @@ export function createWorld(ctx) {
       width: sc.width, height: sc.height, center: sc.localCenter.clone().add(g.position), normal: sc.localNormal.clone(), plotArea: { x: 16, y: 16, w: 480, h: 250 } };
   }
 
+  // The Common Garden's six empty beds (world space), for Astra to plant.
+  let garden = null;
+  if (built.orchard && built.orchard.garden) {
+    const g = built.orchard.garden, o = built.orchard.group.position;
+    garden = { island: 'orchard', place: 'orchard-garden', beds: g.beds.map((b) => b.clone().add(o)), front: g.front.clone(), right: g.right.clone(), yaw: g.yaw, size: { ...g.size }, center: g.center.clone().add(o) };
+  }
+
   const places = PLACES.filter((p) => built[p.island]).map((p) => {
     const isl = islands.find((i) => i.id === p.island);
     const anchors = built[p.island].anchors || {};
@@ -210,7 +217,7 @@ export function createWorld(ctx) {
 
   return {
     groundAt,
-    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, kit, PAL,
+    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
     setVisitor: (p) => avatar.lookAt(p),
     update(dt, t) { for (const u of updaters) u(dt, t); },
