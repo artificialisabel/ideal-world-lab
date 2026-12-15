@@ -121,7 +121,7 @@ function weatherButtons(){
 function toggleSnow(){
   if(!sim)return
   log.snow=!log.snow
-  if(location.hash==='#winter')history.replaceState(null,'',location.pathname+location.search)
+  if(['#winter','#skate'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
   weatherButtons();saveLog(log)
 }
 function coverClock() {
@@ -183,7 +183,8 @@ function progress() {
 }
 progress()
 function resetHud() {
-  flyby=null;shoreNearby=null
+  flyby=null
+  if(mode!=='shore')shoreNearby=null
   lastPlace=lastCourse=lastNear=lastGuide=trailHud=''
   els['course-label'].textContent='Plotted course';els['land-open'].hidden=false;progress()
 }
@@ -227,7 +228,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
       els['shore-eye'].setAttribute('aria-pressed',String(walk.firstPerson))
       els['shore-eye'].lastElementChild.textContent=walk.firstPerson?'Follow view':'Eye level'
     }
-    if(walk.near&&shoreNearby?.id!==walk.near.id)els['navigation-status'].textContent=walk.near.name+' is within reach.'
+    if(walk.near&&!walk.figure&&walk.seated?.id!=='teahouse'&&shoreNearby?.id!==walk.near.id)els['navigation-status'].textContent=walk.near.name+' is within reach.'
     shoreNearby=walk.near
     const pier=sim.world.landingPads.find(p=>p.id===walk.id)?.shore
     const kettle=walk.seated?.id==='teahouse'
