@@ -52,6 +52,14 @@ function elevationChart(island) {
 export function createFlight(world) {
   world.group.updateWorldMatrix(true,true)
   const heights = world.islands.map(elevationChart)
+  let extra
+  function shelter(x,z){
+    extra??=world.secretIsles.map(elevationChart)
+    let h=-Infinity
+    for(const sample of heights)h=Math.max(h,sample(x,z))
+    for(const sample of extra)h=Math.max(h,sample(x,z))
+    return h
+  }
   const pos = new Vector3()
   const held = new Set()
   const stick = {x:0,y:0}
@@ -173,5 +181,5 @@ export function createFlight(world) {
     if(!state.guided && (pos.x < -215 || pos.x > 228 || pos.z < -268 || pos.z > 180)) plot(state.nearest)
     measure()
   }
-  return {state,held,stick,launch,stage,restore,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt}
+  return {state,held,stick,launch,stage,restore,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt,shelter}
 }

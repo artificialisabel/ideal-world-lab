@@ -2,7 +2,7 @@ import { createBand } from './band.js'
 // The islands share a five-note tuning. Wind, engines, rain, footsteps, bells
 // and the whale's call are synthesized after the visitor enables audio.
 export function createSoundscape() {
-  let band,context,master,airVolume,rainVolume,motorVolume,motor
+  let band,context,master,hush,crunch,airVolume,rainVolume,motorVolume,motor
   let lastAnswer=-1
   let nextBird=0,nextIslandNote=0,nextFoot=0,nextChime=0,nextWhale=0
   let active=false,paused=false,volume=.66,voices=0
@@ -29,7 +29,10 @@ export function createSoundscape() {
     const Context=window.AudioContext||window.webkitAudioContext
     if(!Context)return false
     context=new Context()
-    master=context.createGain();master.gain.value=0;master.connect(context.destination)
+    master=context.createGain();master.gain.value=0;hush=context.createBiquadFilter()
+    hush.type='highshelf';hush.frequency.value=1150
+    master.connect(hush).connect(context.destination)
+    crunch=noise(3,'bandpass',1980,false)
     band=createBand(context,master)
     airVolume=noise(4,'lowpass',820,false)
     rainVolume=noise(3,'highpass',1750,true)
@@ -112,15 +115,22 @@ export function createSoundscape() {
         }
       }
     }
+    const snow=env.snow||0
+    hush.gain.setTargetAtTime(-6*snow,now,.25)
     motor.frequency.setTargetAtTime(39+speed*1.4,now,.22)
     motorVolume.gain.setTargetAtTime(flying?.013+speed*.00055:0,now,.3)
-    airVolume.gain.setTargetAtTime(.07+speed*.0037,now,.45)
-    rainVolume.gain.setTargetAtTime(region==='archive'?.020*near:0,now,.8)
+    airVolume.gain.setTargetAtTime((.07+speed*.0037)*(1-.50*snow),now,.45)
+    rainVolume.gain.setTargetAtTime(region==='archive'?.020*near*(1-snow):0,now,.8)
     const lit=env.lit||[]
     pad.forEach((gain,i)=>gain.gain.setTargetAtTime(lit.includes(names[i])?(names[i]===region?.009:.0032):0,now,1.6))
     if(env.steps>1.0&&now>nextFoot){
       nextFoot=now+Math.max(.19,.43-env.steps*.027)
-      tone(94,now,.07,.032,'triangle',48)
+      tone(94,now,.07,.032*(1-.42*snow),'triangle',48)
+      if(snow>.05){
+        crunch.gain.setTargetAtTime(.095*snow,now,.012)
+        crunch.gain.setTargetAtTime(.048*snow,now+.03,.009)
+        crunch.gain.setTargetAtTime(0,now+.06,.038)
+      }
     }
     if(env.chimes&&now>nextChime){
       nextChime=now+1.5+Math.random()*2.0

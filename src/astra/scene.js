@@ -101,6 +101,18 @@ export async function openScene(host, options) {
   let mode='cover', preview='haven', paused=false, elapsed=0, previous=0, lastHud=-1, smoothCamera=false
   let width=1,height=1, photoAz=0, photoEl=.31,photoDist=73, drag=null
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  let snow=options.log.snow?1:0,lastSnow
+  function weather(dt){
+    const goal=options.log.snow?1:0
+    const step=reduced?1:dt*.31
+    snow+=clamp(goal-snow,-step,step)
+    if(lastSnow!==snow){
+      world.setSnow?.(snow)
+      sky.setWinter(snow,flight.shelter,reduced)
+      lastSnow=snow
+    }
+    world.setNight([0,.6,1][sky.preset])
+  }
   let kiteField
   const chimes=createChimeStage(world,scene,sky,shore.avatar.group)
   const garden=createGarden(world,scene,sky,options.beds,reduced)
@@ -510,6 +522,7 @@ export async function openScene(host, options) {
     const raw=previous?(now-previous)/1000:.016
     const dt=Math.min(raw,.10);previous=now
     if(document.hidden)return
+    weather(paused?0:dt)
     if(kiteField?.active){
       lamp.intensity=0
       elapsed+=dt
@@ -651,6 +664,7 @@ export async function openScene(host, options) {
 
   }
   return {dogNearby,composePortrait,chimes,garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
+    get snow(){return snow},
     get kite() {
       return kiteField??=createKiteField(world,scene,sky,shore.avatar.group,plane.group,reduced)
     },

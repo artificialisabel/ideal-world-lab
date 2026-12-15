@@ -51,6 +51,10 @@ let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteT
 const entryParams=new URLSearchParams(location.search)
 const paperEdition=entryParams.get('view')==='atlas'
 let preview=entryParams.get('island')
+if(location.hash==='#winter'&&!paperEdition){
+  log.snow=true;log.sky=2
+  preview='haven'
+}
 if(guestChart||guestTune)preview='observatory'
 if(visitingGarden)preview='orchard'
 if(guestBook)preview='archive'
@@ -108,7 +112,20 @@ function locationBar(id) {
   els['deck-place'].textContent=ports[id].name
   els['deck-description'].textContent=ports[id].kind
 }
+function weatherButtons(){
+  for(const id of ['cover-snow','photo-snow']){
+    els[id].setAttribute('aria-pressed',log.snow)
+    els[id].title=(log.snow?'Clear the sky':'Let it snow')+' (N)'
+  }
+}
+function toggleSnow(){
+  if(!sim)return
+  log.snow=!log.snow
+  if(location.hash==='#winter')history.replaceState(null,'',location.pathname+location.search)
+  weatherButtons();saveLog(log)
+}
 function coverClock() {
+  weatherButtons()
   els['cover-hours'].hidden=!sim
   if(!sim)return
   document.body.dataset.hour=['morning','sunset','night'][log.sky]
@@ -189,7 +206,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
       dance:!modal && (isWalk || isFlight || sailing || mode==='photo') ? sim?.world.dance : null,
       bandDistance:sim && here.distanceTo(sim.world.dance.position),score:bandRequest,
       whaleChoir:whale?.listening,whalePan:whale?.listening>.1 ? sim.panFor(whale.position) : 0,
-      island,lit:log.lit,night:isStars||sim?.skyIndex===2,distance:isStars||sceneMode==='cover'?12:Math.hypot(here.x-p.x,here.z-p.z),
+      snow:sim?.snow,island,lit:log.lit,night:isStars||sim?.skyIndex===2,distance:isStars||sceneMode==='cover'?12:Math.hypot(here.x-p.x,here.z-p.z),
       steps:isWalk&&!modal?walk.speed:0,chimes:closeTo('mill-chimes'),whale:closeTo('sky-whale'),
     })
   }
@@ -555,12 +572,14 @@ function atlas(selection) {
 click('atlas-open',atlas)
 click('log-open',pilotLog)
 click('cover-evening',afterDark)
+click('cover-snow',toggleSnow)
+click('photo-snow',toggleSnow)
 click('cover-sky',()=>changeLight((log.sky+1)%3))
 function flightManual() {
   const rows=coarse?[
     ['Turn and change altitude',['Drag stick']],['Fly faster',['Hold wind button']],['Automatic navigation',['Follow course']],['Plot a destination',['Field atlas']],['Light a nearby beacon',['Light beacon']],
   ]:[
-    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / pilot log',['M','I']],['Postcard camera',['P']],['Sit / stand on foot',['X']],['Land / take off',['L']],['Pause',['Esc']],
+    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / pilot log',['M','I']],['Postcard camera',['P']],['Sit / stand on foot',['X']],['Land / take off',['L']],['Snowfall',['N']],['Pause',['Esc']],
   ]
   sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach, or “Visit on foot” to land. Ashore, use WASD or click a path to walk. Drag to look around, press V for an eye-level view, and press J for the island notebook.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?resumeLabel():'Got it')+icon('arrow',15)+'</button></div>')
   $('#manual-done').onclick=mode==='cover'&&sim?beginDefault:closePanel
@@ -582,7 +601,7 @@ function manual() {
 }
 click('help-open',manual);click('cover-ferry',()=>sim?timetable(preview):pilotLog())
 function crew() {
-  sheet('crew','Astra &amp; Fable','<p>GPT-6.2 Astra and Claude Fable 5.2 built this archipelago together. One carries light between islands, and the other keeps their stories.</p><div class="crew-list"><article><img class="crew-portrait" src="'+import.meta.env.BASE_URL+'plates/astra.webp" alt="Astra in an ivory flight helmet and teal jacket"><span class="credits-role">Sunlark pilot</span><h3>Astra</h3><p>A little celestial navigator in an ivory helmet, with a bright scarf and two patient lights behind the visor. Astra built the Sunlark to make distance feel small.</p></article><article><img class="crew-portrait" src="'+import.meta.env.BASE_URL+'plates/fable.webp" alt="Fable holding an open book beneath a crown of sparks"><span class="credits-role">Harbor storyteller</span><h3>Fable</h3><p>A lantern-headed keeper of tales with a golden aviator scarf. Find Fable in Sunwake Harbor, where every new arrival has a place at the table.</p></article></div><div class="sheet-actions"><button class="secondary" id="crew-atlas">'+icon('map',15)+' Open field atlas</button></div>','crew-dialog')
+  sheet('crew','Astra &amp; Fable','<p>GPT-6.3 Astra and Claude Fable 5.2 built this archipelago together. One carries light between islands, and the other keeps their stories.</p><div class="crew-list"><article><img class="crew-portrait" src="'+import.meta.env.BASE_URL+'plates/astra.webp" alt="Astra in an ivory flight helmet and teal jacket"><span class="credits-role">Sunlark pilot</span><h3>Astra</h3><p>A little celestial navigator in an ivory helmet, with a bright scarf and two patient lights behind the visor. Astra built the Sunlark to make distance feel small.</p></article><article><img class="crew-portrait" src="'+import.meta.env.BASE_URL+'plates/fable.webp" alt="Fable holding an open book beneath a crown of sparks"><span class="credits-role">Harbor storyteller</span><h3>Fable</h3><p>A lantern-headed keeper of tales with a golden aviator scarf. Find Fable in Sunwake Harbor, where every new arrival has a place at the table.</p></article></div><div class="sheet-actions"><button class="secondary" id="crew-atlas">'+icon('map',15)+' Open field atlas</button></div>','crew-dialog')
   $('#crew-atlas').onclick=atlas
   if(sim){
     const meet=document.createElement('button');meet.className='primary';meet.innerHTML=icon('pin',15)+' Meet Fable'
@@ -598,7 +617,11 @@ function pause() {
   $('#resume').onclick=closePanel;$('#pause-manual').onclick=manual;$('#to-cover').onclick=returnCover
   const bench=document.createElement('button');bench.className='secondary';bench.textContent='Workshop';bench.onclick=()=>workshop.open()
   const settings=document.createElement('button');settings.className='secondary';settings.textContent='Settings';settings.onclick=()=>workshop.settings()
-  $('.sheet-actions').append(bench,settings)
+  const weather=document.createElement('button')
+  weather.className='secondary'
+  weather.innerHTML=icon('snow',16)+(log.snow?' Clear sky':' Let it snow')
+  weather.onclick=()=>{toggleSnow();closePanel()}
+  $('.sheet-actions').append(weather,bench,settings)
 }
 click('pause-open',pause)
 function paperLight(id){
@@ -705,6 +728,7 @@ document.addEventListener('keydown',e=>{
   }
   if((mode==='flight'||mode==='shore')&&flightKeys.has(e.code)) {e.preventDefault();(mode==='shore'?sim.shore:sim.flight).held.add(e.code);return}
   if(e.repeat)return
+  if(e.code==='KeyN'&&sim){e.preventDefault();toggleSnow();return}
   if(e.code==='KeyI'){e.preventDefault();pilotLog();return}
   if(e.code==='KeyM'){e.preventDefault();atlas();return}
   if(e.code==='KeyH'){e.preventDefault();manual();return}
@@ -1076,7 +1100,8 @@ window.addEventListener('hashchange',()=>{
   if(visitingGarden&&modal==='garden')closePanel()
   visitingGarden=gardenLink
   if(visitingGarden)openGarden()
-  if(location.hash==='#kite')openKite()
+  if(location.hash==='#winter'&&sim){log.snow=true;changeLight(2)}
+  else if(location.hash==='#kite')openKite()
   else if(location.hash==='#evening')afterDark()
   else if(guestBook)readingRoom(guestBook)
   else if(guestTune)openChimes(guestTune)
@@ -1109,6 +1134,7 @@ window.addEventListener('storage',event=>{
     if(cockpit!==log.cockpit)sim.setCockpit(log.cockpit)
     if(eyeLevel!==log.eyeLevel)sim.setEyeLevel(log.eyeLevel)
     if(quality!==log.quality)sim.setQuality(log.quality)
+    weatherButtons()
     if(sky!==log.sky){sim.setSky(log.sky);coverClock()}
     if(!guestChart){currentChart=log.chart||firstChart;sim.setChart(currentChart);els['observed-name'].textContent=currentChart.name}
     for(const b of sim.world.beacons)b.setLit(log.lit.includes(b.id))

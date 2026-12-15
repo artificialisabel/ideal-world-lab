@@ -1,4 +1,12 @@
 import * as T from 'three/webgpu'
+import { createFlurries } from './snow.js'
+
+const overcast=[
+  ['#8ba8c0','#c4d4e5','#e3e8ef','#c0d3e3','#9bbad2','#708daf'],
+  ['#858eaf','#c0bfd8','#ffe3cd','#e7bbc2','#9a9ec5','#626f9a'],
+  ['#394d6d','#526488','#9faec4','#6c799b','#344c73','#193055'],
+]
+
 
 function random(seed) {
   return () => { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296 }
@@ -105,10 +113,19 @@ export function createSky(scene) {
   const c = new T.Color()
   const sunDirection = new T.Vector3(-.76,.21,-.62).normalize()
   const sunTint=new T.Color()
+  let winter=0,dusting=0,flurries
+  function setWinter(value,shelter,reduced){
+    if(value>0)flurries??=createFlurries(scene,shelter,reduced)
+    winter=value
+    const amount=Math.round(value*40)/40
+    if(amount===dusting)return
+    dusting=amount
+    applySky(preset)
+  }
   function applySky(index) {
     preset=index
     const s=skies[index]
-    const gradient=s.colors.map(h => new T.Color(h))
+    const gradient=s.colors.map((h,i)=>new T.Color(h).lerp(c.set(overcast[index][i]),dusting))
     for(let i=0;i<vertices.count;i++) {
       const h=vertices.getY(i)/650
       let j=0
@@ -121,10 +138,11 @@ export function createSky(scene) {
       skyColors.setXYZ(i,c.r,c.g,c.b)
     }
     skyColors.needsUpdate=true
-    scene.background = new T.Color(s.colors[1])
-    scene.fog.color.set(s.fog)
-    sun.color.set(s.sun);sun.intensity=s.light
-    hemi.color.set(s.sky);hemi.groundColor.set(s.ground)
+    scene.background = gradient[1]
+    scene.fog.color.set(s.fog).lerp(c.set(overcast[index][1]),dusting)
+    scene.fog.density=.0032+.0021*dusting
+    sun.color.set(s.sun);sun.intensity=s.light*(1-.22*dusting)
+    hemi.color.set(s.sky);hemi.groundColor.set(s.ground).lerp(c.set(index===2?'#75869a':'#b3c2d2'),dusting)
     hemi.intensity = index === 2 ? .93 : 1.25
     billows.forEach(({mesh})=>mesh.material.color.set(s.cloud))
     if(index===2){loadNight();loadMoon()}
@@ -136,6 +154,7 @@ export function createSky(scene) {
   }
   applySky(0)
   function update(t,camera) {
+    flurries?.draw(camera,t,winter,lightweight)
     if(t<lastShadow || t-lastShadow>(lightweight?.20:.065)){
       sun.shadow.needsUpdate=true;lastShadow=t
     }
@@ -157,5 +176,5 @@ export function createSky(scene) {
     billows.forEach(({mesh},i)=>{mesh.visible=!value || i%3!==0})
     sun.shadow.needsUpdate=true
   }
-  return {update,applySky,lightAt,setLightweight,get preset(){return preset}}
+  return {update,setWinter,applySky,lightAt,setLightweight,get preset(){return preset}}
 }

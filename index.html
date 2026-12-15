@@ -118,7 +118,7 @@
     <section class="photo-hud" id="photo-hud" hidden aria-label="Postcard camera">
       <div class="viewfinder"><i></i><i></i><i></i><i></i></div>
       <button class="hud-button" id="pair-photo" aria-pressed="false" hidden><span data-icon="paw" data-size="16"></span> With Ballast</button>
-      <div class="photo-tools"><button class="hud-button" id="sky-cycle"><span data-icon="sun" data-size="17"></span><span id="sky-label">Morning light</span></button><button class="primary" id="save-photo"><span data-icon="camera" data-size="18"></span> Save postcard</button><button class="hud-icon" id="photo-album" aria-label="Open postcard album" title="Postcard album"><span data-icon="book" data-size="17"></span></button><button class="hud-icon" id="photo-close" aria-label="Return to the cockpit"><span data-icon="close"></span></button></div>
+      <div class="photo-tools"><button class="hud-button" id="sky-cycle"><span data-icon="sun" data-size="17"></span><span id="sky-label">Morning light</span></button><button class="hud-icon" id="photo-snow" aria-label="Snowfall" title="Snowfall (N)" aria-pressed="false"><span data-icon="snow" data-size="18"></span></button><button class="primary" id="save-photo"><span data-icon="camera" data-size="18"></span> Save postcard</button><button class="hud-icon" id="photo-album" aria-label="Open postcard album" title="Postcard album"><span data-icon="book" data-size="17"></span></button><button class="hud-icon" id="photo-close" aria-label="Return to the cockpit"><span data-icon="close"></span></button></div>
       <div class="photo-caption">Drag to orbit <span>·</span> Scroll or pinch to zoom</div>
     </section>
     <div id="navigation-status" class="sr-only" role="status" aria-live="polite"></div>
@@ -129,6 +129,7 @@
     <div class="deck-location"><span class="beacon-icon" data-icon="pin" data-size="16"></span><span id="deck-place">Sunwake Harbor</span><span class="footer-separator"></span><span class="deck-muted" id="deck-description">Port of arrival</span></div>
     <div class="preview-nav" id="preview-nav" aria-label="Preview islands"><div id="cover-hours" hidden>
         <button id="cover-sky" aria-label="Change time of day"><span data-icon="sun" data-size="16"></span><span>Morning light</span></button>
+        <button id="cover-snow" aria-label="Snowfall" title="Snowfall (N)" aria-pressed="false"><span data-icon="snow" data-size="18"></span><span>Snow</span></button>
         <button id="cover-evening">After dark <span data-icon="arrow" data-size="13"></span></button>
       </div><span id="preview-index">01 <b>/</b> 05</span><button class="footer-arrow" id="prev-place" title="Previous island" aria-label="Preview previous island"><span data-icon="left" data-size="17"></span></button><button class="footer-arrow" id="next-place" title="Next island" aria-label="Preview next island"><span data-icon="right" data-size="17"></span></button></div>
     <div class="deck-flight" id="deck-shore" hidden><span class="key-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk</span><span class="key-help">Click a path to walk there</span><span class="key-help">Drag to look</span></div>
