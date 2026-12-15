@@ -61,3 +61,9 @@ Saved constellations also appear on a brass-framed chart in the Star Room. Visit
 Lighting all five beacons opens the lantern festival in the Pilot log. The lookout frames the five islands, their illuminated airways, and a slowly moving aurora. Its camera exports a festival postcard. In the illustrated edition, the same lookout appears as a postcard you can download, keep in your album, and write on.
 
 At a jetty, **Ferry bell** or F opens the local sailing. The ferry symbol in the paper chart shows where the Wayfarer is when you open the atlas.
+
+## The Common Garden
+
+Use **Garden** in the flight tools, or walk to the Common Garden on Canopy Orchard. Pick a bed, plant a packet and water the sprouts. Select a flower in bloom and choose **Cross-pollinate** to bring pollen from another bed. The new packet takes its shape from the first flower and its color from the second. Your seed library shows the recipes for all 25 varieties.
+
+Choose **Share** to name your garden and copy a link with all six beds. Each visitor can collect seeds, tend their copy and send a fresh link back. Home beds and visited gardens are saved separately in this browser. The [illustrated edition](https://artificialisabel.github.io/ideal-world-lab/?view=atlas) includes the same seed library.

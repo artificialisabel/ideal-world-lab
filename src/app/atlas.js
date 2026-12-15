@@ -5,7 +5,7 @@ const bounds = { left:-140,right:166,top:-195,bottom:92 }
 const norm = p => [(p.x-bounds.left)/(bounds.right-bounds.left),(p.z-bounds.top)/(bounds.bottom-bounds.top)]
 const coast = (a,seed) => 1+.086*Math.cos(a*3+seed)+.061*Math.sin(a*5-seed*.6)+.038*Math.sin(a*8+seed*.7)
 
-export function showAtlas(container,{selected,lit,position,yaw,ferry,onFly,onLand,onNotebook,onObserve,onLight,onFerry,onLog,onClose,canFly}) {
+export function showAtlas(container,{selected,lit,position,yaw,ferry,onFly,onLand,onNotebook,onObserve,onLight,onFerry,onLog,onClose,onGarden,canFly}) {
   container.innerHTML='<div class="atlas-head"><div><h2 id="panel-title">Field atlas</h2><span class="atlas-counter">'+lit.length+' of 5 beacons lit</span></div><button class="close-sheet" aria-label="Close atlas">'+icon('close',16)+'</button></div><div class="atlas-layout"><div class="chart" aria-label="Chart of the five islands"><canvas aria-hidden="true"></canvas></div><article class="atlas-details" aria-live="polite"></article></div><div class="atlas-foot"><span>'+icon('compass',14)+' Common Sky archipelago</span><div class="atlas-links"><button id="atlas-log">Pilot log</button>'+(canFly?'<button id="atlas-ferry">'+icon('ferry',14)+' Island ferry</button>':'')+'</div><span id="atlas-grid"></span></div>'
   container.querySelector('.close-sheet').onclick=onClose
   if(canFly)container.querySelector('#atlas-ferry').onclick=()=>onFerry(selected)
@@ -46,6 +46,10 @@ export function showAtlas(container,{selected,lit,position,yaw,ferry,onFly,onLan
     const book=document.createElement('button')
     book.className='atlas-notebook';book.innerHTML=icon('book',13)+' Island notebook';book.onclick=()=>onNotebook(id)
     container.querySelector('.atlas-details').append(book)
+    if(id==='orchard'){
+      const tend=document.createElement('button');tend.className='atlas-notebook'
+      tend.innerHTML=icon('sprout',13)+' Common Garden';tend.onclick=onGarden;container.querySelector('.atlas-details').append(tend)
+    }
     if(id==='observatory'){
       const watch=document.createElement('button');watch.className='atlas-notebook';watch.innerHTML=icon('spark',13)+' Starfall telescope'
       watch.onclick=onObserve;container.querySelector('.atlas-details').append(watch)

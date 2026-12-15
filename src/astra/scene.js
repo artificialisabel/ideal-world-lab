@@ -12,6 +12,7 @@ import { createWake } from './wake.js'
 import { getLivery } from '../app/courses.js'
 import { createSkyPost } from './post.js'
 import { createShore } from './shore.js'
+import { createGarden } from './garden.js'
 import { byId, gridRef } from '../app/places.js'
 
 const clamp = T.MathUtils.clamp
@@ -70,6 +71,7 @@ export async function openScene(host, options) {
   let mode='cover', preview='haven', paused=false, elapsed=0, previous=0, lastHud=-1, smoothCamera=false
   let width=1,height=1, photoAz=0, photoEl=.31,photoDist=73, drag=null
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const garden=createGarden(world,scene,sky,options.beds,reduced)
   const aim=new T.Vector3(), eye=new T.Vector3(), target=new T.Vector3(), desired=new T.Vector3()
   const focus=new T.Vector3(), right=new T.Vector3(), viewAxis=new T.Vector3(), temp=new T.Vector3()
   const photoTarget=new T.Vector3()
@@ -436,7 +438,9 @@ export async function openScene(host, options) {
   function draw(now) {
     const raw=previous?(now-previous)/1000:.016
     const dt=Math.min(raw,.10);previous=now
-    if(document.hidden || (paused&&!dirty))return
+    if(document.hidden)return
+    if(garden.active){garden.draw(renderer, dt);return}
+    if(paused&&!dirty)return
     dirty=false
     if(!paused&&quality==='auto'&&elapsed>3) {
       slowTime=raw>.035&&raw<.20?slowTime+dt:Math.max(0,slowTime-dt*.23)
@@ -558,7 +562,7 @@ export async function openScene(host, options) {
       filename:'Common Sky — '+title.replace(/[\/:*?"<>|]/g,'-')+'.png'}
 
   }
-  return {ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
+  return {garden,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get photoIsland(){return festival?'haven':photoFrom==='shore'?shore.state.id:photoFrom==='ferry'?ferry.state.from:state.nearest},
     get skyName(){return skies[sky.preset].name},get skyIndex(){return sky.preset},
