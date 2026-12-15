@@ -162,6 +162,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   updaters.push(dog.update);
   const avatarLookAt = avatar.lookAt;
   avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); escort.setVisitor(p); dog.setVisitor(p); };
+  avatar.dance = folk.dance; // Fable keeps time with the harbour band
 
   avatar.lines = FABLE_LINES;
   avatar.about = FABLE_ABOUT;
@@ -198,7 +199,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   });
 
   // The sky whale. Her place entry follows her around (its position is her live position).
-  const whale = createWhale(kit);
+  const whale = createWhale(kit, { music: () => folk.dance.active, avoid: secretIsles.map((i) => ({ x: i.center.x, y: i.center.y, z: i.center.z, r: i.radius })) });
   group.add(whale.group);
   updaters.push(whale.update);
   whale.update(0, 0);

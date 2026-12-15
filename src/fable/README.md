@@ -110,3 +110,6 @@ the ordinary speech bubble and `folk.onSpeak`. Each line lets a paper picture ou
 - Starfall: `meteors.js` drops a meteor every few seconds and the stargazers (`night: {gaze}`) count them. `{n}` in a
   line becomes the count. `world.meteors` = `{count, onFall}`; `onFall({count, big, position})` runs for each one.
 - `kit.haloMaterial(color, opacity)` is a soft ball of light for (instanced) spheres, on both renderers.
+- The sky whale (`whale.js`) steers rather than running on rails: while the harbour band plays she comes down and circles
+  the Harbor (`world.whale.listening`, 0..1), and in the morning she swims back to her wide circle.
+- `world.meteors.toward` is the direction (`atan2(x, z)`) four in five meteors fall in: over the Teahouse by default.

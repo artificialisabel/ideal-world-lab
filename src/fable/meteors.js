@@ -13,7 +13,7 @@ export function createMeteors(kit, center) {
   });
   let next = 2;
   const api = {
-    group, /** how many have fallen since it got dark */ count: 0, /** called with {count, big, position} as each one appears */ onFall: null,
+    group, /** the direction most of them fall in, as atan2(x, z) */ toward: 0.74, /** how many have fallen since it got dark */ count: 0, /** called with {count, big, position} as each one appears */ onFall: null,
     update(dt) {
       const k = kit.night.level; group.visible = k > 0.3;
       if (k < 0.1) api.count = 0;
@@ -21,7 +21,9 @@ export function createMeteors(kit, center) {
         next = 1.6 + rand() * 4.2; if (rand() < 0.2) next = 0.35; // now and then, two at once
         const s = pool.find((q) => q.age > q.life);
         if (s) {
-          const a = rand() * Math.PI * 2, r = 95 + rand() * 110, b = rand() * Math.PI * 2;
+          // four in five fall in the quarter of the sky the ring looks at (over the Teahouse), and cross it rather than fly at you
+          const ahead = rand() < 0.8, a = ahead ? api.toward + (rand() - 0.5) * 1.15 : rand() * Math.PI * 2, r = 95 + rand() * 110;
+          const b = ahead ? a + (rand() < 0.5 ? -1 : 1) * (1.25 + rand() * 0.6) : rand() * Math.PI * 2;
           s.big = rand() < 0.15 ? 1 : 0; s.age = 0; s.life = 0.9 + rand() * 0.5 + s.big * 0.8; s.speed = 55 + rand() * 30;
           s.from.set(center.x + Math.sin(a) * r, center.y - 2 + rand() * 78, center.z + Math.cos(a) * r);
           s.dir.set(Math.sin(b), -0.3 - rand() * 0.35, Math.cos(b)).normalize();

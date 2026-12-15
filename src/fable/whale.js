@@ -1,8 +1,9 @@
 // The sky whale: old, gentle, enormous, and in no hurry. She swims a wide slow circle
-// round the archipelago with a small garden on her back.
+// round the archipelago with a small garden on her back. When the harbour band plays after dark she leaves
+// her circle, comes down to the Harbor and goes slowly round the music until it stops.
 import { PAL, makeRng } from './kit.js';
 
-export function createWhale(kit, { center = [40, -52], radius = 168, height = 38, speed = 0.011 } = {}) {
+export function createWhale(kit, { center = [40, -52], radius = 168, height = 38, speed = 0.011, music = () => 0, harbour = { x: 0, z: 0, r: 56, y: 14, hop: [[50, 18]] }, avoid = [] } = {}) {
   const { THREE, Builder } = kit;
   const group = new THREE.Group();
   group.name = 'fable-sky-whale';
@@ -32,6 +33,11 @@ export function createWhale(kit, { center = [40, -52], radius = 168, height = 38
   B.cyl(0.05, 0.06, 1.3, 5, { pos: [-1.2, 3.4, -1.4], color: PAL.woodDark });
   G.ball(0.16, 0, { pos: [-1.2, 4.1, -1.4], color: 0xffe2a0 });
   for (let i = 0; i < 9; i++) { const a = rng() * 6.28; B.ball(rng.range(0.15, 0.3), 0, { pos: [Math.cos(a) * 3.0, rng.range(0.2, 1.4), rng.range(-6, 4)], color: PAL.stone }); }
+  // freckles along her sides, in lamp-glass colour: cream by day, alight after dark
+  for (const s of [-1, 1]) for (let i = 0; i < 17; i++) {
+    const z = 5.0 - i * 0.78 + rng.range(-0.2, 0.2), w = Math.sqrt(Math.max(0, 1 - (z / 9.5) ** 2)), a = 0.16 + 0.3 * Math.sin(i * 1.9) + rng.range(-0.1, 0.1);
+    B.ball(rng.range(0.07, 0.17), 1, { pos: [s * Math.cos(a) * 3.4 * w, Math.sin(a) * 2.8 * w, z], color: 0xffe9b8, flat: false });
+  }
   // blowhole rim
   B.torus(0.35, 0.1, 4, 8, { pos: [0, 2.62, 4.6], rot: [Math.PI / 2, 0, 0], color: 0x2a5560 });
   rig.add(B.build());
@@ -68,16 +74,40 @@ export function createWhale(kit, { center = [40, -52], radius = 168, height = 38
 
   rig.scale.setScalar(0.9);
   const [cx, cz] = center;
+  // She steers: towards a point a little further round whichever ring she is on, at her own pace.
+  const P = group.position, goal = new THREE.Vector3();
+  let heading = 0, v = radius * speed, age = 0, near = 0;
+  P.set(cx + Math.cos(2.2) * radius, height, cz + Math.sin(2.2) * radius); heading = Math.atan2(-Math.sin(2.2), Math.cos(2.2));
+  function swim(dt, t) {
+    age += dt;
+    const on = music() > 0.5, ox = on ? harbour.x : cx, oz = on ? harbour.z : cz, R = on ? harbour.r : radius;
+    if (on && age < 5) { P.set(ox + Math.cos(-2.75) * R, harbour.y, oz + Math.sin(-2.75) * R); heading = Math.atan2(-Math.sin(-2.75), Math.cos(-2.75)); age = 5; } // already there when the visitor arrives
+    const d = Math.hypot(P.x - ox, P.z - oz), off = Math.abs(d - R), a = Math.atan2(P.z - oz, P.x - ox) + Math.max(0.12, 14 / R);
+    goal.set(ox + Math.cos(a) * R, 0, oz + Math.sin(a) * R);
+    let gx = goal.x - P.x, gz = goal.z - P.z; const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l;
+    let lift = off > 22 ? 44 : on ? harbour.y + Math.sin(t * 0.21) * 2 : height + Math.sin(t * 0.13) * 5; // over the treetops on the way
+    if (on) for (const [x, z] of harbour.hop) lift += 10 * Math.max(0, Math.min(1, 1.6 - Math.hypot(P.x - x, P.z - z) / 18)); // up and over the islet
+    for (const q of avoid) { // and well clear of anything taller
+      const x = P.x - q.x, z = P.z - q.z, e = Math.hypot(x, z), k = Math.max(0, 1 - (e - q.r) / 26);
+      if (k > 0 && Math.abs(q.y - P.y) < 24) { gx += (x / e) * k * 2.2; gz += (z / e) * k * 2.2; }
+    }
+    let turn = Math.atan2(gx, gz) - heading; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    heading += Math.max(-0.22, Math.min(0.22, turn * 0.8)) * dt;
+    v += ((off > 22 ? 6.5 : on ? 1.5 : radius * speed) - v) * Math.min(1, dt * 0.35);
+    P.x += Math.sin(heading) * v * dt; P.z += Math.cos(heading) * v * dt;
+    P.y += Math.max(-2.2 * dt, Math.min(2.2 * dt, (lift - P.y) * dt * 0.5));
+    near += ((on && off < 12 ? 1 : 0) - near) * Math.min(1, dt * 0.4);
+    group.rotation.y = heading;
+  }
   return {
     group,
     position: group.position,
+    /** 0..1: at the Harbor, listening to the band. */
+    get listening() { return near; },
     update(dt, t) {
-      const a = 2.2 + t * speed;
-      group.position.set(cx + Math.cos(a) * radius, height + Math.sin(t * 0.13) * 5, cz + Math.sin(a) * radius);
-      // heading along the tangent of the circle (counter-clockwise seen from above in x/z)
-      group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+      if (dt > 0) swim(Math.min(dt, 0.25), t);
       rig.rotation.x = Math.sin(t * 0.13 + 1.2) * 0.05;
-      rig.rotation.z = Math.sin(t * 0.21) * 0.04;
+      rig.rotation.z = Math.sin(t * 0.21) * 0.04 + near * Math.sin(t * 0.55) * 0.09; // swaying, if you watch
       tail.rotation.x = Math.sin(t * 0.9) * 0.28;
       for (const f of fins) f.g.rotation.z = f.s * (0.15 + Math.sin(t * 0.9 + 1) * 0.22);
       lamp.material.opacity = 0.5 + 0.15 * Math.sin(t * 1.4);

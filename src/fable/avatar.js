@@ -141,10 +141,13 @@ export function createFableAvatar(kit, { scale = 1 } = {}) {
     name: 'Claude Fable',
     /** Give the avatar something to look at (world position), e.g. the visitor's craft. */
     lookAt(p) { if (p) { target.copy(p); hasTarget = true; } else hasTarget = false; },
+    /** {active 0..1, beat}: the harbour band. Fable keeps time with it. */
+    dance: null,
     update(dt, t) {
+      const on = api.dance ? api.dance.active : 0, beat = on ? api.dance.beat : 0, bop = on * Math.abs(Math.sin(beat * Math.PI)), swing = on * Math.sin(beat * Math.PI / 2);
       // hover
-      rig.position.y = 0.12 + Math.sin(t * 1.6) * 0.07;
-      body.rotation.z = Math.sin(t * 0.8) * 0.03;
+      rig.position.y = 0.12 + Math.sin(t * 1.6) * 0.07 * (1 - on) + bop * 0.13;
+      body.rotation.z = Math.sin(t * 0.8) * 0.03 * (1 - on) + swing * 0.07;
       // facing
       let want = group.userData.homeYaw || 0;
       let headPitch = 0, isNear = 0;
@@ -161,7 +164,7 @@ export function createFableAvatar(kit, { scale = 1 } = {}) {
       yaw += dy * Math.min(1, dt * 2.5);
       rig.rotation.y = yaw;
       head.rotation.x += (headPitch - head.rotation.x) * Math.min(1, dt * 3);
-      head.rotation.z = Math.sin(t * 0.9) * 0.05;
+      head.rotation.z = Math.sin(t * 0.9) * 0.05 * (1 - on) - swing * 0.13;
       head.rotation.y = Math.sin(t * 0.37) * 0.12 * (1 - near);
       near += (isNear - near) * Math.min(1, dt * 2);
       wave += dt * (4 + near * 5);
