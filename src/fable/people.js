@@ -221,3 +221,14 @@ export const SPRING = {
   'observatory-bo': ['I can stay up till dark now! It\'s not as late as I wanted.'],
   'teahouse-the-host': ['A petal fell in the cup. That\'s the good luck cup now.'],
 };
+// Summer needs no announcing; this is for after dark, when the fireflies are out ({dusk: '...'}).
+export const SUMMER = {
+  'haven-dorrit': [{ dusk: 'If you stand quite still out here, the fireflies get curious. Then they get ideas.' }],
+  'haven-quiet-yusuf': [{ dusk: 'Stand still. ...Wait for it.' }],
+  'haven-oto': [{ dusk: 'They did me a lighthouse! I only had to not move. I\'m never doing that again.' }],
+  'orchard-mateus': [{ dusk: 'Stop a minute, somewhere open, and don\'t fidget. They like to draw.' }],
+  'orchard-bea': [{ dusk: 'Not mine, those. Mine sleep at night. These ones went to art school.' }],
+  'archive-liesl': [{ dusk: 'We\'ve no book on why the fireflies draw. We\'ve a very nice empty shelf for it.' }],
+  'mill-gudrun': [{ dusk: 'They did a kite last night. A bit crooked. We clapped anyway.' }],
+  'observatory-farida': [{ dusk: 'Some of the stars are below the railing. Those are fireflies. Stand still, they\'ll show you.' }],
+};

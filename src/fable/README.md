@@ -145,6 +145,11 @@ kettle's story (`bedtime.js: KETTLE`).
 - What people say is `AUTUMN` and `SPRING` in `people.js`; a `{clear: '...'}` line is kept for when there is no snow.
 - `world.pastimes` (`pastimes.js`): `piles`, four leaf piles that fly up when somebody runs (or Ballast trots) through them, with `onLeaves = ({position}) => {}`; and in spring a duck with five ducklings on the Harbor pond.
 
+## Summer evenings
+
+- `world.fireflies` (`fireflies.js`): they drift round the visitor after dark when it is neither autumn, spring nor snowing. Stand still for seven seconds with nobody talking and they draw something beside you, for 13 seconds. `drawing` is its name or `null`, `onDrawing(name)` fires as it comes together, and `spot` is a good open place to wait: `{island, position, yaw}`.
+- `SUMMER` in `people.js` holds the hints (`{dusk: '...'}`: after dark only).
+
 ## Somebody's own island
 
 - `world.visitPocket({id: 'pocket', center, group, radius, heightAt, pieces: [{type, position, yaw}], shore?})` at the start and after every change; `null` when there is none. Callers (`callers.js`) come at 1, 4, 7 and 11 pieces, walk the lanes between 4.8 m tiles and talk about what they see. Ballast waits by `shore`.
