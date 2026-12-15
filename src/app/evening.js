@@ -22,7 +22,7 @@ function lanterns() {
     <path d="M0 14Q197 80 394 14" stroke="#e8d5ab" stroke-width="1.3" fill="none"/>${lamps}</svg>`
 }
 
-export function evening({sheet, log, join, daylight, openChimes, bedtime, hearStory}) {
+export function evening({sheet, log, join, daylight, openChimes, bedtime, hearStory, read}) {
   const tune=loadTune()
   const custom=Boolean(tune && tune.beats!==blank)
   const knowsChimes=log.discoveries.includes('obs-teahouse')
@@ -36,13 +36,14 @@ export function evening({sheet, log, join, daylight, openChimes, bedtime, hearSt
     '<label><input type="checkbox" id="dance-sound"> Sound on</label></div></section>'+
     '<section class="evening-event"><h3>Storytime at the Rain Archive</h3>'+
     '<p>On the rug outside the library, Sefa opens a book. Tonight she’s reading <em id="story-title"></em>.</p>'+
-    '<div class="evening-actions"><button class="secondary" id="hear-story">'+icon('book',15)+' Join storytime</button></div></section>'+
+    '<div class="evening-actions"><button class="secondary" id="hear-story">'+icon('book',15)+' Join storytime</button><button class="quiet-link" id="story-books">Read the books</button></div></section>'+
     '<div class="sheet-actions">'+(knowsChimes?'<button class="secondary" id="write-reel">Compose a tune</button>':'')+
     (log.sky!==0?'<button class="quiet-link" id="return-morning">Return to morning</button>':'')+'</div>',
     'evening-dialog')
   const get=selector=>document.querySelector(selector)
   get('#story-title').textContent=bedtime.title
   get('#hear-story').onclick=hearStory
+  get('#story-books').onclick=read
   if(custom) {
     get('#your-request').textContent=tune.name+' · your tune'
     if(log.playOwn)get('[value="visitor"]').checked=true

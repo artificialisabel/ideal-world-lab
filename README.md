@@ -91,3 +91,9 @@ Choose **Field atlas → Pilot log → After dark** to visit the Harbor dance or
 On the Bedtime Rug, Sefa reads to whoever comes by. The first story changes each day. Stay for the next one or return to morning from **After dark**.
 
 Ballast waits by the jetty. When the little dog comes along on a walk, open the postcard camera and choose **With Ballast** for a portrait together.
+
+## The reading room
+
+Choose **Read along** at the Bedtime Rug, or find the reading room in the pilot log. Swipe or use the arrow keys to turn the pages of [The Snail Who Was Early](https://artificialisabel.github.io/ideal-world-lab/#book=snail) and four other books. Each has its own share link.
+
+**Make a paper book** prepares a single illustrated print sheet in A4 or US Letter size. The folding directions are beside the preview. You can also make the books in the illustrated edition.

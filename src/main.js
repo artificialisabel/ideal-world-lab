@@ -19,6 +19,8 @@ import { PLACES,FABLES,FABLE_LINES,FABLE_TALK } from './fable/stories.js'
 import { createSoundscape } from './astra/sound.js'
 
 import { createSeedLibrary, readGardenLink } from './app/seeds.js'
+import { books, readBookLink } from './app/storybooks/stories.js'
+import { libraryView } from './app/storybooks/library.js'
 import { evening } from './app/evening.js'
 import { loadTune, readTune, blank } from './app/tunes.js'
 import { chimePanel } from './app/chime-panel.js'
@@ -37,6 +39,7 @@ let bandRequest=requestedMusic()
 sound.setVolume(log.volume)
 const library=createSeedLibrary(), homeGarden=library.garden()
 let visitingGarden=readGardenLink(location.hash)
+let guestBook=readBookLink(location.hash)
 let guestTune=readTune(location.hash)
 let guestChart=readSharedChart(location.hash),currentChart=guestChart||log.chart||firstChart
 let postOffice,workshop,album,trailHud=''
@@ -48,6 +51,7 @@ const paperEdition=entryParams.get('view')==='atlas'
 let preview=entryParams.get('island')
 if(guestChart||guestTune)preview='observatory'
 if(visitingGarden)preview='orchard'
+if(guestBook)preview='archive'
 if(!byId[preview]) preview=chartIsland(log.checkpoint?.island) || (log.hasFlown?(places.find(p=>!log.lit.includes(p.id))?.id || 'haven'):'haven')
 let lastSavedAt=0
 let lastPlace='', lastCourse='', lastNear='', lastGuide='', currentState=null
@@ -208,7 +212,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
     els['shore-mail-label'].textContent=deliver?'Deliver parcel':'Sky post'
     els['shore-approach'].hidden=walk.dancing || (!walk.near&&!box&&!deliver) || !!modal
     if(walk.near)els['flight-hint'].hidden=true
-    if(walk.near)els['shore-prompt'].textContent=walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
+    if(walk.near)els['shore-prompt'].textContent=listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
     return
   }
   if(mode!=='flight'||sceneMode!=='flight') return
@@ -391,6 +395,14 @@ function islanders(island=currentIsland()) {
     visit:person=>land(person.island,person),
     setCaptions:enabled=>{log.captions=enabled;saveLog(log);updateCaptions()}})
 }
+function readingRoom(selected,readAlong=false) {
+  const bedtime=sim?.world.bedtime
+  const start=selected || books.find(book=>book.title===bedtime?.title) || books[Math.floor(Date.now()/86400000)%books.length]
+  const leaf=readAlong && bedtime?.active ? Math.max(0,bedtime.line+1) : 0
+  openPanel('reading','','book-dialog')
+  cleanup=libraryView(els['panel-inner'],{start,leaf,close:closePanel})
+  $('.close-sheet').focus({preventScroll:true})
+}
 function openChimes(guest=null) {
   openPanel('chimes','','chime-dialog')
   cleanup=chimePanel(els['panel-inner'],{
@@ -411,7 +423,7 @@ function changeLight(index) {
   saveLog(log)
 }
 function afterDark() {
-  evening({sheet,log,bedtime:sim.world.bedtime,
+  evening({sheet,log,read:()=>readingRoom(),bedtime:sim.world.bedtime,
     hearStory:()=>{changeLight(2);land('archive','archive-bedtime')},
     join:({score,sound:enabled})=>{
       log.sound=sound.enable(enabled)
@@ -433,7 +445,7 @@ click('shore-dance',()=>{
 })
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openEvening:afterDark,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openReading:()=>readingRoom(),openEvening:afterDark,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -797,6 +809,11 @@ function journal(id) {
   document.querySelectorAll('[data-visit]').forEach(button=>button.onclick=()=>land(id,button.dataset.visit))
 }
 function readDiscovery(p) {
+  if(p.id==='archive-bedtime' && sim?.world.bedtime.active && mode==='shore' && sim.shore.state.near?.id===p.id){
+    if(!log.discoveries.includes(p.id)){log.discoveries.push(p.id);saveLog(log);shoreCount()}
+    readingRoom(null,true)
+    return
+  }
   if(p.id==='cloud-chimes'){openChimes();return}
   if(!log.discoveries.includes(p.id)) {
     log.discoveries.push(p.id);saveLog(log);sound.chime(byId[p.island].pitch*.75)
@@ -830,6 +847,10 @@ function readDiscovery(p) {
   if(p.id==='orchard-garden'||p.id==='orchard-seeds'){
     const tend=document.createElement('button');tend.className='secondary';tend.textContent='Tend the garden'
     tend.onclick=openGarden;$('.sheet-actions').prepend(tend)
+  }
+  if(p.id==='archive-reading'||p.id==='archive-bedtime'){
+    const read=document.createElement('button');read.className='secondary';read.textContent='Read the storybooks'
+    read.onclick=()=>readingRoom();$('.sheet-actions').prepend(read)
   }
   if(p.id==='archive-reading'){
     const open=document.createElement('button');open.className='secondary';open.textContent='Open the postcard album'
@@ -956,13 +977,16 @@ click('take-off',depart);click('shore-pause',pause);click('shore-photo',enterPho
 click('journal-open',()=>journal(sim.shore.state.id))
 click('shore-interact',()=>{if(shoreNearby)readDiscovery(shoreNearby)})
 window.addEventListener('hashchange',()=>{
+  if(guestBook&&modal==='reading')closePanel()
+  guestBook=readBookLink(location.hash)
   if(guestTune&&modal==='chimes')closePanel()
   guestTune=readTune(location.hash)
   const gardenLink=readGardenLink(location.hash)
   if(visitingGarden&&modal==='garden')closePanel()
   visitingGarden=gardenLink
   if(visitingGarden)openGarden()
-  if(guestTune)openChimes(guestTune)
+  if(guestBook)readingRoom(guestBook)
+  else if(guestTune)openChimes(guestTune)
   const incoming=readSharedChart(location.hash)
   if(!incoming&&!guestChart)return
   guestChart=incoming;currentChart=guestChart||log.chart||firstChart
@@ -1016,7 +1040,8 @@ function illustrated(status) {
   els['start-label'].textContent='Explore the atlas';els['start-flight'].disabled=false
   els['graphics-status'].textContent=status;els['graphics-status'].hidden=false
   els['start-flight'].onclick=()=>atlas()
-  if(visitingGarden&&!modal)openGarden()
+  if(guestBook&&!modal)readingRoom(guestBook)
+  else if(visitingGarden&&!modal)openGarden()
   else if(guestChart&&!modal)editChart()
   else if(guestTune&&!modal)openChimes(guestTune)
 }
@@ -1034,7 +1059,8 @@ if(paperEdition){
   for(const beacon of sim.world.beacons)beacon.setLit(log.lit.includes(beacon.id))
   els['cover-ferry'].textContent='Ride the ferry';els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=resumeLabel()
   document.body.dataset.renderer=sim.backend
-  if(modal==='garden'||visitingGarden&&!modal)openGarden()
+  if(guestBook&&!modal)readingRoom(guestBook)
+  else if(modal==='garden'||visitingGarden&&!modal)openGarden()
   else if(modal==='chimes'||guestTune&&!modal)openChimes(guestTune)
   else if(modal)sim.setPaused(true)
   else if(guestChart)watchStars()
