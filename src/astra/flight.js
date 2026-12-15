@@ -1,3 +1,4 @@
+import { northernPassage } from './northern-passage.js'
 import { Vector3, MathUtils } from 'three/webgpu'
 
 const { clamp, damp } = MathUtils
@@ -75,7 +76,15 @@ export function createFlight(world,pocket) {
   const approach = new Vector3()
   const detour = []
   const beacons = Object.fromEntries(world.beacons.map(b=>[b.id,b]))
+  function lights(){
+    clear()
+    state.tour=northernPassage()
+    state.tour.advance(state,0)
+    state.course='observatory';state.guided=true;state.hover=false
+    measure()
+  }
   function plot(id) {
+    state.tour=null
     state.course=id;state.guided=true;state.hover=false
     const b=beacons[id]
     to.copy(pos).sub(b.position).setY(0)
@@ -96,6 +105,7 @@ export function createFlight(world,pocket) {
     }
   }
   function restore(snapshot) {
+    state.tour=null
     pos.fromArray(snapshot.pos)
     const floor=floorAt(pos.x,pos.z,pos.y),ceiling=ceilingAt(pos.x,pos.z,pos.y)
     pos.y=clamp(pos.y,floor,ceiling)
@@ -106,6 +116,7 @@ export function createFlight(world,pocket) {
     measure()
   }
   function stage(position,target,id) {
+    state.tour=null
     pos.fromArray(position);state.course=id;state.guided=false;state.hover=false;state.speed=10.5
     state.yaw=Math.atan2(pos.x-target.x,pos.z-target.z);state.pitch=state.bank=0
     clear();measure()
@@ -118,9 +129,9 @@ export function createFlight(world,pocket) {
     clear();plot(id);measure()
   }
   function clear() { held.clear();stick.x=0;stick.y=0 }
-  function toggleHover() { state.guided=false;state.hover=!state.hover }
+  function toggleHover() { state.tour=null;state.guided=false;state.hover=!state.hover }
   function toggleGuide() {
-    if(state.guided) {state.guided=false;state.hover=false}
+    if(state.guided) {state.tour=null;state.guided=false;state.hover=false}
     else plot(state.course)
   }
   function floorAt(x,z,altitude=Infinity) {
@@ -155,7 +166,12 @@ export function createFlight(world,pocket) {
     const turn=clamp(Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft'))+stick.x,-1,1)
     const climb=clamp(Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'))+stick.y,-1,1)
     const boost=held.has('ShiftLeft')||held.has('ShiftRight')||held.has('boost')
-    if(turn || climb || boost) {state.guided=false;state.hover=false}
+    if(turn || climb || boost) {state.tour=null;state.guided=false;state.hover=false}
+    if(state.tour){
+      if(state.tour.advance(state,dt))plot('observatory')
+      measure()
+      return
+    }
     let speed=state.hover?0:boost?25:10.5
     let bank=-turn*.47, pitch=climb*.30, vy=climb*(boost?11:7.6)
     if (state.guided) {
@@ -190,5 +206,5 @@ export function createFlight(world,pocket) {
     if(!state.guided && (pos.x < -215 || pos.x > 228 || pos.z < -268 || pos.z > 180)) plot(state.nearest)
     measure()
   }
-  return {state,held,stick,launch,stage,restore,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt,shelter,rechart(){outOfDate=true}}
+  return {state,held,stick,launch,lights,stage,restore,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt,shelter,rechart(){outOfDate=true}}
 }

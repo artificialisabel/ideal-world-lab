@@ -29,7 +29,7 @@ export const eveningStops = [
   { site:'archive-bedtime', island:'archive', id:'hear-story', seat:'archive-rug', glyph:'book', action:'Join storytime', detail:'Rain Archive · <span id="story-title"></span>' },
   { site:'obs-ring', island:'observatory', id:'see-meteors', seat:'observatory-ring', glyph:'meteor', action:'Count shooting stars', detail:'Starfall · The stargazers’ ring' },
 ]
-export function evening({sheet, log, visit, daylight, openChimes, bedtime, read}) {
+export function evening({sheet, log, aurora, visit, daylight, openChimes, bedtime, read}) {
   const tune=loadTune()
   const custom=Boolean(tune && tune.beats!==blank)
   const knowsChimes=log.discoveries.includes('obs-teahouse')
@@ -39,6 +39,7 @@ export function evening({sheet, log, visit, daylight, openChimes, bedtime, read}
   sheet('evening','After dark',lanterns()+
     '<div class="evening-intro"><span>Choose a stop at Blue hour.</span><label><input type="checkbox" id="dance-sound"> Sound on</label></div>'+
     rows+
+    '<button class="evening-stop" id="aurora-flight">'+icon('spark',24)+'<span>Fly through the northern lights<small>Winter · A guided flight to Starfall</small></span>'+icon('right',17)+'</button>'+
     (custom?'<fieldset class="band-options"><legend>Request a dance tune</legend>'+
       '<label><input type="radio" name="reel" value="reel" checked> The Ferry Dog’s Reel</label>'+
       '<label><input type="radio" name="reel" value="visitor"><span id="your-request"></span></label></fieldset>':'')+
@@ -48,6 +49,7 @@ export function evening({sheet, log, visit, daylight, openChimes, bedtime, read}
     'evening-dialog')
   const get=selector=>document.querySelector(selector)
   get('#story-title').textContent=bedtime.title
+  get('#aurora-flight').onclick=()=>aurora(get('#dance-sound').checked)
   get('#story-books').onclick=read
   if(custom) {
     get('#your-request').textContent=tune.name+' · your tune'

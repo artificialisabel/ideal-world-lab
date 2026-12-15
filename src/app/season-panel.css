@@ -1,0 +1,27 @@
+dialog.seasons-dialog { width:min(520px,calc(100vw - 26px)); }
+.season-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:16px; }
+.season-card {
+  text-align:left; position:relative; color:var(--ink); padding:0; border:1px solid #c9cabb;
+  background:#fffbed; border-radius:7px; overflow:hidden;
+}
+.season-card>svg:first-child { display:block; width:100%; height:clamp(56px,10vh,100px); }
+.season-card>span { display:grid; gap:2px; padding:8px 12px; }
+.season-card b { font:400 25px/1 var(--serif); }
+.season-card[aria-pressed=true] { border-color:var(--red); box-shadow:0 0 0 1px var(--red); }
+.season-card[aria-pressed=true]>svg:last-child { position:absolute; color:var(--red); bottom:18px; right:12px; }
+.seasons-dialog small { display:block; font-size:12px; font-weight:400; color:var(--soft); }
+.seasons-dialog h3 { font:400 25px/1 var(--serif); margin:22px 0 11px; }
+.season-trips button {
+  width:100%; display:flex; align-items:center; justify-content:space-between; gap:13px; background:none;
+  border:0; border-top:1px solid var(--line); padding:9px 3px; text-align:left; font-weight:600; font-size:14px;
+}
+.season-trips svg { color:var(--red); flex-shrink:0; }
+.season-trips span { flex:1; }
+.season-card:hover,.season-trips button:hover { background:#f5edd9; }
+@media(max-width:480px) {
+  .seasons-dialog .sheet { padding:19px 15px; }
+  .season-card>span { padding:8px; }
+  .season-card b { font-size:21px; }
+  .seasons-dialog small { font-size:11px; }
+  .season-card[aria-pressed=true]>svg:last-child { bottom:24px; right:7px; width:15px; }
+}

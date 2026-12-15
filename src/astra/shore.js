@@ -263,6 +263,19 @@ export function createShore(world,scene,pocket) {
   }
   function visit(id) {const p=state.locations.find(v=>v.id===id);if(p)walkTo(p.point.x,p.point.z,id)}
 
+  function outing(id){
+    if(id==='ducks'){
+      // Stop on the south bank, looking at the water, out of the way of
+      // the little family that will swim over to investigate.
+      walkTo(pond.center.x-.91,pond.center.z+3.51,id)
+    }else{
+      const pile=world.pastimes.piles.find(p=>p.id===state.id)
+      if(pile){
+        state.zoom=6.7;state.elevation=.63;state.azimuth=-1.93
+        walkTo(pile.position.x,pile.position.z+2.94,'leaf-start')
+      }
+    }
+  }
   function skate(){
     if(pond && state.id==='haven')walkTo(pond.center.x,pond.center.z,'skate')
   }
@@ -341,6 +354,10 @@ export function createShore(world,scene,pocket) {
     if (personGoal && personGoal.person.position.distanceTo(personGoal.start) > .85) {
       visitPerson(personGoal.person)
     }
+    if(state.goTo==='leaf-wait' && world.autumn>.85){
+      const pile=world.pastimes.piles.find(p=>p.id===state.id)
+      if(pile)walkTo(pile.position.x,pile.position.z,'leaves')
+    }
     const arrows=Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft'))
     if(state.firstPerson)state.azimuth=(state.azimuth-arrows*dt*1.65)%TAU
     let turn=Number(held.has('KeyD'))-Number(held.has('KeyA'))+(state.firstPerson?0:arrows)+stick.x
@@ -392,6 +409,12 @@ export function createShore(world,scene,pocket) {
       state.yaw+=delta*(1-Math.exp(-dt*13))
     }
     if(following && !route.length) {
+      if(destination==='leaf-start')state.goTo='leaf-wait'
+      if(destination==='ducks'){
+        state.gazing=true
+        state.azimuth=state.yaw=Math.atan2(pos.x-pond.center.x,pos.z-pond.center.z)
+        state.zoom=4.36;state.elevation=.54;state.eyePitch=-.54
+      }
       if(destination==='skate' && pond){
         state.figure={beat:0,waiting:!pond.frozen,center:pond.center}
         state.azimuth=-.22;state.elevation=.61;state.zoom=8.6
@@ -512,5 +535,5 @@ export function createShore(world,scene,pocket) {
     }
     return best
   }
-  return {state,avatar,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,drawTracks,update,orbit,zoom}
+  return {state,avatar,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,update,orbit,zoom}
 }

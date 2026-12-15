@@ -1,3 +1,4 @@
+import { seasonClock } from '../app/seasons.js'
 import { createPocketIsland } from './pocket-island.js'
 import { pocketStudio } from './pocket-studio.js'
 import { createKiteField } from './kites.js'
@@ -104,12 +105,12 @@ export async function openScene(host, options) {
   let mode='cover', preview='haven', paused=false, elapsed=0, previous=0, lastHud=-1, smoothCamera=false
   let width=1,height=1, photoAz=0, photoEl=.31,photoDist=73, drag=null
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  let snow=options.log.snow?1:0,lastSnow
+  const season=seasonClock(options.log.season,world)
+  let snow=0,lastSnow
   function weather(dt){
-    const goal=options.log.snow?1:0
-    const step=reduced?1:dt*.31
-    snow+=clamp(goal-snow,-step,step)
-    if(!goal && shore.state.figure?.waiting)shore.state.figure=null
+    snow=season(options.log.season,reduced?2:dt*.34)
+    if(options.log.season!=='winter' && shore.state.figure?.waiting)shore.state.figure=null
+    if(options.log.season!=='autumn' && shore.state.goTo==='leaf-wait')shore.state.goTo=null
     if(lastSnow!==snow){
       world.setSnow(snow)
       sky.setWinter(snow,flight.shelter,reduced)
@@ -364,8 +365,11 @@ export async function openScene(host, options) {
     state.yaw=Math.atan2(out.x,out.z);state.speed=5;flight.plot(chartIsland(id))
     mode='flight';paused=false;updateProjection();smoothCamera=false;chaseCamera(0);smoothCamera=true
   }
-  function start(id) {
-    trails.stop();resetView();shore.exit();plane.setParked(false);landing=null;preview=id;mode='flight';paused=false;flight.launch(id);updateProjection()
+  function start(id,lights=false) {
+    trails.stop();resetView();shore.exit();plane.setParked(false);landing=null;preview=id;mode='flight';paused=false
+    if(lights)flight.lights()
+    else flight.launch(id)
+    updateProjection()
     smoothCamera=false;chaseCamera(0);smoothCamera=true;lastHud=-1
   }
   function showCover(id) {trails.stop();resetView();shore.exit();plane.setParked(false);landing=null;mode='cover';preview=id;paused=false;flight.clear();updateProjection();lastHud=-1}
@@ -539,7 +543,7 @@ export async function openScene(host, options) {
     const raw=previous?(now-previous)/1000:.016
     const dt=Math.min(raw,.10);previous=now
     if(document.hidden)return
-    weather(paused?0:dt)
+    weather(paused&&!studio?.active?0:dt)
     if(studio?.active){
       lamp.intensity=0
       elapsed+=dt
@@ -595,7 +599,7 @@ export async function openScene(host, options) {
     if(mode==='photo' && pairPortrait && !festival) world.dog.group.rotation.y=photoAz+.16
     if(world.avatar?.lookAt) world.avatar.lookAt(mode==='ferry'?ferry.state.position:mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.avatar.group.position:plane.group.position)
     sky.update(elapsed,camera);constellation.update(elapsed,camera,sky.preset===2,mode==='stars')
-    aurora.update(elapsed,camera,sky.preset===2&&options.log.lit.length===5,reduced)
+    aurora.update(elapsed,camera,sky.preset===2&&options.log.lit.length===5&&snow<.5,reduced)
     renderer.render(scene,camera)
     if(now-lastHud>95 || lastHud===-1) {
       options.onFrame(state,mode==='flight'?marker():null,mode,shore.state,bearings)

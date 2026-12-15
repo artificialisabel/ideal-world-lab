@@ -1,6 +1,8 @@
 import './app/style.css'
 import './app/cover.css'
 import { fillIcons, icon, wings } from './app/icons.js'
+import { seasonPanel } from './app/season-panel.js'
+import { seasons, seasonById } from './app/seasons.js'
 import { pocketPanel } from './app/pocket-panel.js'
 import { pocketBook, readPocket } from './app/pocket.js'
 import { places, byId, ports, chartIsland, loadLog, saveLog, refreshLog, placeNumber, gridRef } from './app/places.js'
@@ -54,10 +56,15 @@ let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteT
 const entryParams=new URLSearchParams(location.search)
 const paperEdition=entryParams.get('view')==='atlas'
 let preview=entryParams.get('island')
-if(['#winter','#skate'].includes(location.hash)&&!paperEdition){
-  log.snow=true;log.sky=2
+const initialSeason=seasons.find(s=>'#'+s.id===location.hash)
+const outingSeasons={skate:'winter',aurora:'winter',ducks:'spring',leaves:'autumn',kite:'summer'}
+const initialTrip=['#skate','#aurora','#ducks','#leaves'].includes(location.hash)?location.hash.slice(1):null
+if((initialSeason||initialTrip)&&!paperEdition){
+  log.season=initialSeason?.id||outingSeasons[initialTrip]
+  log.sky=log.season==='winter'?2:0
   preview='haven'
 }
+let beforeSnow=log.season==='winter'?'summer':log.season
 if(guestChart||guestTune)preview='observatory'
 if(visitingGarden)preview='orchard'
 if(guestBook)preview='archive'
@@ -116,16 +123,39 @@ function locationBar(id) {
   els['deck-description'].textContent=ports[id].kind
 }
 function weatherButtons(){
-  for(const id of ['cover-snow','photo-snow']){
-    els[id].setAttribute('aria-pressed',log.snow)
-    els[id].title=(log.snow?'Clear the sky':'Let it snow')+' (N)'
-  }
+  const {id,label,icon:glyph}=seasonById(log.season)
+  const dial=els['cover-snow']
+  dial.firstElementChild.innerHTML=icon(glyph,17)
+  dial.lastElementChild.textContent=label
+  dial.title=label+' · Choose a season (Y)'
+  dial.setAttribute('aria-label',dial.title)
+  dial.setAttribute('aria-pressed',id!=='summer')
+  els['photo-snow'].setAttribute('aria-pressed',id==='winter')
+  els['photo-snow'].title=(id==='winter'?'End winter':'Let it snow')+' (N)'
+}
+function setSeason(id){
+  if(!sim)return
+  if(log.season!=='winter')beforeSnow=log.season
+  log.season=id
+  if(['#winter','#summer','#autumn','#spring','#ducks','#leaves','#aurora','#skate','#seasons'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
+  weatherButtons();saveLog(log)
 }
 function toggleSnow(){
+  setSeason(log.season==='winter'?beforeSnow:'winter')
+}
+function chooseSeason(){
   if(!sim)return
-  log.snow=!log.snow
-  if(['#winter','#skate'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
-  weatherButtons();saveLog(log)
+  seasonPanel({sheet,current:log.season,choose:id=>{closePanel();setSeason(id)},outing:seasonTrip})
+}
+function seasonTrip(id){
+  if(!sim)return
+  const target=outingSeasons[id]
+  if(log.season!==target)setSeason(target)
+  if(id==='skate'){goSkating();return}
+  if(id==='aurora'){flyAurora();return}
+  if(id==='kite'){openKite();return}
+  changeLight(0)
+  land('haven',id)
 }
 function coverClock() {
   weatherButtons()
@@ -210,7 +240,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
       dance:!modal && (isWalk || isFlight || sailing || mode==='photo') ? sim?.world.dance : null,
       bandDistance:sim && here.distanceTo(sim.world.dance.position),score:bandRequest,
       whaleChoir:whale?.listening,whalePan:whale?.listening>.1 ? sim.panFor(whale.position) : 0,
-      snow:sim?.snow,island,lit:log.lit,night:isStars||sim?.skyIndex===2,distance:isStars||sceneMode==='cover'?12:Math.hypot(here.x-p.x,here.z-p.z),
+      aurora:isFlight&&!modal?sim?.world.aurora.touch:0,snow:sim?.snow,island,lit:log.lit,night:isStars||sim?.skyIndex===2,distance:isStars||sceneMode==='cover'?12:Math.hypot(here.x-p.x,here.z-p.z),
       skating:isWalk&&walk.skating,skateBeat:isWalk&&!modal&&walk.skating?walk.figure?.beat:null,
       steps:isWalk&&!modal?walk.speed:0,chimes:closeTo('mill-chimes'),whale:closeTo('sky-whale'),
     })
@@ -266,6 +296,21 @@ function frame(state,marker,sceneMode,walk,bearings) {
   }
   if(mode!=='flight'||sceneMode!=='flight') return
   if(lastPlace!==state.nearest){lastPlace=state.nearest;locationBar(lastPlace)}
+  if(state.tour){
+    if(trailHud!=='aurora'){
+      trailHud='aurora';flyby=null
+      els['course-label'].textContent='Northern passage'
+      els['course-title'].textContent='Aurora flight'
+      els['guide-label'].textContent='Take control'
+      els['guide-toggle'].setAttribute('aria-pressed','true')
+      els['beacon-count'].textContent='Guided'
+      els['route-beads'].replaceChildren()
+      els.approach.hidden=true
+    }
+    els['route-status'].textContent=sim.world.aurora.touch>.65?'Inside the lights':'To Starfall'
+    readouts(state,null,state.tour.remaining,true)
+    return
+  }
   const trial=sim?.trails.active
   if(trial){
     const tag=trial.course.id+trial.index
@@ -340,10 +385,10 @@ function leaveViewingModes(){
   if(mode==='photo')leavePhoto()
   if(mode==='stars')leaveStars()
 }
-function begin(id=preview) {
+function begin(id=preview,lights=false) {
   if(!sim) return
   leaveViewingModes()
-  closePanel();setMode('flight');resetHud();sim.start(id)
+  closePanel();setMode('flight');resetHud();sim.start(id,lights)
   els.viewport.focus({preventScroll:true})
   if(log.sound)sound.enable(true)
   const first=!log.hasFlown
@@ -484,9 +529,18 @@ function openKite(){
     save:(button,announce)=>saveCard(button,()=>sim.takePostcard(),announce),
   })
 }
+function flyAurora(){
+  if(!sim)return
+  if(log.season!=='winter')setSeason('winter')
+  changeLight(2)
+  begin('observatory',true)
+  hint('Follow the lights to Starfall. Steer to take control.',5000)
+}
 function afterDark() {
   if(!sim)return
-  evening({sheet,log,read:()=>readingRoom(),bedtime:sim.world.bedtime,
+  evening({sheet,log,aurora:enabled=>{
+    log.sound=sound.enable(enabled);soundUI();flyAurora()
+  },read:()=>readingRoom(),bedtime:sim.world.bedtime,
     visit:({site,island,seat},enabled,score)=>{
       log.sound=sound.enable(enabled)
       soundUI()
@@ -531,12 +585,12 @@ function openPocket(){
 click('pocket-open',openPocket)
 function goSkating(){
   if(!sim)return
-  if(!log.snow)toggleSnow()
+  if(log.season!=='winter')toggleSnow()
   land('haven','skate')
 }
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,openPocket,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,chooseSeason,openPocket,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -607,14 +661,14 @@ function atlas(selection) {
 click('atlas-open',atlas)
 click('log-open',pilotLog)
 click('cover-evening',afterDark)
-click('cover-snow',toggleSnow)
+click('cover-snow',chooseSeason)
 click('photo-snow',toggleSnow)
 click('cover-sky',()=>changeLight((log.sky+1)%3))
 function flightManual() {
   const rows=coarse?[
     ['Turn and change altitude',['Drag stick']],['Fly faster',['Hold wind button']],['Automatic navigation',['Follow course']],['Plot a destination',['Field atlas']],['Light a nearby beacon',['Light beacon']],
   ]:[
-    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / pilot log',['M','I']],['Postcard camera',['P']],['Sit / stand on foot',['X']],['Land / take off',['L']],['Build an island',['U']],['Snowfall',['N']],['Pause',['Esc']],
+    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / pilot log',['M','I']],['Postcard camera',['P']],['Sit / stand on foot',['X']],['Land / take off',['L']],['Build an island',['U']],['Seasons / snowfall',['Y','N']],['Pause',['Esc']],
   ]
   sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach, or “Visit on foot” to land. Ashore, use WASD or click a path to walk. Drag to look around, press V for an eye-level view, and press J for the island notebook.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?resumeLabel():'Got it')+icon('arrow',15)+'</button></div>')
   $('#manual-done').onclick=mode==='cover'&&sim?beginDefault:closePanel
@@ -654,8 +708,8 @@ function pause() {
   const settings=document.createElement('button');settings.className='secondary';settings.textContent='Settings';settings.onclick=()=>workshop.settings()
   const weather=document.createElement('button')
   weather.className='secondary'
-  weather.innerHTML=icon('snow',16)+(log.snow?' Clear sky':' Let it snow')
-  weather.onclick=()=>{toggleSnow();closePanel()}
+  weather.innerHTML=icon(seasonById(log.season).icon,16)+' Seasons'
+  weather.onclick=chooseSeason
   $('.sheet-actions').append(weather,bench,settings)
 }
 click('pause-open',pause)
@@ -763,6 +817,7 @@ document.addEventListener('keydown',e=>{
   }
   if((mode==='flight'||mode==='shore')&&flightKeys.has(e.code)) {e.preventDefault();(mode==='shore'?sim.shore:sim.flight).held.add(e.code);return}
   if(e.repeat)return
+  if(e.code==='KeyY'&&sim){e.preventDefault();chooseSeason();return}
   if(e.code==='KeyU'&&sim){e.preventDefault();openPocket();return}
   if(e.code==='KeyN'&&sim){e.preventDefault();toggleSnow();return}
   if(e.code==='KeyI'){e.preventDefault();pilotLog();return}
@@ -855,7 +910,10 @@ function arrived(id,resumed=false) {
   else if(!resumed)hint(coarse?'Tap a path to walk. Drag the sky to look around.':'Click a path or use WASD to walk. Drag to look around.',5000)
 }
 function walkToVisit(island,id) {
-  if(id==='skate'){
+  if(id==='ducks'||id==='leaves'){
+    sim.shore.outing(id)
+    hint(id==='ducks'?'Stand still at the edge and the ducks will come to you.':'Run through a leaf pile to send the leaves flying.',4500)
+  } else if(id==='skate'){
     sim.shore.skate()
     hint('Walking to Fallwater Pond for a figure eight.',3600)
   } else if(id==='dance'){
@@ -959,7 +1017,7 @@ function offerSkating(before){
   const button=document.createElement('button')
   button.className='secondary'
   button.id='go-skating'
-  button.innerHTML=icon('snow',16)+(log.snow?' Skate a figure eight':' Let it snow & skate')
+  button.innerHTML=icon('snow',16)+(log.season==='winter'?' Skate a figure eight':' Let it snow & skate')
   button.onclick=goSkating
   if(before)before.before(button)
   else $('.sheet-actions').prepend(button)
@@ -1174,8 +1232,10 @@ window.addEventListener('hashchange',()=>{
   if(visitingGarden&&modal==='garden')closePanel()
   visitingGarden=gardenLink
   if(visitingGarden)openGarden()
-  if(location.hash==='#skate'&&sim)goSkating()
-  else if(location.hash==='#winter'&&sim){log.snow=true;changeLight(2)}
+  const selected=seasons.find(s=>'#'+s.id===location.hash)
+  if(selected&&sim){log.season=selected.id;weatherButtons();changeLight(selected.id==='winter'?2:0)}
+  else if(location.hash==='#seasons')chooseSeason()
+  else if(['#ducks','#leaves','#aurora','#skate'].includes(location.hash))seasonTrip(location.hash.slice(1))
   else if(location.hash==='#kite')openKite()
   else if(location.hash==='#evening')afterDark()
   else if(guestBook)readingRoom(guestBook)
@@ -1251,6 +1311,13 @@ if(paperEdition){
     if (!log.sound || modal || (mode!=='stars' && !(mode==='shore' && sim.shore.state.id==='observatory')))return
     sound.meteor(count,big,sim.panFor(position))
   }
+  function nearbyRustle(position,leaves){
+    if(!log.sound||modal||mode!=='shore')return
+    const distance=sim.shore.state.pos.distanceTo(position)
+    if(distance<22)sound.rustle(leaves,1-distance/22,sim.panFor(position))
+  }
+  sim.world.pastimes.onLeaves=({position})=>nearbyRustle(position,true)
+  sim.world.snowballs.onLand=({position})=>nearbyRustle(position,false)
   sim.world.folk.onSpeak=listen
   sim.world.folk.onErrand=saveErrand
   restoreErrands()
@@ -1265,7 +1332,8 @@ if(paperEdition){
   else if(modal==='chimes'||guestTune&&!modal)openChimes(guestTune)
   else if(modal)sim.setPaused(true)
   else if(guestChart)watchStars()
-  else if(location.hash==='#skate')goSkating()
+  else if(initialTrip)seasonTrip(initialTrip)
+  else if(location.hash==='#seasons')chooseSeason()
   else if(location.hash==='#kite')openKite()
   else if(location.hash==='#evening')afterDark()
 } catch(e) {

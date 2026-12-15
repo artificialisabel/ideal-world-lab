@@ -7,7 +7,7 @@ export function createSoundscape() {
   let lastAnswer=-1,lastStroke=-1
   let nextBird=0,nextIslandNote=0,nextFoot=0,nextChime=0,nextWhale=0
   let active=false,paused=false,volume=.66,voices=0
-  const pad=[],scale=[261.63,329.63,392,440,523.25]
+  const glass=[],pad=[],scale=[261.63,329.63,392,440,523.25]
   const names=['haven','orchard','archive','mill','observatory']
   function noiseBuffer(seconds,white=false) {
     const buffer=context.createBuffer(1,context.sampleRate*seconds,context.sampleRate)
@@ -43,7 +43,35 @@ export function createSoundscape() {
       const osc=context.createOscillator(),gain=context.createGain()
       osc.type='sine';osc.frequency.value=freq*.5;gain.gain.value=0;osc.connect(gain).connect(master);osc.start();pad.push(gain)
     }
+    for(const freq of [196,293.66,392.5,493.88,587.33,786]){
+      const wave=context.createOscillator(),gain=context.createGain()
+      wave.frequency.value=freq
+      gain.gain.value=0;wave.connect(gain).connect(master);wave.start()
+      glass.push(gain)
+    }
     return true
+  }
+  function rustle(leaves,strength,pan){
+    if(!context||!active||paused)return
+    const now=context.currentTime
+    const source=context.createBufferSource(),gain=context.createGain(),filter=context.createBiquadFilter()
+    source.buffer=noiseBuffer(leaves?.61:.24,true)
+    filter.type='bandpass'
+    filter.frequency.value=leaves?3350:720
+    filter.frequency.exponentialRampToValueAtTime(leaves?1500:245,now+(leaves?.58:.16))
+    gain.gain.value=.0001
+    const peak=strength*(leaves?.089:.16)
+    gain.gain.exponentialRampToValueAtTime(peak,now+.012)
+    if(leaves){
+      for(let i=1;i<6;i++)gain.gain.linearRampToValueAtTime(peak*(i%2?.2:.75),now+i*.068)
+    }else tone(152,now,.12,.064*strength,'triangle',48,pan)
+    gain.gain.exponentialRampToValueAtTime(.0001,now+(leaves?.58:.21))
+    source.connect(filter).connect(gain)
+    if(context.createStereoPanner()){
+      const panner=context.createStereoPanner()
+      panner.pan.value=pan;gain.connect(panner).connect(master)
+    }else gain.connect(master)
+    source.start()
   }
   function mix() {if(master)master.gain.setTargetAtTime(active&&!paused?volume:0,context.currentTime,.15)}
   function enable(value) {
@@ -116,6 +144,11 @@ export function createSoundscape() {
         }
       }
     }
+    const light=env.aurora||0
+    glass.forEach((g,i)=>{
+      const swell=.79+.21*Math.sin(now*(.35+.07*i)+i*1.62)
+      g.gain.setTargetAtTime(.031*light**(1+i*.23)*swell/(1+i*.21),now,.42)
+    })
     const snow=env.snow||0
     hush.gain.setTargetAtTime(-6*snow,now,.25)
     motor.frequency.setTargetAtTime(39+speed*1.4,now,.22)
@@ -174,5 +207,5 @@ export function createSoundscape() {
   }
   function suspend(value){if(value)band?.fade();paused=value;mix()}
   function setVolume(value){volume=Math.max(0,Math.min(1,value));mix()}
-  return {pauseBand:()=>band?.fade(),enable,bark,greet,chime,meteor,update,suspend,setVolume}
+  return {pauseBand:()=>band?.fade(),enable,rustle,bark,greet,chime,meteor,update,suspend,setVolume}
 }
