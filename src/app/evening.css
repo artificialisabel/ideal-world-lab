@@ -1,0 +1,13 @@
+dialog.evening-dialog { width:min(530px,calc(100vw - 28px)); }
+.lantern-row { display:block; width:100%; height:auto; border-radius:5px; margin:18px 0; }
+.evening-event h3 { font:400 29px/1.1 var(--serif); margin:0; }
+.evening-event p { font-size:14px; line-height:1.45; margin:8px 0 16px; }
+.evening-event+.evening-event { margin-top:20px; border-top:1px solid var(--line); padding-top:18px; }
+.evening-actions { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+.band-options { display:flex; flex-direction:column; gap:3px; border:0; margin:0 0 12px; padding:0; min-width:0; }
+.band-options legend { padding:0; font-size:13px; color:var(--soft); margin-bottom:4px; }
+.evening-event label { display:flex; align-items:center; gap:8px; cursor:pointer; padding-block:5px; font-weight:600; font-size:14px; }
+.evening-event input { flex:none; width:17px; height:17px; accent-color:var(--red); margin:0; }
+#your-request { overflow-wrap:anywhere; }
+.evening-dialog .sheet-actions:empty { display:none; }
+#shore-dance[aria-pressed="true"] { background:#2d554a; color:var(--paper); }

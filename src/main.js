@@ -19,7 +19,8 @@ import { PLACES,FABLES,FABLE_LINES,FABLE_TALK } from './fable/stories.js'
 import { createSoundscape } from './astra/sound.js'
 
 import { createSeedLibrary, readGardenLink } from './app/seeds.js'
-import { readTune } from './app/tunes.js'
+import { evening } from './app/evening.js'
+import { loadTune, readTune, blank } from './app/tunes.js'
 import { chimePanel } from './app/chime-panel.js'
 import { gardenPanel } from './app/garden-panel.js'
 
@@ -28,6 +29,11 @@ const els=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.
 fillIcons()
 $('.brand-mark').innerHTML=wings
 const log=loadLog(), sound=createSoundscape()
+function requestedMusic() {
+  const tune=log.playOwn && loadTune()
+  return tune && tune.beats!==blank ? tune.beats : null
+}
+let bandRequest=requestedMusic()
 sound.setVolume(log.volume)
 const library=createSeedLibrary(), homeGarden=library.garden()
 let visitingGarden=readGardenLink(location.hash)
@@ -70,7 +76,7 @@ function listen(greeting) {
   if (log.sound) sound.greet(ports[greeting.island].pitch, greeting.id)
 }
 function updateCaptions() {
-  sim?.world.folk.setBubbleVisible(!log.captions && mode === 'shore' && !modal)
+  sim?.world.folk.setBubbleVisible(!log.captions && mode === 'shore' && !modal && !sim.shore.state.dancing)
   els['shore-caption'].classList.toggle('sr-only', !log.captions)
   if (mode !== 'shore' && lastSpeech) {
     lastSpeech = null
@@ -161,6 +167,8 @@ function frame(state,marker,sceneMode,walk,bearings) {
       return site&&here.distanceTo(site.position)<site.radius*1.3
     }
     sound.update(isFlight?state.speed:0,isFlight&&!modal,{
+      dance:!modal && (isWalk || isFlight || sailing || mode==='photo') ? sim?.world.dance : null,
+      bandDistance:sim && here.distanceTo(sim.world.dance.position),score:bandRequest,
       island,lit:log.lit,night:isStars||sim?.skyIndex===2,distance:isStars||sceneMode==='cover'?12:Math.hypot(here.x-p.x,here.z-p.z),
       steps:isWalk&&!modal?walk.speed:0,chimes:closeTo('mill-chimes'),whale:closeTo('sky-whale'),
     })
@@ -184,12 +192,21 @@ function frame(state,marker,sceneMode,walk,bearings) {
     if(walk.near&&shoreNearby?.id!==walk.near.id)els['navigation-status'].textContent=walk.near.name+' is within reach.'
     shoreNearby=walk.near
     const pier=sim.world.landingPads.find(p=>p.id===walk.id)?.shore
-    els['shore-ferry'].hidden=!pier||Math.hypot(walk.pos.x-pier.x,walk.pos.z-pier.z)>5.5
-    const deliver=postOffice.recipientWithinReach(),box=postOffice.atBox(walk.id)
+    const listening = walk.near?.id==='archive-bedtime' && sim.world.bedtime.active
+    const danceRange=walk.id==='haven'?walk.pos.distanceTo(sim.world.dance.position):Infinity
+    els['shore-ferry'].hidden=walk.dancing || listening || danceRange<3.6||!pier||Math.hypot(walk.pos.x-pier.x,walk.pos.z-pier.z)>5.5
+    els['shore-dance'].hidden=!walk.dancing && (danceRange>6.7 || !els['shore-ferry'].hidden)
+    if(walk.dancing && sim.skyIndex===0)walk.dancing=false
+    if(els['shore-dance'].getAttribute('aria-pressed')!==String(walk.dancing)){
+      updateCaptions()
+      els['shore-dance'].setAttribute('aria-pressed',String(walk.dancing))
+      els['shore-dance'].lastElementChild.textContent=walk.dancing?'Stop dancing':'After dark'
+    }
+    const deliver=postOffice.recipientWithinReach(),box=!listening && postOffice.atBox(walk.id)
     els['shore-interact'].hidden=!walk.near
     els['shore-mail'].hidden=!deliver&&!box
     els['shore-mail-label'].textContent=deliver?'Deliver parcel':'Sky post'
-    els['shore-approach'].hidden=(!walk.near&&!box&&!deliver) || !!modal
+    els['shore-approach'].hidden=walk.dancing || (!walk.near&&!box&&!deliver) || !!modal
     if(walk.near)els['flight-hint'].hidden=true
     if(walk.near)els['shore-prompt'].textContent=walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
     return
@@ -310,10 +327,14 @@ function returnCover() {
   clearTimeout(noteTimer);closePanel();setMode('cover');sim.showCover(id);setPreview(id)
   els['start-label'].textContent=resumeLabel();els['start-flight'].focus({preventScroll:true})
 }
-function cleanPanel() {if(cleanup)cleanup();cleanup=null}
+function cleanPanel() {
+  if(cleanup)cleanup()
+  if(modal==='chimes')bandRequest=requestedMusic()
+  cleanup=null
+}
 function openPanel(type,html,classes='') {
   cleanPanel();modal=type;els.panel.className=classes;els['panel-inner'].innerHTML=html
-  sim?.setPaused(true);updateCaptions()
+  sim?.setPaused(true);sound.pauseBand();updateCaptions()
   if(!els.panel.open) els.panel.showModal()
 }
 function closePanel() {
@@ -382,9 +403,37 @@ function openChimes(guest=null) {
     },
   })
 }
+function changeLight(index) {
+  closePanel()
+  leaveViewingModes()
+  log.sky=index
+  sim.setSky(index)
+  saveLog(log)
+}
+function afterDark() {
+  evening({sheet,log,bedtime:sim.world.bedtime,
+    hearStory:()=>{changeLight(2);land('archive','archive-bedtime')},
+    join:({score,sound:enabled})=>{
+      log.sound=sound.enable(enabled)
+      soundUI()
+      bandRequest=score
+      log.playOwn=!!score
+      log.eyeLevel=false
+      sim.setEyeLevel(false)
+      changeLight(2)
+      land('haven','dance')
+    },
+    daylight:()=>changeLight(0),
+    openChimes:()=>openChimes(),
+  })
+}
+click('shore-dance',()=>{
+  if(sim.shore.state.dancing)sim.shore.state.dancing=false
+  else afterDark()
+})
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openEvening:afterDark,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -690,7 +739,10 @@ function arrived(id,resumed=false) {
   else if(!resumed)hint(coarse?'Tap a path to walk. Drag the sky to look around.':'Click a path or use WASD to walk. Drag to look around.',5000)
 }
 function walkToVisit(island,id) {
-  if(typeof id==='object') {
+  if(id==='dance'){
+    sim.shore.joinDance()
+    hint('Walking to the Commons Well',2400)
+  } else if(typeof id==='object') {
     sim.shore.visitPerson(id)
     hint('Walking to '+id.who.split(',')[0],2600)
   } else if(id==='postbox') {
@@ -767,6 +819,13 @@ function readDiscovery(p) {
     visit.textContent='Land at the Teahouse'
     visit.onclick=()=>land('teahouse')
     $('.sheet-actions').prepend(visit)
+  }
+  if(sim && (p.id==='haven-well'||p.id==='archive-bedtime')){
+    const danceButton=document.createElement('button')
+    danceButton.className='secondary'
+    danceButton.innerHTML=icon('music',15)+' After dark'
+    danceButton.onclick=afterDark
+    $('.sheet-actions').prepend(danceButton)
   }
   if(p.id==='orchard-garden'||p.id==='orchard-seeds'){
     const tend=document.createElement('button');tend.className='secondary';tend.textContent='Tend the garden'
@@ -914,6 +973,7 @@ window.addEventListener('hashchange',()=>{
   }else if(document.body.dataset.edition==='atlas'&&incoming)editChart()
 })
 window.addEventListener('storage',event=>{
+  if(event.key==='common-sky-chimes-v1')bandRequest=requestedMusic()
   if(library.ownsKey(event.key)){
     sim?.setCrown(library.crown())
     if(modal!=='garden')sim?.garden.sync(homeGarden.snapshot().beds)
@@ -921,6 +981,7 @@ window.addEventListener('storage',event=>{
   if(event.key!=='common-sky-log-v1')return
   const {livery,cockpit,eyeLevel,quality,sky,carrying,errands,sound:wasOn}=log
   refreshLog(log);progress();postalStatus();soundUI();updateCaptions()
+  bandRequest=requestedMusic()
   if(log.sound&&!wasOn&&!document.hidden&&navigator.userActivation?.hasBeenActive)sound.enable(true)
   sound.setVolume(log.volume)
   if(!log.sound)sound.enable(false)

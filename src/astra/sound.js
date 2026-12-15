@@ -1,7 +1,8 @@
+import { createBand } from './band.js'
 // The islands share a five-note tuning. Wind, engines, rain, footsteps, bells
 // and the whale's call are synthesized after the visitor enables audio.
 export function createSoundscape() {
-  let context,master,airVolume,rainVolume,motorVolume,motor
+  let band,context,master,airVolume,rainVolume,motorVolume,motor
   let nextBird=0,nextIslandNote=0,nextFoot=0,nextChime=0,nextWhale=0
   let active=false,paused=false,volume=.66,voices=0
   const pad=[],scale=[261.63,329.63,392,440,523.25]
@@ -28,6 +29,7 @@ export function createSoundscape() {
     if(!Context)return false
     context=new Context()
     master=context.createGain();master.gain.value=0;master.connect(context.destination)
+    band=createBand(context,master)
     airVolume=noise(4,'lowpass',820,false)
     rainVolume=noise(3,'highpass',1750,true)
     motor=context.createOscillator();motor.type='triangle';motor.frequency.value=43
@@ -41,6 +43,7 @@ export function createSoundscape() {
   function mix() {if(master)master.gain.setTargetAtTime(active&&!paused?volume:0,context.currentTime,.15)}
   function enable(value) {
     active=value
+    if(!value)band?.fade()
     if(value){
       try{if(!setup()){active=false;return false}context.resume().catch(()=>{})}catch{active=false;return false}
     }
@@ -87,6 +90,7 @@ export function createSoundscape() {
   function update(speed,flying,env={}) {
     if(!context||!active||paused)return
     const now=context.currentTime,near=Math.max(0,1-(env.distance||0)/86),region=env.island||'haven'
+    band.update(env.dance,env.bandDistance,env.score)
     motor.frequency.setTargetAtTime(39+speed*1.4,now,.22)
     motorVolume.gain.setTargetAtTime(flying?.013+speed*.00055:0,now,.3)
     airVolume.gain.setTargetAtTime(.07+speed*.0037,now,.45)
@@ -121,7 +125,7 @@ export function createSoundscape() {
       }else if(region==='observatory')bell(scale[Math.floor(Math.random()*5)]*2,now,.030*near,p)
     }
   }
-  function suspend(value){paused=value;mix()}
+  function suspend(value){if(value)band?.fade();paused=value;mix()}
   function setVolume(value){volume=Math.max(0,Math.min(1,value));mix()}
-  return {enable,bark,greet,chime,update,suspend,setVolume}
+  return {pauseBand:()=>band?.fade(),enable,bark,greet,chime,update,suspend,setVolume}
 }

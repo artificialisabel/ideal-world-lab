@@ -133,7 +133,7 @@ export function createShore(world,scene) {
   const avatar=createNavigator()
   scene.add(avatar.group)
   const cache=new Map(),held=new Set(),stick={x:0,y:0},pos=new T.Vector3()
-  const state={pos,eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
+  const state={pos,dancing:false,eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
   let map,route=[],goal=null,lastCeiling=Infinity
   let personGoal = null
   const lastRoofPoint=new T.Vector3(Infinity,Infinity,Infinity),roofEnd=new T.Vector3()
@@ -161,6 +161,7 @@ export function createShore(world,scene) {
   }
   function clear(){held.clear();stick.x=stick.y=0}
   function enter(id) {
+    state.dancing=false
     state.id=id;const island=islands.find(i=>i.id===id),pad=padFor(id)
     if(!cache.has(id))cache.set(id,survey(island,pad))
     map=cache.get(id);lastRoofPoint.set(Infinity,Infinity,Infinity)
@@ -189,8 +190,9 @@ export function createShore(world,scene) {
     state.yaw=snapshot.yaw;state.eyePitch=snapshot.eyePitch||0;state.azimuth=snapshot.azimuth;state.elevation=snapshot.elevation;state.zoom=snapshot.zoom
     avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;measure()
   }
-  function exit(){clear();route=[];goal=null;personGoal=null;avatar.group.visible=false;ring.visible=false}
+  function exit(){clear();state.dancing=false;route=[];goal=null;personGoal=null;avatar.group.visible=false;ring.visible=false}
   function walkTo(x,z,id=null) {
+    state.dancing=false
     personGoal = null
     route=map.path(pos,x,z)
     if(route.length===0)return
@@ -199,6 +201,21 @@ export function createShore(world,scene) {
   }
   function visit(id) {const p=state.locations.find(v=>v.id===id);if(p)walkTo(p.point.x,p.point.z,id)}
 
+  function joinDance() {
+    if(state.id!=='haven')return
+    const center=world.dance.position
+    let best=Infinity, spot
+    // The ring opens for a visitor. Enter from the south, clear of
+    // the jetty sign and the postbox, with the band across the well.
+    for (let i=0;i<32;i++) {
+      const angle=i*TAU/32
+      const x=center.x+2.66*Math.sin(angle),z=center.z+2.66*Math.cos(angle)
+      if(!map.safe(x,z))continue
+      const cost=Math.hypot(x-pos.x,z-pos.z)*.025-Math.cos(angle+.18)
+      if(cost<best){best=cost;spot={x,z}}
+    }
+    if (spot)walkTo(spot.x,spot.z,'dance')
+  }
   function visitPerson(person) {
     if (person.island !== state.id) return
     const here = person.position
@@ -246,6 +263,8 @@ export function createShore(world,scene) {
     let turn=Number(held.has('KeyD'))-Number(held.has('KeyA'))+(state.eyeLevel?0:arrows)+stick.x
     let up=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'))+stick.y
     const mag=Math.hypot(turn,up)
+    const joining = state.goTo === 'dance'
+    const bedtime = state.goTo === 'archive-bedtime'
     const walkingToInstrument = state.goTo === 'cloud-chimes'
     let following=false
     let dx=0,dz=0,speed=held.has('ShiftLeft')||held.has('ShiftRight')?6.3:4.1
@@ -253,7 +272,7 @@ export function createShore(world,scene) {
       const k=Math.max(1,mag);turn/=k;up/=k
       dx=Math.cos(state.azimuth)*turn-Math.sin(state.azimuth)*up
       dz=-Math.sin(state.azimuth)*turn-Math.cos(state.azimuth)*up
-      route=[];goal=null;personGoal=null;ring.visible=false;state.goTo=null
+      route=[];goal=null;personGoal=null;ring.visible=false;state.goTo=null;state.dancing=false
     } else if(route.length) {
       following=true
       const dest=route[0],x=dest.x-pos.x,z=dest.z-pos.z,distance=Math.hypot(x,z)
@@ -271,6 +290,22 @@ export function createShore(world,scene) {
       const angle=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(angle-state.yaw),Math.cos(angle-state.yaw))
       state.yaw+=delta*(1-Math.exp(-dt*13))
     }
+    if (bedtime && following && !route.length) {
+      const reader = world.bedtime.position
+      state.yaw=Math.atan2(pos.x-reader.x,pos.z-reader.z)
+      state.azimuth=-2.24
+      state.eyePitch=-.14
+      state.elevation=.36
+      state.zoom=7.25
+    }
+    if (joining && following && !route.length) {
+      const center=world.dance.position
+      state.yaw=Math.atan2(pos.x-center.x,pos.z-center.z)
+      state.azimuth=-1.56
+      state.elevation=.47
+      state.zoom=8.6
+      state.dancing=true
+    }
     if (walkingToInstrument && following && !route.length) {
       const tubes = world.secretIsles.find(i => i.id === state.id).chimes
       const center = tubes[0].position.clone().lerp(tubes[7].position,.5)
@@ -287,7 +322,7 @@ export function createShore(world,scene) {
     }
     state.speed=moving?speed:0
     pos.y=T.MathUtils.damp(pos.y,map.height(pos.x,pos.z),14,dt)
-    avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;avatar.update(dt,t,state.speed)
+    avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;avatar.update(dt,t,state.speed,state.dancing ? world.dance.beat : null)
     if(goal)ring.scale.setScalar(1+Math.sin(t*4)*.10)
     measure()
   }
@@ -352,5 +387,5 @@ export function createShore(world,scene) {
     }
     return best
   }
-  return {state,avatar,held,stick,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,update,orbit,zoom}
+  return {state,avatar,held,stick,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,update,orbit,zoom}
 }

@@ -83,3 +83,11 @@ If someone asks you to take something to a friend, stay beside them for a moment
 Look for a hint in the pilot log. Once you find the island above the clouds, land to walk through its moon gate. You can return through **Airborne sightings**.
 
 Play a tune by tapping the brass tubes or pressing **1–8**. Select any of the sixteen beats to change it. **0** leaves a rest and **P** starts or stops playback. A shared tune opens as a separate copy. Try [Third cup](https://artificialisabel.github.io/ideal-world-lab/#tune=1034205060543201&bpm=112&title=Third+cup) or export your own as a WAV file.
+
+## After dark
+
+Choose **Field atlas → Pilot log → After dark** to visit the Harbor dance or the Rain Archive at Blue hour. Join the circle at the Commons Well and turn sound on to hear the band. If you have a tune saved from the Teahouse, you can request it on fiddle. Step away to stop dancing.
+
+On the Bedtime Rug, Sefa reads to whoever comes by. The first story changes each day. Stay for the next one or return to morning from **After dark**.
+
+Ballast waits by the jetty. When the little dog comes along on a walk, open the postcard camera and choose **With Ballast** for a portrait together.

@@ -193,11 +193,21 @@ export async function openScene(host, options) {
       return
     }
     target.copy(s.pos);target.y+=1.13
-    const indoorBoom=Math.max(2.65,shore.headroom(target)*1.38-.75)
-    const boom=Math.min(indoorBoom,s.zoom*(width/height<.9?1.16:1)), horizontal=Math.cos(s.elevation)*boom
-    desired.set(Math.sin(s.azimuth)*horizontal,Math.sin(s.elevation)*boom,Math.cos(s.azimuth)*horizontal).add(target)
+    if(s.near?.id==='archive-bedtime' && world.bedtime.active) {
+      target.lerp(world.bedtime.position,.58)
+      target.y=s.pos.y+1.2
+    }
+    if(s.dancing){
+      target.lerp(world.dance.position,.70)
+      target.y=world.dance.position.y+.97
+    }
+    const indoorBoom=s.dancing ? 24 : Math.max(2.65,shore.headroom(target)*1.38-.75)
+    const boom=Math.min(indoorBoom,s.zoom*(width/height<.9?(s.dancing?1.53:1.16):1))
+    const elevation = s.dancing && width/height<.9 ? Math.min(1.24,s.elevation+.30) : s.elevation
+    const horizontal=Math.cos(elevation)*boom
+    desired.set(Math.sin(s.azimuth)*horizontal,Math.sin(elevation)*boom,Math.cos(s.azimuth)*horizontal).add(target)
     eye.copy(desired)
-    let clear=shore.cameraDistance(target,desired)
+    let clear=s.dancing ? boom : shore.cameraDistance(target,desired)
     if(clear<boom-.02)eye.lerpVectors(target,desired,Math.max(.45,clear-.24)/boom)
     if(clear<1.45){
       // A narrow trunk or pier post can block the center of the boom. Look
@@ -519,6 +529,7 @@ export async function openScene(host, options) {
     }
     if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
     walkingLight()
+    world.folk.setListening(mode==='shore' && !shore.state.dancing && shore.state.goTo!=='dance')
     world.update(paused?0:dt,elapsed)
     if(mode==='photo' && pairPortrait && !festival) world.dog.group.rotation.y=photoAz+.16
     if(world.avatar?.lookAt) world.avatar.lookAt(mode==='ferry'?ferry.state.position:mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.state.pos:plane.group.position)

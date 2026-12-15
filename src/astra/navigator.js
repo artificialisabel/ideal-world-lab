@@ -65,8 +65,9 @@ export function createNavigator() {
     const cuff=cyl(arm,dark,[s*.076,-.33,-.033],[.087,.051,.088]);cuff.rotation.z=s*.08
   }
   group.visible=false
+  const limbs = [...arms,...legs]
   let gait=0
-  function update(dt,t,speed) {
+  function update(dt,t,speed,beat=null) {
     gait+=dt*speed*2.6
     const strength=Math.min(1,speed/3.6)
     rig.position.y=.025+Math.abs(Math.sin(gait))*.058*strength
@@ -76,6 +77,29 @@ export function createNavigator() {
     legs[0].rotation.x=Math.sin(gait)*.6*strength;legs[1].rotation.x=-legs[0].rotation.x
     arms[0].rotation.x=-legs[0].rotation.x*.68;arms[1].rotation.x=-arms[0].rotation.x
     scarf.rotation.x=-.22-.10*Math.sin(t*4)-strength*.24
+    rig.rotation.y=0
+    rig.position.x=0
+    for(const limb of limbs)limb.rotation.z=0
+    if(beat!==null) {
+      const swing=Math.sin(beat*Math.PI), sway=Math.sin(beat*Math.PI*.5)
+      const phase=beat%1
+      const spring=4*phase*(1-phase)
+      const turn=Math.max(0,(beat%8-6)/2)
+      rig.rotation.y=turn*turn*(3-2*turn)*Math.PI*2+sway*.16
+      rig.position.x=sway*.16
+      rig.position.y=.024+spring*.17
+      rig.rotation.z=-sway*.115
+      head.rotation.z=sway*.08
+      head.rotation.y=-swing*.15
+      for(let i=0;i<2;i++) {
+        const side=i*2-1
+        arms[i].rotation.z=side*(1.05+swing*side*.27+spring*.32)
+        arms[i].rotation.x=.35-.44*sway*side
+        legs[i].rotation.z=side*(.04+spring*.15)
+        legs[i].rotation.x=side*swing*.42
+      }
+      scarf.rotation.x-=spring*.25
+    }
     const blink=t%4.8
     for(const e of eyes)e.scale.y=.063*(blink>4.63?Math.max(.13,Math.abs(blink-4.715)/.085):1)
   }
