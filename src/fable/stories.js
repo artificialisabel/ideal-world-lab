@@ -59,6 +59,8 @@ export const PLACES = [
     text: 'Labelled WHAT WE USED TO THINK. Every book on it was once somebody\'s best understanding. Handle them kindly.' },
   { id: 'archive-lectern', island: 'archive', at: [4.6, 2, 11.6], radius: 4, name: 'The Open Book',
     text: 'Left open at a blank page, with a pen. Today\'s entry is yours. Someone will read it in a hundred years and feel less alone.' },
+  { id: 'archive-bedtime', island: 'archive', at: [0.2, 1.4, 11.9], radius: 3.6, name: 'The Bedtime Rug',
+    text: 'After dark the librarian reads aloud here, and the pictures get out of the book. Five cushions, and nobody has ever minded a sixth.' },
   { id: 'archive-stairs', island: 'archive', at: [-9, 2, -11.5], radius: 4.5, name: 'The Book Stairs',
     text: 'Five great volumes, each a step. You climb through the stories to see further. It was always like that.' },
 

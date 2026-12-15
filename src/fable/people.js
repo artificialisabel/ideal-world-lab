@@ -1,6 +1,7 @@
 // Who lives on Common Sky, where they stand, and what they say when you stop beside them.
 // Each entry: [island, x, z, {who, say: [...], seat, child, hat, y (override ground), look: [x, z] (what they face),
-//   night: {dance | play, via, say} (the harbour dance: the way to the well after dark, and what they say there),
+//   night: {dance | play | tells | hear, via, say} (the harbour dance and the Archive's bedtime story: the way there
+//   after dark, and what they say when they arrive),
 //   walk: [[x, z], ...] (a stroll, there and back), greeter: 1 (waits by the jetty; x and z are then sideways and inland of its head)}]
 // A line is a string, or {dark: '...'} / {lit: '...'} for before / after that island's beacon is burning,
 // or {night: '...'} for after dark only.
@@ -31,11 +32,11 @@ export const FOLK = [
   ['orchard', 0.3, -1.6, { who: 'Fig', y: 6.28, child: 1, look: [20, 16], say: ['You can see the whole sky from up here.', 'The rope ladder is faster but the stairs have better creaks.'] }],
   // --- Rain Archive ---
   ['archive', 6.1, 16.6, { who: 'Henrike', seat: 1, look: [5.2, 16.2], say: ['Page four hundred. No idea who the murderer is. Don\'t you dare.', 'I fell asleep here once and woke up under three blankets.'] }],
-  ['archive', -4.3, 14.0, { who: 'Dov', seat: 1, look: [-5.2, 13.6], say: ['This one is about a man who builds a boat. So far, no boat.', 'I like the sound the rain makes when it isn\'t on me.'] }],
-  ['archive', 16.4, 3.9, { who: 'Mina', seat: 1, look: [17.2, 3.2], child: 1, say: ['It\'s got no pictures so I\'m drawing them in. They said I could.', 'This is you. You\'re the one with the big round head.'] }],
-  ['archive', -1.2, 2.3, { who: 'Sefa, librarian', look: [1, 12], say: ['Go on in. Wipe your feet or don\'t, it\'s a library, not a museum.', 'You can borrow anything here. Bring it back changed, if you can.', { dark: 'We\'ve been reading by candle since the beacon went out. Hard on the eyes.' }, 'Dogs are welcome. Ballast has his own reader\'s card.'] }],
+  ['archive', -4.3, 14.0, { who: 'Dov', night: { hear: 1, via: [[-6.2, 14.5], [-6.2, 11.1], [-4.2, 9.7], [-0.95, 10.0]], say: ['I\'m only here to mind the children.'] }, seat: 1, look: [-5.2, 13.6], say: ['This one is about a man who builds a boat. So far, no boat.', 'I like the sound the rain makes when it isn\'t on me.'] }],
+  ['archive', 16.4, 3.9, { who: 'Mina', night: { hear: 1, via: [[5.8, 8.2], [3.3, 11.3]], say: ['I\'m drawing it as she goes. Don\'t jog me.'] }, seat: 1, look: [17.2, 3.2], child: 1, say: ['It\'s got no pictures so I\'m drawing them in. They said I could.', 'This is you. You\'re the one with the big round head.'] }],
+  ['archive', -1.2, 2.3, { who: 'Sefa, librarian', night: { tells: 1, via: [[-1.8, 3.0], [1.8, 9.2]], say: ['Shh. It\'s nearly time for the story.'] }, look: [1, 12], say: ['Go on in. Wipe your feet or don\'t, it\'s a library, not a museum.', 'You can borrow anything here. Bring it back changed, if you can.', { dark: 'We\'ve been reading by candle since the beacon went out. Hard on the eyes.' }, 'Dogs are welcome. Ballast has his own reader\'s card.'] }],
   ['archive', 3.2, -6.0, { who: 'Anselm', seat: 1, look: [1, -4], say: ['The great book turns its own page at night. I\'ve never managed to catch it.', 'Read the right-hand page. The left one is only for confidence.'] }],
-  ['archive', -4.6, 8.3, { who: 'Noor', child: 1, look: [-10, 6.5], say: ['That cloud lives here. Its name is Gerald.', 'If you stand right underneath it stops. It\'s being polite.'] }],
+  ['archive', -4.6, 8.3, { who: 'Noor', night: { hear: 1, via: [[-1.8, 11.1], [-0.57, 11.1]], say: ['She does all the voices. Even the mushroom.'] }, child: 1, look: [-10, 6.5], say: ['That cloud lives here. Its name is Gerald.', 'If you stand right underneath it stops. It\'s being polite.'] }],
   ['archive', 12.6, -1.2, { who: 'Professor Adeyemi', look: [14.6, -1.6], say: ['Three of these are mine. I was so sure.', 'Being wrong in writing is a service. Someone gets to start further along.'] }],
   // --- Windward Mill ---
   ['mill', 8.6, 5.6, { who: 'Rosalind, baker', look: [2, 3], hat: 1, say: ['Mind, it\'s hot. Take the one at the end, it came out smiling.', 'Up at four. The dough doesn\'t care what day it is, and neither do I.'] }],
@@ -70,9 +71,12 @@ export const FOLK = [
   ['haven', 13.7, 5.1, { who: 'Greta', night: { dance: 1, via: [[10.8, 6.5]], say: ['Three times round the well. Doctor\'s orders.'] }, walk: [[13.7, 5.1], [11.8, 12.3], [16.1, 11.3], [17.6, 10.4], [20.4, 8.4]], say: ['Three times round the green before lunch. Doctor\'s orders. I\'m the doctor.', 'Lovely day for it. It\'s nearly always a lovely day for it.'] }],
   ['haven', -3.1, 9.9, { who: 'Emil', night: { dance: 1, via: [[5.1, 9.4]], say: ['I put the loaf down somewhere and now everybody\'s eating it. Good.'] }, hat: 1, walk: [[-3.1, 9.9], [3.2, 12.8], [0.8, 13.7], [-0.2, 16.6], [1.7, 17.6], [5.1, 19.0]], say: ['I\'m taking this loaf to Joost. He thinks he\'s early for tomorrow.', 'I know a shortcut. It\'s longer, but there\'s a cat.'] }],
   ['orchard', 7.8, 1.1, { who: 'Paloma', hat: 1, walk: [[7.8, 1.1], [3.5, 3.5], [1.1, 4.5], [-0.8, 6.4]], say: ['Forty-one trees. I say good morning to all of them.', 'That one\'s sulking. Pruned too hard. I\'ve apologised.'] }],
-  ['archive', 8.2, 8.2, { who: 'Tomasz, returns', walk: [[8.2, 8.2], [2.0, 10.2], [-2.3, 11.1], [-3.8, 9.7], [-5.7, 10.6], [-8.1, 13.0]], say: ['Nothing\'s overdue. I only walk them home.', 'Cookery goes next to Poetry. It just works out better.'] }],
+  ['archive', 8.2, 8.2, { who: 'Tomasz, returns', night: { hear: 1, via: [[4.1, 10.2]], say: ['I should be shelving. I\'ll shelve tomorrow.'] }, walk: [[8.2, 8.2], [1.4, 11.0], [-2.3, 11.1], [-3.8, 9.7], [-5.7, 10.6], [-8.1, 13.0]], say: ['Nothing\'s overdue. I only walk them home.', 'Cookery goes next to Poetry. It just works out better.'] }],
   ['mill', 3.1, 4.6, { who: 'Anouk, deliveries', walk: [[3.1, 4.6], [0.7, 4.6], [-2.2, 9.4], [-7.9, 7.9]], say: ['Two for the beacon keeper, one for me. Delivery fee.', 'If it\'s still warm when it gets there, I win.'] }],
   ['observatory', -8.2, 8.1, { who: 'Leopold', hat: 1, walk: [[-8.2, 8.1], [-3.0, 9.5], [1.4, 9.0], [1.8, 10.0], [2.3, 12.4]], say: ['I walk backwards at night. You see more.', 'Night watch. Nothing to report. That\'s the report.', 'I logged the dog arriving at nine. At nine he was also at the harbour.'] }],
+  // (added later, so they go last: everybody's looks are dealt out in this order)
+  ['archive', -6.4, -8.6, { who: 'Bram', night: { hear: 1, via: [[-6.6, -4.7], [-6.6, 0.6], [-2.3, 5.8], [0.2, 10.4], [1.23, 12.19]], say: ['I\'m not sleepy. I\'m just resting my eyes at it.'] }, child: 1, look: [-9, -11.5], say: ['I\'m on the third book. Not reading it. Standing on it.', 'From the top one you can see the roof of the school.'] }],
+  ['archive', 10.0, 6.0, { who: 'Pip', night: { hear: 1, via: [[6.3, 8.2], [3.0, 10.6], [2.5, 12.0]], say: ['I know how it ends and I\'m not telling you.'] }, child: 1, look: [14, 4], say: ['I\'m looking for a book about me. I\'ll know it when I see it.', 'Somebody wrote PLEASE in this one, and somebody else wrote OF COURSE.'] }],
 ];
 
 // Small kindnesses: somebody has something for somebody else, usually on another island. Stop beside them and,

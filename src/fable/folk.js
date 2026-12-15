@@ -5,6 +5,7 @@
 import { PAL, makeRng } from './kit.js';
 import { FOLK, ERRANDS, ALL_DONE } from './people.js';
 import { buildItem, buildInstrument } from './items.js';
+import { BEDTIME, GOODNIGHT, RUG, createPictures } from './bedtime.js';
 
 const CLOTHES = [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.tealDeep, PAL.coralSoft, PAL.berry, PAL.slate, PAL.grassLight, PAL.ivory, PAL.gold, PAL.coralDeep];
 const SKIN = [0xf6d2b0, 0xe6b58c, 0xc98f62, 0x9c6844, 0x6e452c, 0xffe0c4];
@@ -84,7 +85,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       yaw0: look ? Math.atan2(look[0] - x, look[1] - z) : rng() * 6.28,
       yaw: 0, s, seat: !!o.seat, hat: !!o.hat, child: !!o.child, ph: rng() * 6.28, hi: 0,
       id: `${island}-${(o.who || 'someone').split(',')[0].toLowerCase().replace(/[^a-z]+/g, '-')}`, who: o.who || '', say: o.say || [], next: 0, greeter: !!o.greeter, met: false, wave: 0, pace: 0,
-      eve: o.night ? { ...o.night, line: [[x, z], ...o.night.via], s: 0, k: 0, isl, def } : null,
+      eve: o.night ? { ...o.night, line: [[x, z], ...o.night.via], s: 0, k: 0, isl, def, y0: def.topY + gy - (o.seat ? 0.02 : 0), face: o.night.tells ? [RUG.x, RUG.z] : o.night.hear ? RUG.book : null } : null,
       walk: o.walk ? { pts: o.walk.map(([wx, wz]) => [wx, wz]), i: 1, dir: 1, rest: 2 + rng() * 4, isl, def } : null,
       cloth: rng.pick(CLOTHES), skin: rng.pick(SKIN), hair: rng.pick(HAIR),
     });
@@ -120,7 +121,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
   const dummy = new THREE.Object3D();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const visitor = new THREE.Vector3(), before = new THREE.Vector3();
-  let hasVisitor = false, pace = 0, still = 0; // still: seconds the visitor has been standing, so nobody presses a parcel on a passer-by
+  let listening = true, hasVisitor = false, pace = 0, still = 0; // still: seconds the visitor has been standing, so nobody presses a parcel on a passer-by
   const tmp = new THREE.Vector3();
   const limb = new THREE.Matrix4(), armRot = new THREE.Matrix4();
 
@@ -215,6 +216,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     people: people.map((p) => ({ id: p.id, island: p.island, who: p.who, position: p.pos })),
     /** Hide (or show) the 3D bubble, for photographs or when captions are on. `speaking` and `onSpeak` carry on. */
     setBubbleVisible(v) { bubbleOn = !!v; if (!bubbleOn) bubble.visible = false; },
+    /** false: nobody starts talking, and no parcels change hands (joining the dance, taking photographs). Everything else carries on. */
+    setListening(v) { listening = !!v; if (!listening) offering = null; },
     setVisitor(v) { if (v) { visitor.copy(v); if (!hasVisitor) before.copy(v); hasVisitor = true; } else hasVisitor = false; },
     update,
   };
@@ -228,6 +231,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     let line = null;
     const news = errands.find((e) => e.from === p.id && e.state === 'done' && !e.told);
     if (carried && carried.to === p.id) { line = carried.give; deliver(carried); }
+    else if (p === reader && reading()) line = nextLine();
     else if (news) { line = news.back; news.told = true; }
     else if (!carried && (pending = errands.find((e) => e.from === p.id && e.state === 'waiting'))) { line = pending.ask; offering = pending; }
     else if (errands.length && errands.every((e) => e.state === 'done') && p.next % 3 === 2) line = ALL_DONE[p.next % 2];
@@ -293,6 +297,27 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
   const wellDef = defs.haven;
   api.dance = { active: 0, bpm: BPM, beat: 0, position: new THREE.Vector3(wellDef.x + WELL.x, wellDef.topY + built.haven.heightAt(WELL.x, WELL.z), wellDef.z + WELL.z) };
 
+  // ---- bedtime at the Archive: the librarian reads, a line at a time, to whoever comes and stands by the rug ----
+  const reader = people.find((p) => p.eve && p.eve.tells), listeners = people.filter((p) => p.eve && p.eve.hear);
+  const aDef = defs.archive, pictures = createPictures(kit, new THREE.Vector3(aDef.x, aDef.topY, aDef.z), built.archive.heightAt);
+  group.add(pictures.group);
+  const tale = { n: Math.floor(Date.now() / 864e5) % BEDTIME.length, i: -1, read: false }; // everyone gets the same story first on the same day
+  const reading = () => !!reader && reader.eve.k > 0.9;
+  /** The bedtime story: {active, title, line (-1 = title), lines, position}. */
+  api.bedtime = { get active() { return reading(); }, get title() { return BEDTIME[tale.n].title; }, get line() { return tale.i; }, get lines() { return BEDTIME[tale.n].lines.map((l) => l[1].replace(/^\*/, '')); }, position: pictures.position };
+  const atRug = () => hasVisitor && Math.hypot(visitor.x - pictures.position.x, visitor.z - pictures.position.z) < 5.2 && Math.abs(visitor.y - pictures.position.y) < 2.5;
+  function nextLine() {
+    const S = BEDTIME[tale.n];
+    if (!tale.read) { tale.read = true; tale.i = -1; pictures.show([]); return `Tonight: “${S.title}”.`; }
+    tale.i += 1;
+    if (tale.i >= S.lines.length) { tale.n = (tale.n + 1) % BEDTIME.length; tale.read = false; tale.i = -1; return GOODNIGHT[tale.n % GOODNIGHT.length]; }
+    pictures.show(S.lines.slice(0, tale.i + 1).map((l) => l[0]));
+    const text = S.lines[tale.i][1];
+    if (text[0] !== '*') return text;
+    for (const p of listeners) if (p.child) p.wave = 2.4;
+    return text.slice(1);
+  }
+
   // Moves p along the way to the well (or home again). Returns the direction to face, or null if it is not that time of day.
   function evening(p, dt, t) {
     const e = p.eve, dark = kit.night.level > 0.5, lx = p.pos.x - e.def.x, lz = p.pos.z - e.def.z;
@@ -324,12 +349,15 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
         }
         x += (tx - x) * k; z += (tz - z) * k;
       }
-      const face = Math.atan2(WELL.x - x, WELL.z - z);
+      const face = e.face ? Math.atan2(e.face[0] - x, e.face[1] - z) : Math.atan2(WELL.x - x, WELL.z - z);
       dir = e.dance ? face + 0.5 * Math.cos(t * 0.36) * -1 : face;
     }
     if (p.walk && e.s <= 0 && e.k <= 0) { p.walk.i = Math.min(1, p.walk.pts.length - 1); p.walk.dir = 1; p.walk.rest = 2; }
     p.pos.x = e.def.x + x; p.pos.z = e.def.z + z;
-    if (!p.seat) p.pos.y = e.def.topY + e.isl.heightAt(x, z);
+    // up from the chair, across the grass, and down on a cushion
+    const floor = e.def.topY + e.isl.heightAt(x, z), up1 = p.seat ? Math.min(1, e.s / 0.8) : 1;
+    e.sit = e.hear && !p.walk ? e.k : p.seat ? 1 - up1 : 0;
+    p.pos.y = e.y0 + (floor - e.y0) * up1 + (e.hear && !p.walk ? 0.13 * e.k : 0);
     return dir;
   }
   function playMusic(dt, t) {
@@ -407,7 +435,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       const breathe = 1 + Math.sin(t * 1.8 + p.ph) * 0.015 + talk * Math.sin(t * 15) * 0.02;
       dummy.position.set(p.pos.x, p.pos.y + hop * p.s, p.pos.z);
       dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02, p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * (0.03 * p.hi + 0.07 * Math.min(1, p.pace)) + (reel * 0.1 + strum * 0.05) * Math.sin(api.dance.beat * Math.PI / 2));
-      dummy.scale.set(p.s, p.s * breathe * (p.seat ? 0.86 : 1), p.s);
+      dummy.scale.set(p.s, p.s * breathe * (1 - 0.14 * (p.eve && p.eve.sit !== undefined ? p.eve.sit : p.seat ? 1 : 0)), p.s);
       dummy.updateMatrix();
       bodies.setMatrixAt(i, dummy.matrix);
       heads.setMatrixAt(i, dummy.matrix);
@@ -426,17 +454,24 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       bearers.forEach((p, i) => {
         hand(p, dummy.position, -0.85); dummy.position.y -= 0.12 * p.s;
         dummy.rotation.set(0, p.yaw, Math.sin(t * 2.2 + p.ph) * (0.06 + 0.16 * Math.min(1, p.pace)));
-        dummy.scale.setScalar(p.eve && p.eve.k > 0.3 ? 0.0001 : p.s * Math.min(1, k * 1.6)); dummy.updateMatrix(); // hands full
+        dummy.scale.setScalar(p.eve && !p.eve.hear && p.eve.k > 0.3 ? 0.0001 : p.s * Math.min(1, k * 1.6)); dummy.updateMatrix(); // hands full
         lanterns.setMatrixAt(i, dummy.matrix);
-        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.eve && p.eve.k > 0.3 ? 0.0001 : p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05)); dummy.updateMatrix();
+        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.eve && !p.eve.hear && p.eve.k > 0.3 ? 0.0001 : p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05)); dummy.updateMatrix();
         glows.setMatrixAt(i, dummy.matrix);
       });
       lanterns.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true;
     }
 
-    // one voice at a time
+    if (!listening) best = null;
+    // one voice at a time; at story time it is the reader's, unless you have business with somebody right beside you
+    if (listening && !flying && reading() && atRug()) {
+      const busy = best && best !== reader && Math.hypot(visitor.x - best.pos.x, visitor.z - best.pos.z) < 1.7 && (carried ? carried.to === best.id : errands.some((e) => e.from === best.id && e.state === 'waiting'));
+      if (!busy) best = reader;
+    }
+    if (reader && reader.eve.k < 0.1 && tale.read) { tale.read = false; tale.i = -1; pictures.show([]); tale.n = (tale.n + 1) % BEDTIME.length; } // morning; another one tomorrow
+    pictures.update(dt, t);
     if (best !== talker) { talker = best; said = 0; if (talker) speak(talker); else api.speaking = null; }
-    else if (talker && (held += dt) > 7 && (said < linesOf(talker).length || (carried && carried.to === talker.id))) speak(talker);
+    else if (talker && (held += dt) > (talker === reader && reading() ? 3 + api.speaking.line.length * 0.042 : 7) && ((talker === reader && reading()) || said < linesOf(talker).length || (carried && carried.to === talker.id))) speak(talker);
     moveErrands(dt, t, flying);
     fade += ((talker ? 1 : 0) - fade) * Math.min(1, dt * (talker ? 9 : 6));
     bubble.visible = bubbleOn && fade > 0.02;

@@ -66,6 +66,7 @@ triangles, using each island's `heightAt` as the reference height. So:
   after that island's beacon burns. Add an entry and they exist.
 - `world.folk.speaking` is `{id, who, line, island, position}` while somebody is talking to the visitor (else `null`).
   Set `world.folk.onSpeak = (s) => …` to hear each new line, for a chirp or a screen-reader caption.
+- `world.folk.setListening(false)` stops anyone starting to talk or handing over a parcel (the dance, photographs).
 - `world.folk.setBubbleVisible(false)` hides the 3D bubble (photographs, captions); lines still arrive.
   `id` (e.g. `haven-bertil`) is stable: it comes from the island and first name, so renaming someone changes it.
 - `world.garden` is the Common Garden's six empty beds: `{beds, front, right, yaw, size, center, island, place}`.
@@ -94,3 +95,10 @@ After dark, people with a `night` entry in `people.js` walk their `via` route to
 some play (`items.js: buildInstrument`), and in the morning they walk home. `world.dance` =
 `{active: 0..1, bpm, beat, position}`: `beat` is a running float, one per quarter note, and dancers land on whole beats.
 The ring (radius 2.5) opens around a visitor who steps into it. Lines written `{night: '…'}` are only said after dark.
+
+## Bedtime at the Archive
+
+`bedtime.js`: five short stories, and the rug in front of the Archive steps (`archive-bedtime`). After dark the people
+with `night: {hear}` come and sit, and Sefa (`night: {tells}`) reads to any visitor near the rug, line by line, through
+the ordinary speech bubble and `folk.onSpeak`. Each line lets a paper picture out of the book. `world.bedtime` =
+`{active, title, line, lines, position}` (`line` is −1 for the title). The first story depends on the date.

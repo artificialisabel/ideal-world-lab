@@ -1,6 +1,7 @@
 // Rain Archive — a library that keeps stories safe under its own gentle rain cloud.
 // Ivory rotunda with a teal-copper dome, open-air shelves under golden canvas,
 // giant books for benches, and a little cloud that waters a reflecting pool.
+import { buildRug } from '../bedtime.js';
 import { PAL, makeRng } from '../kit.js';
 import { createBeaconTower } from '../beacon.js';
 import { makeFallTexture } from './haven.js';
@@ -526,7 +527,7 @@ export function buildArchive(kit, def) {
     if (i % 4 === 0) kit.bush(B, x, isl.heightAt(x, z), z, rng.range(0.8, 1.4), i % 8 ? 0x2f9a80 : PAL.moss);
     else fern(x, z, rng.range(0.8, 1.4));
   }
-  const treeSpots = [[-15.5, 0.5], [-17, 8.5], [-12.5, 14.5], [-9, -9], [-16, -3.5], [-3, -15.5], [3.5, -17.5], [-10.5, -13.5], [16.5, -5.5], [12, 15], [-7.5, 17], [17.5, -11], [-1.5, 10.5]];
+  const treeSpots = [[-15.5, 0.5], [-17, 8.5], [-12.5, 14.5], [-9, -9], [-16, -3.5], [-3, -15.5], [3.5, -17.5], [-10.5, -13.5], [16.5, -5.5], [12, 15], [-7.5, 17], [17.5, -11], [19, 5]];
   treeSpots.forEach(([x, z], i) => {
     if (Math.hypot(x, z) > isl.edgeAt(Math.atan2(z, x)) - 1.5) return;
     kit.tree(B, x, isl.heightAt(x, z) - 0.05, z, 1.2 + rng() * 0.7, { rng, leaf: i % 2 ? PAL.tealDeep : 0x2f9a80, leaf2: i % 3 ? PAL.teal : PAL.grassDeep });
@@ -542,6 +543,9 @@ export function buildArchive(kit, def) {
   kit.flowers(B, rng, 11, 11.5, 3, 26, isl.heightAt, [PAL.coral, PAL.canvas, PAL.ivory]);
   kit.flowers(B, rng, -4, 17.5, 2.5, 18, isl.heightAt, [PAL.lilac, PAL.ivory, PAL.coralSoft]);
   kit.flowers(B, rng, 4, -15, 3, 20, isl.heightAt, [PAL.lilac, PAL.canvas, PAL.ivory]);
+
+  // the bedtime rug, in front of the steps
+  buildRug(B, isl.heightAt, [[-0.57, 11.1], [1.23, 12.19], [2.5, 12.0], [3.3, 11.3], [-0.95, 10.0]]);
 
   // lamps along the path
   for (const [x, z] of [[-1.3, 12.5], [2.6, 17.2], [9.2, 8.3], [15.2, -5.2]]) {
