@@ -73,7 +73,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
       const a = Math.random() * 6.283, r = 3.6 + Math.random() * 3, x = v.x + Math.sin(a) * r, z = v.z + Math.cos(a) * r;
       if (!open(x, z, v.y) || !snow.grassAt(x, z) || ![0, 1, 2, 3].every((i) => open(x + Math.sin(i * 1.57) * 1.1, z + Math.cos(i * 1.57) * 1.1, v.y))) continue;
       goal.set(x, groundNear(x, z, v.y) + HIGH, z);
-      if (api.state === 'away') pos.set(x + Math.sin(a) * 16, goal.y + 7, z + Math.cos(a) * 16);
+      if (api.state === 'away') size = 0, pos.set(x + Math.sin(a) * 16, goal.y + 7, z + Math.cos(a) * 16);
       api.state = 'waiting'; clock = 0; return true;
     }
     return false;
@@ -83,7 +83,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
   function plant(x, z, y) {
     const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (api.tracing ? 0.42 : 1.15), fx = x + Math.sin(a) * r, fz = z + Math.cos(a) * r, g = groundNear(fx, fz, y);
     if (g === null || !snow.grassAt(fx, fz) || Math.abs(snow.topAt(fx, fz) - g) > 0.3 || bed.some((q) => q.age >= 0 && Math.hypot(q.x - fx, q.z - fz) < (api.tracing ? 0.2 : 0.27) * (q.s + 0.2))) return false; // a little room each
-    const f = bed[sown]; if (f.age < 0) api.flowers++; Object.assign(f, { x: fx, y: Math.max(g, snow.topAt(fx, fz)) - 0.02, z: fz, age: 0, s: api.tracing ? 0.95 + Math.random() * 0.3 : 0.8 + Math.random() * 0.75, yaw: Math.random() * 6 }); sown = (sown + 1) % FLOWERS; return true;
+    const f = bed[sown]; if (f.age < 0) api.flowers++; Object.assign(f, { x: fx, y: Math.max(g, snow.topAt(fx, fz)) - 0.02, z: fz, age: 0, gone: false, s: api.tracing ? 0.95 + Math.random() * 0.3 : 0.8 + Math.random() * 0.75, yaw: Math.random() * 6 }); sown = (sown + 1) % FLOWERS; return true;
   }
 
   const api = {
@@ -96,6 +96,8 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
     get possible() { return kit.night.level < 0.45 && snow.level < 0.15 && (snow.blossom || snow.leaves < 0.2); },
     /** Ask for rain: she comes straight away, if it is a spring or summer day. Returns whether she will. */
     call() { if (!api.possible) return false; if (api.state === 'away' || api.state === 'leaving') { called = true; wait = 0; api.rain = 1; } return true; },
+    /** A clean lawn for a new drawing: the flowers fold up (in about a second), the rainbow goes, and she is away with a full load of rain until `call()`. */
+    newPage() { for (const f of bed) if (f.age >= 0) f.gone = true; shine = Math.min(shine, 1); api.state = 'away'; api.rain = 1; api.tracing = false; called = visiting = false; clock = 0; wait = 70; },
     update(dt, t, v) {
       if (!dt) return;
       if (ready < 6) return;
@@ -155,7 +157,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
       const fade = snow.level > 0.1 || (!snow.blossom && snow.leaves > 0.6); let live = false;
       for (let i = 0; i < FLOWERS; i++) {
         const f = bed[i]; if (f.age < 0) continue;
-        live = true; f.age += dt; if (fade) f.s -= dt * 0.25; if (f.s <= 0.02) { f.age = -1; api.flowers--; stems.setMatrixAt(i, zero); blooms.setMatrixAt(i, zero); continue; }
+        live = true; f.age += dt; if (fade || f.gone) f.s -= dt * (f.gone ? 1.4 : 0.25); if (f.s <= 0.02) { f.age = -1; api.flowers--; stems.setMatrixAt(i, zero); blooms.setMatrixAt(i, zero); continue; }
         const g = Math.min(1, f.age / 0.9), up = g >= 1 ? 1 + Math.exp(-(f.age - 0.9) * 4) * Math.sin((f.age - 0.9) * 12) * 0.18 : g * g * (3 - 2 * g);
         d.position.set(f.x, f.y, f.z); d.rotation.set(Math.sin(t * 1.4 + f.x) * 0.07, f.yaw, Math.cos(t * 1.1 + f.z) * 0.07); d.scale.set(f.s * up, f.s * up, f.s * up); d.updateMatrix(); stems.setMatrixAt(i, d.matrix); blooms.setMatrixAt(i, d.matrix);
       }
