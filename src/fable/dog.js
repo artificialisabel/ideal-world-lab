@@ -10,7 +10,8 @@ const SPOT = { haven: [3.5, -1.15], orchard: [3.5, -1.8], archive: [2.5, 2.4], m
 export function createDog(kit, isles) {
   const { THREE, Builder } = kit;
   const group = new THREE.Group(); group.name = 'fable-dog'; group.visible = false;
-  const part = (fn, x, y, z, parent = group) => { const b = new Builder(); fn(b); const g = new THREE.Group(); g.add(b.build()); g.position.set(x, y, z); parent.add(g); return g; };
+  const coat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }); // his own: snow doesn't settle on a dog
+  const part = (fn, x, y, z, parent = group) => { const b = new Builder(); fn(b); const g = new THREE.Group(); g.add(b.build(coat)); g.position.set(x, y, z); parent.add(g); return g; };
   // +Z is forwards. `rig` tips up when he sits.
   const rig = new THREE.Group(); group.add(rig);
   part((b) => {

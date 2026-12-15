@@ -293,7 +293,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   const lookDown = () => { if (kit.snow.ready) return; kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], airy); for (const e of extras.values()) kit.snow.survey([e.root], airy, e); };
   let nightSet = null;
   return {
-    ponds, snowfolk: winter.snowfolk, aurora, snowballs, pastimes,
+    ponds, snowfolk: winter.snowfolk, mayor: winter.mayor, aurora, snowballs, pastimes,
     groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, seats: sitting.seats, meteors, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
@@ -313,6 +313,11 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
      */
     visitPocket(island) {
       folk.visitPocket(island);
+      const taken = island && island.pieces ? island.pieces.map((p) => [p.position.x, p.position.z]) : [];
+      if (taken.length) { // the plots are 4.8 m apart; work out the empty ones from a piece that is there
+        const spots = [], c = island.center; for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) { const q = [taken[0][0] + i * 4.8, taken[0][1] + j * 4.8]; if (Math.hypot(q[0] - c.x, q[1] - c.z) < island.radius * 0.76) spots.push(q); }
+        winter.settle(island, spots, taken, island.shore || new THREE.Vector3(c.x, c.y, c.z + island.radius));
+      } else winter.settle(null);
       const k = home.findIndex((i) => i.id === 'pocket'); if (k >= 0) home.splice(k, 1);
       for (let i = kit.snow.warm.length - 1; i >= 0; i--) if (kit.snow.warm[i].pocket) kit.snow.warm.splice(i, 1);
       if (!island) return;

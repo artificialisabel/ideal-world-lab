@@ -149,3 +149,4 @@ kettle's story (`bedtime.js: KETTLE`).
 
 - `world.visitPocket({id: 'pocket', center, group, radius, heightAt, pieces: [{type, position, yaw}], shore?})` at the start and after every change; `null` when there is none. Callers (`callers.js`) come at 1, 4, 7 and 11 pieces, walk the lanes between 4.8 m tiles and talk about what they see. Ballast waits by `shore`.
 - `world.callers.visible = false` keeps them out of the way while somebody is building.
+- When it snows, a seventh snowman (`world.mayor`, not in `world.snowfolk`) is built on the empty plot nearest the jetty, and moves if you build there. `world.mayor.home` is false when the island is full.

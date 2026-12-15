@@ -31,6 +31,12 @@ export const SNOWFOLK = [
   } },
 ];
 
+// The seventh lives on the visitor's own island, on the empty plot nearest the jetty.
+const MAYOR = { id: 'mayor', island: 'pocket', name: 'The Mayor', at: [0, 0], face: [0, 1], size: 0.95, scarf: PAL.tealDeep, buttons: PAL.gold, dress(b) {
+  b.cyl(0.17, 0.17, 0.3, 12, { pos: [0, 1.66, -0.02], color: 0x2f2a3a }); b.cyl(0.29, 0.29, 0.025, 12, { pos: [0, 1.51, -0.02], color: 0x2f2a3a }); b.cyl(0.175, 0.175, 0.06, 12, { pos: [0, 1.56, -0.02], color: PAL.coral });
+  for (let i = -3; i <= 3; i++) b.ball(0.034, 1, { pos: [i * 0.062, 0.9 + i * i * 0.014, 0.335 - i * i * 0.008], color: PAL.gold }); b.cyl(0.07, 0.07, 0.025, 10, { pos: [0, 0.85, 0.35], rot: [Math.PI / 2, 0, 0], color: PAL.gold });
+} };
+
 export function createWinter(kit, isles) {
   const { THREE, Builder, snow } = kit;
   const group = new THREE.Group(); group.name = 'fable-winter'; group.visible = false;
@@ -38,8 +44,8 @@ export function createWinter(kit, isles) {
   const part = (parent, fn) => { const b = new Builder(); fn(b); const m = new THREE.Mesh(b.geometry(), paint); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
   const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 
-  const snowfolk = SNOWFOLK.map((d) => {
-    const isle = isles.find((i) => i.id === d.island), g = new THREE.Group(), c = isle.center;
+  const make = (d) => {
+    const isle = isles.find((i) => i.id === d.island) || { center: new THREE.Vector3(), heightAt: () => -900 }, g = new THREE.Group(), c = isle.center;
     const x = c.x + d.at[0], z = c.z + d.at[1];
     g.position.set(x, isle.heightAt(x, z) - 0.06, z); g.rotation.y = Math.atan2(d.face[0] - d.at[0], d.face[1] - d.at[1]); g.scale.setScalar((d.size || 1) * 1.1);
     group.add(g);
@@ -62,7 +68,8 @@ export function createWinter(kit, isles) {
     let wheel = null;
     if (d.id === 'cousin') { wheel = part(hat, (b) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, q = a + 0.7; b.tris([0, 0, 0, Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0.03, Math.cos(q) * 0.15, Math.sin(q) * 0.15, 0.06], { color: i % 2 ? PAL.coral : PAL.ivory }); } b.ball(0.03, 0, { pos: [0, 0, 0.03], color: PAL.gold }); }); wheel.position.set(0.56, 1.72, 0.14); }
     return { id: d.id, island: d.island, name: d.name, position: new THREE.Vector3(x, g.position.y, z), made: 0, g, low, mid, head, coat, hat, wheel, ph: d.at[0] };
-  });
+  };
+  const snowfolk = SNOWFOLK.map(make), mayor = make(MAYOR); mayor.g.visible = false;
 
   // ---- footprints: the last couple of hundred steps anybody took ----
   const N = 240;
@@ -94,13 +101,21 @@ export function createWinter(kit, isles) {
   const api = {
     group, step, ponds: [],
     /** The snowmen: {id, island, name, position, made (0..1, how far they've got)}. */
-    snowfolk,
+    snowfolk, mayor,
+    /** Find the Mayor a plot: spots are world [x, z], taken the same; face is where the jetty is. Moves only if the old plot has been built on. */
+    settle(isle, spots, taken, face) {
+      const free = (q) => !taken.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 2), here = [mayor.position.x, mayor.position.z];
+      if (isle && mayor.home && spots.some((q) => Math.hypot(q[0] - here[0], q[1] - here[1]) < 0.5) && free(here)) return;
+      const q = isle && spots.filter(free).sort((a, b) => Math.hypot(a[0] - face.x, a[1] - face.z) - Math.hypot(b[0] - face.x, b[1] - face.z))[0];
+      mayor.home = !!q; mayor.g.visible = !!q; if (!q) return;
+      mayor.position.set(q[0], isle.heightAt(q[0], q[1]) - 0.06, q[1]); mayor.g.position.copy(mayor.position); mayor.g.rotation.y = Math.atan2(face.x - q[0], face.z - q[1]); mayor.made = Math.min(mayor.made, 0.02);
+    },
     update(dt, t) {
       clock += dt;
       const lv = snow.level; group.visible = lv > 0.02;
-      if (!group.visible) { if (next || walkers.size) { for (let i = 0; i < N; i++) prints.setMatrixAt(i, none); prints.instanceMatrix.needsUpdate = true; next = 0; walkers.clear(); } for (const s of snowfolk) s.made = 0; return; }
+      if (!group.visible) { if (next || walkers.size) { for (let i = 0; i < N; i++) prints.setMatrixAt(i, none); prints.instanceMatrix.needsUpdate = true; next = 0; walkers.clear(); } for (const s of [...snowfolk, mayor]) s.made = 0; return; }
       prints.material.opacity = 0.6 * ease((lv - 0.55) / 0.3);
-      snowfolk.forEach((s, i) => {
+      [...snowfolk, mayor].forEach((s, i) => {
         if (lv > 0.9) { if (first && clock < 25) s.made = 1; else s.made = Math.min(1, s.made + dt / (50 + i * 6)); }
         else if (lv < 0.6) s.made = Math.min(s.made, lv / 0.6);
         const m = s.made, grow = (o, a) => { const u = ease((m - a) / 0.2); o.visible = u > 0.01; o.scale.setScalar(Math.max(0.01, u)); if (o.userData.y) o.position.y = o.userData.y * (0.35 + 0.65 * u); return u; };
