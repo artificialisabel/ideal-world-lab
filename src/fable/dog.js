@@ -4,6 +4,8 @@
 import { PAL } from './kit.js';
 
 const COAT = 0xf3dfba, PATCH = 0xa8683c, NOSE = 0x2a211e;
+// where he waits: metres inland from the end of the jetty, and to the side (clear of greeters, strolls and furniture)
+const SPOT = { haven: [3.5, -1.15], orchard: [3.5, -1.8], archive: [2.5, 2.4], mill: [3.5, 1.15], observatory: [3.5, 1.15], teahouse: [2.5, -1.2] };
 
 export function createDog(kit, isles) {
   const { THREE, Builder } = kit;
@@ -41,8 +43,8 @@ export function createDog(kit, isles) {
   const settle = (i) => { // sit on the grass at the head of that island's jetty, facing whoever is coming
     isle = i; state = 'wait'; trail = []; speed = 0; sit = 1; lie = 0; joy = 0;
     const c = i.center, s = i.pad.shore, dx = s.x - c.x, dz = s.z - c.z, r = Math.hypot(dx, dz), ox = dx / r, oz = dz / r;
-    const side = i.id === 'mill' || i.id === 'observatory' || i.id === 'teahouse' ? 1.15 : -1.15; // across from the greeter
-    const x = s.x - ox * 3.5 + oz * side, z = s.z - oz * 3.5 - ox * side;
+    const [inland, side] = SPOT[i.id] || [3.5, 1.15];
+    const x = s.x - ox * inland + oz * side, z = s.z - oz * inland - ox * side;
     group.position.set(x, i.heightAt(x, z), z); yaw = Math.atan2(ox, oz); group.visible = true;
   };
   const turn = (want, rate, dt) => { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); yaw += d * Math.min(1, dt * rate); };
