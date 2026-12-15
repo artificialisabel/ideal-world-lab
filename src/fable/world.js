@@ -302,6 +302,10 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   { // Gerald stops raining while somebody stands right underneath, and comes down a little when his niece is brought to see him
     const g = built.archive.gerald, c = islands.find((i) => i.id === 'archive').center, at = (drizzle.uncle = new THREE.Vector3());
     updaters.push(() => { at.copy(g.cloud.position).add(c); g.under = !!guest && Math.abs(guest.y - c.y) < 4 && Math.hypot((guest.x - at.x) / 5.4, (guest.z - at.z) / 3.9) < 1; g.niece = drizzle.visiting; });
+    // the great book turns its own pages after dark; Anselm has never managed to catch it
+    const hall = built.archive.book, spot = new THREE.Vector3(1, 0, -4).add(c);
+    updaters.push(() => { hall.near = !!guest && Math.hypot(guest.x - spot.x, guest.z - spot.z) < 5 && Math.abs(guest.y - spot.y) < 4; });
+    hall.onSeen = () => folk.remark('archive-anselm', 'You SAW it? It turned? Eleven years I\'ve sat here. What did it sound like?');
   }
 
   // Northern lights, on snowy nights.
@@ -314,7 +318,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   const lookDown = () => { if (kit.snow.ready) return; kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], airy); for (const e of extras.values()) kit.snow.survey([e.root], airy, e); };
   let nightSet = null;
   return {
-    ponds, snowfolk: winter.snowfolk, mayor: winter.mayor, aurora, snowballs, pastimes, fireflies, drizzle,
+    ponds, snowfolk: winter.snowfolk, mayor: winter.mayor, aurora, snowballs, pastimes, fireflies, drizzle, greatBook: built.archive.book,
     groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, seats: sitting.seats, meteors, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */

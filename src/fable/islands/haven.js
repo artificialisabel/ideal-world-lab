@@ -399,15 +399,15 @@ export function buildHaven(kit, def) {
   };
   bench(4.6, 7.2, face(4.6, 7.2)); bench(7.4, 4.4, face(7.4, 4.4)); bench(-8.5, 12.6, face(-8.5, 12.6, POND.x, POND.z));
   // a small flock on the east meadow
-  const sheep = (x, z, ry, s = 1) => {
+  const sheep = (x, z, ry, s = 1, wool = PAL.ivory) => {
     const y = heightAt(x, z);
     B.push({ pos: [x, y, z], rot: [0, ry, 0], scale: s });
-    B.ball(0.45, 1, { pos: [0, 0.62, 0], scale: [1, 0.85, 1.3], color: PAL.ivory, jitter: 0.05 });
+    B.ball(0.45, 1, { pos: [0, 0.62, 0], scale: [1, 0.85, 1.3], color: wool, jitter: 0.05 });
     B.ball(0.2, 0, { pos: [0, 0.74, 0.62], scale: [0.9, 1, 1.1], color: 0x4a4048 });
     for (const [lx, lz] of [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.3], [0.2, -0.3]]) B.box(0.09, 0.4, 0.09, { pos: [lx, 0.2, lz], color: 0x4a4048 });
     B.pop();
   };
-  [[16.5, -10.5, 0.4, 1], [18.6, -8.2, 2.1, 0.9], [14.6, -13.2, -1.0, 1.05], [19.5, -12, 3.5, 0.7], [12.2, -9.6, 1.3, 0.95]].forEach((a) => sheep(...a));
+  [[16.5, -10.5, 0.4, 1], [18.6, -8.2, 2.1, 0.9, 0x9b9aa3], [14.6, -13.2, -1.0, 1.05], [19.5, -12, 3.5, 0.7], [12.2, -9.6, 1.3, 0.95]].forEach((a) => sheep(...a));
   kit.fence(B, 11, -7.5, 11.6, -15.5, heightAt);
   kit.flowers(B, rng, 16, -11, 5, 26, heightAt, [PAL.ivory, PAL.canvasLight, PAL.lilac]);
   kit.flowers(B, rng, 17, 14, 2.5, 14, heightAt);

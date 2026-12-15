@@ -249,7 +249,8 @@ export function buildArchive(kit, def) {
     g.computeVertexNormals();
     group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3 })));
   }
-  // the pages of the great book — actually readable
+  // the pages of the great book — actually readable. After dark it turns them by itself, and by morning it is back at today's page
+  const book_ = { near: false, /** called when it turns a page with somebody there to see it */ onSeen: null, /** called with {near} at every turn, for a sound */ onTurn: null, update() {} };
   {
     const serif = (px, it = true) => `${it ? 'italic ' : ''}${px}px "Instrument Serif", Georgia, "Times New Roman", serif`;
     const page = (draw) => {
@@ -279,11 +280,32 @@ export function buildArchive(kit, def) {
     });
     const bk = new THREE.Group();
     bk.position.set(ROT.x, 0.15 + F + 1.42, ROT.z + 0.05); bk.rotation.x = 0.5;
+    const night = (title, rows, n) => page((x) => { lines(x, [title], 150, title.length > 18 ? 46 : 60, 60, '#243b3a'); x.fillStyle = '#d9513f'; x.fillRect(206, 206, 100, 4); lines(x, rows, 290, 44, 62, '#34504e'); x.fillStyle = '#2fa39a'; x.font = serif(30); x.fillText(`~  ${n}  ~`, 256, 610); });
+    const spreads = [[left, right],
+      [night('Tonight\'s page', ['Five lamps were lit,', 'one after another,', 'and nobody has said', 'who did it.'], 3), night('Things that came back', ['A cup. A whale.', 'A borrowed wrench.', 'The tune. Everybody,', 'by morning.'], 4)],
+      [night('A small correction', ['We once wrote that clouds', 'have no feelings.', 'Gerald has been in touch.', 'We are sorry, Gerald.'], 5), night('Seen from the steps', ['One moth, reading.', 'Two people not talking,', 'very happily.'], 6)],
+      [night('If you are still up', ['You needn\'t finish', 'the book. It is only', 'glad that you', 'opened it.'], 7), night('Tomorrow', ['is on the next page.', 'There is no hurry.', 'The book will turn it', 'while you sleep.'], 8)]];
+    const flat = [], leaf = new THREE.Group(), sheet = new THREE.PlaneGeometry(1.24, 1.61); leaf.position.set(0, 0.145, 0); leaf.visible = false; bk.add(leaf);
+    const front = new THREE.Mesh(sheet, right), back = new THREE.Mesh(sheet, left); front.rotation.x = -Math.PI / 2; front.position.set(0.65, 0.004, 0);
+    back.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0))); back.position.set(0.65, -0.004, 0); leaf.add(front, back);
+    let at = 0, turn = -1, rest = 20;
+    book_.update = (dt) => {
+      const dark = kit.night.level > 0.6, day = kit.night.level < 0.35;
+      if (turn < 0) {
+        if (day) rest = Math.min(rest, 1);
+        if ((!dark && !(day && at)) || (rest -= dt) > 0) return;
+        const next = spreads[(at + 1) % spreads.length]; front.material = spreads[at][1]; back.material = next[0]; flat[1].material = next[1]; leaf.visible = true; turn = 0;
+        if (dark && book_.near && book_.onSeen) book_.onSeen();
+        if (book_.onTurn) book_.onTurn({ near: book_.near });
+      }
+      turn += dt / 1.7; const k = Math.min(1, turn), e = k * k * (3 - 2 * k); leaf.rotation.z = -0.06 + e * (Math.PI + 0.12); leaf.position.y = 0.145 + Math.sin(e * Math.PI) * 0.02;
+      if (k === 1) { at = (at + 1) % spreads.length; flat[0].material = spreads[at][0]; leaf.visible = false; turn = -1; rest = day ? 0.6 : 26 + Math.random() * 14; }
+    };
     [[-0.66, 0.06, left], [0.66, -0.06, right]].forEach(([px, rz, mat]) => {
       const pg = new THREE.Group(); pg.position.set(px, 0.08, 0); pg.rotation.z = rz;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 1.61), mat);
       m.rotation.x = -Math.PI / 2; m.position.y = 0.056; m.receiveShadow = true;
-      pg.add(m); bk.add(pg);
+      pg.add(m); bk.add(pg); flat.push(m);
     });
     group.add(bk);
   }
@@ -576,11 +598,11 @@ export function buildArchive(kit, def) {
   const gerald = { cloud, under: false, niece: false, polite: 0 }; let dip = 0; // is somebody standing under him, is Drizzle visiting; how much of his rain he is holding back
   const _col = new THREE.Color();
   return {
-    group, heightAt, edgeAt: isl.edgeAt, gerald,
+    group, heightAt, edgeAt: isl.edgeAt, gerald, book: book_,
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {
-      tower.light.update(dt, t);
+      tower.light.update(dt, t); book_.update(dt);
       litK += (litTarget - litK) * Math.min(1, dt * 1.2);
       if (Math.abs(litTarget - litK) < 0.003) litK = litTarget;
       const glowK = Math.max(litK, kit.night.level * 0.8);
