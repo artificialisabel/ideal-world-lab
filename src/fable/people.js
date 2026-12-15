@@ -12,7 +12,7 @@ export const FOLK = [
   ['haven', 19.6, 11.6, { who: 'Bertil, ropes', look: [12, 9], hat: 1, say: ['Two turns round the post and a hitch. The sky does the rest.', { dark: 'Dark lamp up there. Somebody ought to see to that. Somebody with wings.' }, { lit: 'I can see to tie knots at midnight now. Much obliged.' }] }],
   ['haven', 21.6, 6.5, { who: 'Ines, net mender', look: [12, 7], say: ['We catch mostly hats. We give them back on Thursdays.', 'This net is older than me. Not one original knot left in it.'] }],
   ['haven', 5.4, 21.7, { who: 'Old Corvin', look: [8, 12], hat: 1, say: ['I flew the first mail here. Took me a week. I stopped a lot.', 'The whale goes by every little while. Never early, never late.'] }],
-  ['haven', 17.4, 14.4, { who: 'Tove', look: [26, 26], say: ['I\'m waiting for my sister on the ferry. I always come too early, on purpose.', 'You can ring the bell. That\'s what it\'s for.'] }],
+  ['haven', 17.4, 14.4, { who: 'Tove', look: [26, 26], say: ['I\'m waiting for my sister on the ferry. I always come too early, on purpose.', 'You can ring the bell. That\'s what it\'s for.', 'The dog\'s called Ballast. He takes the ferry. Nobody\'s ever seen him pay.'] }],
   ['haven', -9.9, 1.4, { who: 'Hanneke, gardener', hat: 1, look: [0, 6], say: ['Slugs had the lettuces. Well. Slugs have to eat.', 'The top terrace gets the sun first. That\'s where I have my tea.'] }],
   ['haven', -8.5, 12.3, { who: 'Quiet Yusuf', seat: 1, look: [-11.5, 10.5], say: ['...', 'Good pond, this.', 'You don\'t have to say anything. I find that\'s the best part.'] }],
   ['haven', 15.3, -8.6, { who: 'Lotte', child: 1, look: [17, -10], say: ['The grey sheep is called Biscuit. The others are called Other Biscuit.', 'I counted them and got a different number. They keep moving.'] }],
@@ -22,7 +22,7 @@ export const FOLK = [
   ['orchard', 13.0, -5.3, { who: 'Nadia, cook', look: [9.8, -7.2], say: ['There\'s a place laid. There\'s always a place laid.', 'It\'s pear soup. It was going to be something else.'] }],
   ['orchard', 14.2, 4.0, { who: 'Wren', child: 1, look: [12.6, 5.4], say: ['I took a Mystery packet. It might be a tree. It might be a cabbage.', 'You can have one too. You have to bring some back, though. In autumn.'] }],
   ['orchard', 6.9, -9.1, { who: 'Ilse', look: [9.8, -7.2], child: 1, say: ['I\'m sitting in the middle because that\'s where the bread is.', 'Do you like crusts? I\'ll swap you.'] }],
-  ['orchard', 11.2, -10.2, { who: 'Teodor', look: [9.8, -7.2], hat: 1, say: ['We argued about the recipe for an hour. Then we ate both.', { dark: 'It gets dark early under the big tree. We could do with the lantern on the knoll.' }, { lit: 'Have you seen the fireflies since the lamp came on? Go and stand under the tree.' }] }],
+  ['orchard', 11.2, -10.2, { who: 'Teodor', look: [9.8, -7.2], hat: 1, say: ['We argued about the recipe for an hour. Then we ate both.', { dark: 'It gets dark early under the big tree. We could do with the lantern on the knoll.' }, { lit: 'Have you seen the fireflies since the lamp came on? Go and stand under the tree.' }, 'Ballast gets a crust. Ballast always gets a crust. He has a system.'] }],
   ['orchard', -11.4, -6.8, { who: 'Bea, beekeeper', look: [-13, -8], hat: 1, say: ['Move slowly and hum. Any tune. They aren\'t fussy.', 'They\'ve found the new garden beds already. I never told them.'] }],
   ['orchard', -9.5, 6.5, { who: 'Casimir, picker', hat: 1, say: ['I only pick what comes away in the hand. The rest isn\'t ready.', 'Leave the top ones. The birds were promised.'] }],
   ['orchard', 3.5, 4.8, { who: 'Juno', child: 1, look: [3.2, 9.8], say: ['Nobody owns the beds. I checked. I asked everyone.', 'If you plant something I\'ll water it. I\'m very good at watering.'] }],
@@ -31,7 +31,7 @@ export const FOLK = [
   ['archive', 6.1, 16.6, { who: 'Henrike', seat: 1, look: [5.2, 16.2], say: ['Page four hundred. No idea who the murderer is. Don\'t you dare.', 'I fell asleep here once and woke up under three blankets.'] }],
   ['archive', -4.3, 14.0, { who: 'Dov', seat: 1, look: [-5.2, 13.6], say: ['This one is about a man who builds a boat. So far, no boat.', 'I like the sound the rain makes when it isn\'t on me.'] }],
   ['archive', 16.4, 3.9, { who: 'Mina', seat: 1, look: [17.2, 3.2], child: 1, say: ['It\'s got no pictures so I\'m drawing them in. They said I could.', 'This is you. You\'re the one with the big round head.'] }],
-  ['archive', -1.2, 2.3, { who: 'Sefa, librarian', look: [1, 12], say: ['Go on in. Wipe your feet or don\'t, it\'s a library, not a museum.', 'You can borrow anything here. Bring it back changed, if you can.', { dark: 'We\'ve been reading by candle since the beacon went out. Hard on the eyes.' }] }],
+  ['archive', -1.2, 2.3, { who: 'Sefa, librarian', look: [1, 12], say: ['Go on in. Wipe your feet or don\'t, it\'s a library, not a museum.', 'You can borrow anything here. Bring it back changed, if you can.', { dark: 'We\'ve been reading by candle since the beacon went out. Hard on the eyes.' }, 'Dogs are welcome. Ballast has his own reader\'s card.'] }],
   ['archive', 3.2, -6.0, { who: 'Anselm', seat: 1, look: [1, -4], say: ['The great book turns its own page at night. I\'ve never managed to catch it.', 'Read the right-hand page. The left one is only for confidence.'] }],
   ['archive', -4.6, 8.3, { who: 'Noor', child: 1, look: [-10, 6.5], say: ['That cloud lives here. Its name is Gerald.', 'If you stand right underneath it stops. It\'s being polite.'] }],
   ['archive', 12.6, -1.2, { who: 'Professor Adeyemi', look: [14.6, -1.6], say: ['Three of these are mine. I was so sure.', 'Being wrong in writing is a service. Someone gets to start further along.'] }],
@@ -44,7 +44,7 @@ export const FOLK = [
   ['mill', -2.6, 17.5, { who: 'Yuki', child: 1, look: [-3, 40], say: ['Longest string on the island. I joined four together.', 'You have to let some out to make it go higher. Nobody believes me.'] }],
   ['mill', -4.26, -5.5, { who: 'Halvard, miller', look: [-8, 2], say: ['Hear that? That\'s her turning easy. When she groans, I oil her.', 'Wind\'s free, so the flour\'s free. I did the sums twice.', { dark: 'I grind by feel with the beacon out. It\'s fine. It\'s mostly fine.' }] }],
   ['mill', -0.1, -9.0, { who: 'Nell, apprentice', look: [4, -14], child: 1, say: ['I\'m meant to be sweeping. I\'m watching the weather. It counts.', 'Duck when the sails go by. You don\'t need to. Everyone does.'] }],
-  ['mill', -5.2, 1.6, { who: 'Osric', look: [-14, 8], say: ['Stairs are round the side. Seventeen of them. I counted on the way down.', 'She was dark inside for years. Then somebody thought to prop the door.'] }],
+  ['mill', -5.2, 1.6, { who: 'Osric', look: [-14, 8], say: ['Stairs are round the side. Seventeen of them. I counted on the way down.', 'She was dark inside for years. Then somebody thought to prop the door.', 'Did that dog come with you? No? He never does.'] }],
   ['mill', 7.6, -3.4, { who: 'Petra', hat: 1, look: [12.4, -7.2], say: ['Another fortnight and it\'s ready. I said that a fortnight ago.', 'The red pinwheel squeaks. We all agreed to leave it.'] }],
   // --- Starfall Observatory ---
   ['observatory', -3.5, 12.0, { who: 'Ravi', look: [-2.6, 12.6], say: ['Have a look. If it\'s blurry, that\'s a cloud. If it\'s a whale, wave.', 'I named one after my grandmother. She says it\'s too bright.'] }],
@@ -55,7 +55,7 @@ export const FOLK = [
   ['observatory', 0.3, 8.7, { who: 'Suda', child: 1, look: [-1, 10], say: ['This one\'s still warm. You can put your hands near it.', 'It hums if you hum first.'] }],
   // --- Cloudtop Teahouse: the host, and a guest who got there before you ---
   ['teahouse', -0.3, -2.3, { who: 'The Host', y: 0.62, look: [1.2, 6], say: ['You found the stairs that aren\'t there. Well done.', 'It\'s just come to the boil.'] }],
-  ['teahouse', 2.6, -0.4, { who: 'A Guest', y: 0.62, seat: 1, hat: 1, look: [1.2, -1.4], say: ['I only stopped to ask directions.', 'Third cup. I\'ll go after this one.'] }],
+  ['teahouse', 2.6, -0.4, { who: 'A Guest', y: 0.62, seat: 1, hat: 1, look: [1.2, -1.4], say: ['I only stopped to ask directions.', 'Third cup. I\'ll go after this one.', 'The dog was here when I got here.'] }],
 
   // --- Waiting by each jetty, to wave in whoever steps ashore ---
   ['haven', 2.0, 3.4, { who: 'Dorrit, harbour', greeter: 1, say: ['Welcome to Sunwake Harbor! Mooring\'s free. Story circle\'s straight on, past the well.', 'Off again? Ring the bell if you\'d rather ride than fly.'] }],
@@ -70,7 +70,7 @@ export const FOLK = [
   ['orchard', 7.8, 1.1, { who: 'Paloma', hat: 1, walk: [[7.8, 1.1], [3.5, 3.5], [1.1, 4.5], [-0.8, 6.4]], say: ['Forty-one trees. I say good morning to all of them.', 'That one\'s sulking. Pruned too hard. I\'ve apologised.'] }],
   ['archive', 8.2, 8.2, { who: 'Tomasz, returns', walk: [[8.2, 8.2], [2.0, 10.2], [-2.3, 11.1], [-3.8, 9.7], [-5.7, 10.6], [-8.1, 13.0]], say: ['Nothing\'s overdue. I only walk them home.', 'Cookery goes next to Poetry. It just works out better.'] }],
   ['mill', 3.1, 4.6, { who: 'Anouk, deliveries', walk: [[3.1, 4.6], [0.7, 4.6], [-2.2, 9.4], [-7.9, 7.9]], say: ['Two for the beacon keeper, one for me. Delivery fee.', 'If it\'s still warm when it gets there, I win.'] }],
-  ['observatory', -8.2, 8.1, { who: 'Leopold', hat: 1, walk: [[-8.2, 8.1], [-3.0, 9.5], [1.4, 9.0], [1.8, 10.0], [2.3, 12.4]], say: ['I walk backwards at night. You see more.', 'Night watch. Nothing to report. That\'s the report.'] }],
+  ['observatory', -8.2, 8.1, { who: 'Leopold', hat: 1, walk: [[-8.2, 8.1], [-3.0, 9.5], [1.4, 9.0], [1.8, 10.0], [2.3, 12.4]], say: ['I walk backwards at night. You see more.', 'Night watch. Nothing to report. That\'s the report.', 'I logged the dog arriving at nine. At nine he was also at the harbour.'] }],
 ];
 
 // Small kindnesses: somebody has something for somebody else, usually on another island. Stop beside them and,

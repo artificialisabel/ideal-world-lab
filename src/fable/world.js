@@ -19,6 +19,7 @@ import { createAmbient } from './ambient.js';
 import { createLinks } from './links.js';
 import { addLandingPad } from './pad.js';
 import { createFolk } from './folk.js';
+import { createDog } from './dog.js';
 import { createLife } from './life.js';
 import { createLanterns } from './lanterns.js';
 import { createEscort } from './escort.js';
@@ -151,8 +152,12 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   const escort = createEscort(kit, avatar);
   group.add(escort.mesh);
   updaters.push(escort.update);
+  // Ballast, the ferry dog, who is always on the island before you are.
+  const dog = createDog(kit, [...islands.map((i) => ({ ...i, pad: landingPads.find((p) => p.id === i.id) })).filter((i) => i.pad), ...secretIsles]);
+  group.add(dog.group);
+  updaters.push(dog.update);
   const avatarLookAt = avatar.lookAt;
-  avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); escort.setVisitor(p); };
+  avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); escort.setVisitor(p); dog.setVisitor(p); };
 
   avatar.lines = FABLE_LINES;
   avatar.about = FABLE_ABOUT;
@@ -231,7 +236,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   let nightSet = null;
   return {
     groundAt,
-    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, kit, PAL,
+    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
     setVisitor: (p) => avatar.lookAt(p),
     /** How dark it is, 0 (day) to 1 (night), for lit windows, street lamps and hand lanterns. Left alone (or set to null) it is read from the scene's fog colour. */

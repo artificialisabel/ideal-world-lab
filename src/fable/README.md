@@ -82,3 +82,8 @@ Window glass (`0x34506b`) and lamp glass (`0xffe9b8`) light up by themselves: `B
 such triangle, and `kit.lamp(B, x, y, z, { ground: heightAt })` adds a halo and a pool of light on the ground. Grown-ups
 carry lanterns. `world.js` reads the hour from the scene's fog colour; `world.setNight(0..1)` overrides it (`null` to go
 back). So: to add a lit window, build it in that colour. Keep those two colours for glass.
+
+## Ballast
+
+`dog.js` is the ferry dog. He is already waiting by the jetty of whichever island (Teahouse included) the visitor is
+making for, and follows in their footsteps once greeted. `world.dog` = `{state: 'wait' | 'follow', island, position}`.
