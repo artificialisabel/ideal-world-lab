@@ -128,5 +128,5 @@ export function createNavigator() {
     arms[1].rotation.z=-.18
     rig.rotation.y=bearing*.17
   }
-  return {group,head,update,holdString,hand:arms[1],setScarf(hex){scarlet.color.setHex(hex)}}
+  return {group,head,update,holdString,hand:arms[1],setScarf(color){scarlet.color.set(color)}}
 }

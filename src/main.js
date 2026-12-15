@@ -453,7 +453,8 @@ function openKite(){
   if(!sim)return
   openPanel('kite','','kite-dialog')
   cleanup=kitePanel(els['panel-inner'],{
-    field:sim.kite,sky:sim.skyIndex,sound,close:closePanel,
+    field:sim.kite,sky:sim.skyIndex,sound,close:closePanel,onRead:()=>sim.world.folk.letterRead(),
+    visit:()=>land('mill',sim.world.folk.people.find(p=>p.id==='mill-solveig')),
     save:(button,announce)=>saveCard(button,()=>sim.takePostcard(),announce),
   })
 }

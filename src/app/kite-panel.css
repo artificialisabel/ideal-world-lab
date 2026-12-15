@@ -50,3 +50,12 @@ dialog.kite-dialog::backdrop { background:transparent; backdrop-filter:none; }
 #kite-letter i { color:var(--red); }
 #kite-letter button { margin-top:4px; }
 @media(max-height:440px) { #kite-letter article { width:min(490px,100%); padding:16px 22px; } #kite-letter p { font-size:21px; margin:9px 0; } }
+#kite-visit { margin-left:12px; }
+@media(max-width:389px) {
+  #kite-visit { display:block; margin:14px auto 0; }
+  .kite-swatches:has(#kite-again:not([hidden])) [data-fabric][aria-pressed="false"] { min-width:38px; }
+  .kite-swatches:has(#kite-again:not([hidden])) [data-fabric][aria-pressed="false"] span { display:none; }
+}
+@media(max-height:480px) and (orientation:landscape) {
+  #caught-letter { position:absolute; top:0; left:148px; margin:0; border:0; background:#fffbedf2; border-radius:4px; padding:8px 11px; }
+}

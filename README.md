@@ -106,4 +106,4 @@ Choose **Read along** at the Bedtime Rug, or find the reading room in the pilot 
 
 Open [The lantern kite](https://artificialisabel.github.io/ideal-world-lab/#kite) from the Pilot log or the Kite Field at Windward Mill. Choose a kingfisher, moth or carp, then drag, tap or use the arrow keys to steer through five sparks. Each one lights a lantern on the tail. **Space** follows a spark for you.
 
-Fly high to catch a letter from Solveig. Try the sky button for a night view of the Harbor and the camera for a postcard. **Go again** starts a different course.
+Fly high to catch a letter from Solveig. Read it, then **Visit Solveig** to hear her reply. Try the sky button for a night view of the Harbor and the camera for a postcard. **Go again** starts a different course.

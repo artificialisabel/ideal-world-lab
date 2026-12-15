@@ -15,6 +15,7 @@ function letter() {
       <p>If you can read this then it worked. What’s it like where you are? I am nine. Please let some string out.</p>
       <p><i>Love, Solveig</i></p>
       <button id="more-string" class="primary">Let out more string ${icon('kite',16)}</button>
+      <button id="kite-visit" class="quiet-link">Visit Solveig</button>
     </article>
   </div>`
 }
@@ -25,7 +26,7 @@ function savedPattern(){
   try{return names.indexOf(localStorage.getItem(key))}catch{return -1}
 }
 
-export function kitePanel(root,{field,close,sound,save,sky}){
+export function kitePanel(root,{field,close,sound,save,sky,onRead,visit}){
   let art=Math.max(0,savedPattern()),messageTimer,following=false
   const held=new Set()
   root.innerHTML=`
@@ -44,7 +45,7 @@ export function kitePanel(root,{field,close,sound,save,sky}){
     <div class="kite-bar">
       <div class="kite-instructions" id="kite-text" role="status"></div>
       <div class="kite-swatches">
-        ${names.map((name,i)=>'<button class="hud-button" data-fabric="'+i+'"><i></i>'+name+'</button>').join('')}
+        ${names.map((name,i)=>'<button class="hud-button" data-fabric="'+i+'" aria-label="'+name+'"><i></i><span>'+name+'</span></button>').join('')}
         <button id="kite-again" class="primary" hidden>Go again ${icon('reset',16)}</button>
       </div>
     </div>
@@ -71,7 +72,7 @@ export function kitePanel(root,{field,close,sound,save,sky}){
     again.hidden=n!==5
     following=false
     if(n)sound.chime([261.63,293.66,329.63,392,523.25][n-1],n===5)
-    caption=n===5?'Five lights for Windward Mill. Keep flying or save a postcard.':n?'Catch the next spark.':help
+    caption=n===5?'Five lights caught! Try a postcard.':n?'Catch the next spark.':help
     clearTimeout(messageTimer)
     get('#kite-text').textContent=caption
   }
@@ -87,7 +88,10 @@ export function kitePanel(root,{field,close,sound,save,sky}){
     field.steer((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)
   }
   const note=get('#kite-letter'),mail=get('#caught-letter')
-  let sent=false
+  let sent=false,answered=false
+  function received(){
+    if(!answered){onRead();answered=true}
+  }
   function onLetter(){
     mail.hidden=false
     say('A letter caught on the string!')
@@ -99,9 +103,13 @@ export function kitePanel(root,{field,close,sound,save,sky}){
     for(const el of root.children)if(el!==note)el.inert=open
     note.hidden=!open
     if(open)get('#more-string').focus({preventScroll:true})
-    else stage.focus({preventScroll:true})
+    else {received();stage.focus({preventScroll:true})}
   }
   mail.onclick=()=>read(true)
+  get('#kite-visit').onclick=()=>{
+    read(false)
+    visit()
+  }
   get('#more-string').onclick=()=>{
     read(false)
     if(sent)return
@@ -157,6 +165,7 @@ export function kitePanel(root,{field,close,sound,save,sky}){
     root.removeEventListener('keydown',press)
     window.removeEventListener('keyup',release)
     window.removeEventListener('blur',clear)
+    if(!note.hidden)received()
     field.close()
   }
 }
