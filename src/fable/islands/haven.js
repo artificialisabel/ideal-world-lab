@@ -553,7 +553,7 @@ export function buildHaven(kit, def) {
       return null;
     },
     beacon: { local: lampLocal, radius: 7, light },
-    avatarSpot, avatarYaw: avFacing,
+    avatarSpot, avatarYaw: avFacing, pond: { x: POND.x, y: -0.38, z: POND.z, r: 3.6 },
     chimneys,
     landingPad: { local: new THREE.Vector3(0, dockY + 0.12, padZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA), radius: 4.3, shoreLocal: new THREE.Vector3(0, dockY - 0.3, dockR0 - 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), dockA) },
     update(dt, t) {

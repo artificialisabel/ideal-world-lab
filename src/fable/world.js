@@ -73,6 +73,7 @@ export function createWorld(ctx) {
     const inRim = (lx, lz) => Math.hypot(lx, lz) < (isl.edgeAt ? isl.edgeAt(Math.atan2(lz, lx)) : def.radius) * 0.985;
     const deckAt = (lx, lz) => {
       let d = isl.deckAt ? isl.deckAt(lx, lz) : null;
+      if (d === null && isl.pond && kit.snow.level > 0.6 && Math.hypot(lx - isl.pond.x, lz - isl.pond.z) < isl.pond.r) d = isl.pond.y; // the ice holds
       if (d === null && isl.landingPad && isl.landingPad.deckAt) d = isl.landingPad.deckAt(lx, lz);
       return d;
     };
@@ -245,8 +246,14 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     return best;
   };
 
+  // Ponds that freeze hard enough to walk on when it has snowed.
+  const ponds = islands.filter((i) => built[i.id].pond).map((i) => { const p = built[i.id].pond; return { island: i.id, center: new THREE.Vector3(i.center.x + p.x, i.center.y + p.y, i.center.z + p.z), radius: p.r, get frozen() { return kit.snow.level > 0.6; } }; });
+  // Where the snow is kept swept (world x, z, radius): the story circle, the dance ring, the reading rug.
+  kit.snow.warm.push({ x: avatar.group.position.x, z: avatar.group.position.z, r: 3.6 }, { x: 8, z: 8, r: 3.8 }, { x: 18 + 1.4, z: -140 + 10.6, r: 3.4 });
+
   let nightSet = null;
   return {
+    ponds,
     groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, seats: sitting.seats, meteors, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
@@ -254,6 +261,13 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     /** How dark it is, 0 (day) to 1 (night), for lit windows, street lamps and hand lanterns. Left alone (or set to null) it is read from the scene's fog colour. */
     setNight(v) { nightSet = v === undefined ? null : v; },
     get night() { return kit.night.level; },
+    /** How much snow has settled, 0 (none) to 1 (everything white). It is applied at once, so ramp it: a minute from bare to white looks right, and a few seconds is fine. */
+    setSnow(v) {
+      v = Math.min(1, Math.max(0, v || 0));
+      if (v > 0 && !kit.snow.ready) kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], () => false);
+      kit.snow.set(v);
+    },
+    get snow() { return kit.snow.level; },
     update(dt, t) {
       let want = nightSet;
       if (want === null) {

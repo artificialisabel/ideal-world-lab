@@ -84,7 +84,7 @@ export function buildOrchard(kit, def) {
   limb(B, [0, 9.5, 0], [0.4, 15.5, -0.3], 1.0, 0.4, BARK, 6, 0.14);
   const leafCols = [0x3f9f7a, PAL.teal, 0x58b889, 0x2f8f7c, 0x6cc58a];
   const shade = (px, py, pz, c, nx, ny) => { c.multiplyScalar(0.8 + Math.max(0, ny) * 0.32); };
-  const blob = (x, y, z, r, i) => B.ball(r, 1, { pos: [x, y, z], rot: [rng() * 3, rng() * 3, 0], scale: [1, 0.74, 1], color: leafCols[i % leafCols.length], jitter: 0.12, colorFn: shade });
+  const blob = (x, y, z, r, i) => B.leafy(() => B.ball(r, 1, { pos: [x, y, z], rot: [rng() * 3, rng() * 3, 0], scale: [1, 0.74, 1], color: leafCols[i % leafCols.length], jitter: 0.12, colorFn: shade }));
   blob(0.3, 16.4, -0.2, 5.6, 0);
   boughs.forEach((b, i) => {
     blob(b.tip[0] * 1.08, b.tip[1] + 1.3, b.tip[2] * 1.08, 4.1 + (i % 2) * 0.5, i + 1);

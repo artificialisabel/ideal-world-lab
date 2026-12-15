@@ -2,6 +2,8 @@
 // Low-poly, vertex-coloured, merged geometry so each island is only a few draw calls.
 // Everything takes THREE from the host app so we share one three.js instance.
 
+import { createSnow } from './snow.js';
+
 export const PAL = {
   coral: 0xf2705d,
   coralDeep: 0xd9513f,
@@ -87,13 +89,18 @@ export function createKit(THREE) {
   const _n = new THREE.Vector3();
   const _nm = new THREE.Matrix3();
 
+  const snow = createSnow(THREE);
+  snow.noise = (x, z) => noise2(x, z, 5);
+  const snowy = (o) => { const m = new THREE.MeshStandardNodeMaterial(o); m.colorNode = snow.colour(); m.vertexColors = false; m.isSnowy = true; // the node reads the vertex colours itself
+    return m; };
+  const icy = (o) => { const m = new THREE.MeshStandardNodeMaterial(o); m.colorNode = snow.ice(); m.opacityNode = snow.iceOpacity(o.opacity); m.roughnessNode = snow.iceRough(o.roughness); return m; };
   const materials = {
-    solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.0 }),
+    solid: snowy({ vertexColors: true, roughness: 0.82, metalness: 0.0 }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
-    water: new THREE.MeshStandardMaterial({
+    water: icy({
       color: PAL.water, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.82,
     }),
-    canvas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }),
+    canvas: snowy({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }),
     night: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
     pool: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   };
@@ -168,6 +175,7 @@ export function createKit(THREE) {
   class Builder {
     constructor() {
       this.pos = []; this.nor = []; this.col = [];
+      this.leaves = []; // [from, to] vertex ranges that are foliage: snow sifts through them
       this.stack = [];
       this.base = null; // Matrix4 applied to everything added (for placing sub-assemblies)
     }
@@ -179,6 +187,9 @@ export function createKit(THREE) {
       return this;
     }
     pop() { this.base = this.stack.pop() || null; return this; }
+
+    /** Everything added inside fn is foliage. */
+    leafy(fn) { const from = this.pos.length / 3; fn(); this.leaves.push([from, this.pos.length / 3]); return this; }
 
     // opts: {color, pos, rot, scale, flat=true, colorFn(x,y,z,outColor,nx,ny,nz), jitter}
     add(geom, opts = {}) {
@@ -285,6 +296,7 @@ export function createKit(THREE) {
       g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
       g.computeBoundingSphere();
       g.computeBoundingBox();
+      g.userData.leaves = this.leaves;
       return g;
     }
     build(material = materials.solid, { cast = true, receive = true } = {}) {
@@ -480,6 +492,7 @@ export function createKit(THREE) {
     const leaf = o.leaf || PAL.grassDeep, leaf2 = o.leaf2 || PAL.teal;
     const h = (o.trunk || 1.6) * s;
     B.cyl(0.14 * s, 0.24 * s, h, 6, { pos: [x, y + h / 2, z], color: o.bark || PAL.woodDark, jitter: 0.1 });
+    B.leafy(() => {
     const blobs = o.blobs || 3;
     for (let i = 0; i < blobs; i++) {
       const r = (i === 0 ? 1.0 : 0.72) * s * (0.9 + rng() * 0.25);
@@ -490,6 +503,7 @@ export function createKit(THREE) {
         colorFn: (px, py, pz, c, nx, ny) => { c.multiplyScalar(0.82 + Math.max(0, ny) * 0.3); },
       });
     }
+    });
     if (o.fruit) {
       for (let i = 0; i < 7; i++) {
         const th = rng() * 6.28, ph = rng.range ? rng.range(-0.2, 0.9) : rng();
@@ -804,5 +818,5 @@ export function createKit(THREE) {
     });
   }
 
-  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, fadeNear, haloMaterial, lamp, bunting, crate, barrel, flowers, halo, night, makeRng, noise2, fbm };
+  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, fadeNear, haloMaterial, lamp, bunting, crate, barrel, flowers, halo, night, snow, makeRng, noise2, fbm };
 }

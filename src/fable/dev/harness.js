@@ -33,6 +33,8 @@ if (q.get('night')) { // roughly Astra's Blue hour
   world.setNight(Number(q.get('night'))); scene.background.set(0x5e7689); scene.fog.color.set(0x788e9e); sun.color.set(0xdceafa); sun.intensity = 0.98; scene.children.find((c) => c.isHemisphereLight).color.set(0xc1d6ee);
 }
 
+if (q.get('snow')) { const t0 = performance.now(); world.setSnow(Number(q.get('snow'))); window.__survey = performance.now() - t0; console.log('survey ms', window.__survey); }
+
 const focus = q.get('focus') || 'haven';
 const isl = world.islands.find((i) => i.id === focus);
 const c = isl ? isl.center.clone() : new THREE.Vector3(40, 8, -50);
