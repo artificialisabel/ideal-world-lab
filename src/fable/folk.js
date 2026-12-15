@@ -250,6 +250,11 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     visitPocket(island) { callers.set(island); for (const p of people) if (p.call) p.call.stop = p.call.way = null; },
     /** Whoever is on the move near v (world position), for footprints. */
     strolling: (v) => (v ? people.filter((p) => !p.skate && p.pace > 0.15 && Math.abs(p.pos.x - v.x) < 45 && Math.abs(p.pos.z - v.z) < 45) : []),
+    /** A handle on one person, for games: where they are, whether they are free, and a throwing arm. */
+    figure(id) {
+      const p = byId[id]; if (!p) return null;
+      return { pos: p.pos, home: () => !p.eve || (p.eve.s <= 0 && p.eve.k <= 0), busy: () => p === talker && held < 8, toss(yaw) { p.toss = 1; p.aim = yaw; }, jolt() { p.jolt = 1; }, hand: (out) => hand(p, out).setY(p.pos.y + 1.0 * p.s) };
+    },
     /** Gives somebody (folk id) a thing to say the next time the visitor stops beside them, once. */
     remark(id, line) { if (byId[id]) byId[id].remark = line; },
     /** Solveig's letter, caught on a kite string and read. */
@@ -543,6 +548,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       }
       if (p.wave > 0) { p.wave -= dt; cheer = 1; }
       p.hi += (cheer - p.hi) * Math.min(1, dt * 5);
+      if (p.toss > 0) { p.toss = Math.max(0, p.toss - dt / 0.75); want = p.aim; }
+      if (p.jolt > 0) p.jolt = Math.max(0, p.jolt - dt / 0.6);
       let dyaw = want - p.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
       p.yaw += dyaw * Math.min(1, dt * 4);
       const talk = p === talker && held < 2.4 ? 1 : 0;
@@ -552,6 +559,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       dummy.position.set(p.pos.x, p.pos.y + hop * p.s, p.pos.z);
       dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02 - (p.eve && p.eve.gaze ? 0.42 * p.eve.k : 0), p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * (0.03 * p.hi + 0.07 * Math.min(1, p.pace)) + (reel * 0.1 + strum * 0.05) * Math.sin(api.dance.beat * Math.PI / 2));
       dummy.scale.set(p.s, p.s * breathe * (1 - 0.14 * (p.eve && p.eve.sit !== undefined ? p.eve.sit : p.seat ? 1 : 0)), p.s);
+      if (p.toss > 0) dummy.rotation.x += 0.28 * Math.sin((1 - p.toss) * Math.PI * 2) * -1;
+      if (p.jolt > 0) { dummy.rotation.x -= 0.4 * Math.sin(p.jolt * Math.PI); dummy.position.y += 0.1 * Math.sin(p.jolt * Math.PI); }
       if (p.skate) { dummy.rotation.x += 0.13 * p.skate.go; dummy.rotation.z -= 0.2 * p.skate.go * Math.sign(p.skate.v); dummy.scale.multiplyScalar(Math.max(0.0001, p.skate.out)); }
       if (p.call) dummy.scale.multiplyScalar(Math.max(0.0001, p.call.out));
       dummy.updateMatrix();
@@ -560,7 +569,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       hairs.setMatrixAt(i, p.hat ? zero : dummy.matrix);
       hats.setMatrixAt(i, p.hat ? dummy.matrix : zero);
       if (cold) { bobbles.setMatrixAt(i, p.hat || cold < 0.3 + (i % 7) * 0.08 ? zero : dummy.matrix); scarves.setMatrixAt(i, cold < 0.35 + (i % 5) * 0.1 ? zero : dummy.matrix); }
-      armRot.makeRotationZ(0.35 + Math.max(p.skate ? p.skate.go * (0.75 + Math.sin(t * 2.4 + p.ph) * 0.35) : 0, reel * (1.35 + beatNow * 0.25), p.hi * (2.1 + Math.sin(t * 9 + p.ph) * 0.4))).setPosition(0.15, 0.55, 0.02);
+      armRot.makeRotationZ(0.35 + Math.max(p.toss > 0 ? 2.5 * Math.min(1, Math.sin(Math.min(1, p.toss) * Math.PI) * 1.3) : 0, p.skate ? p.skate.go * (0.75 + Math.sin(t * 2.4 + p.ph) * 0.35) : 0, reel * (1.35 + beatNow * 0.25), p.hi * (2.1 + Math.sin(t * 9 + p.ph) * 0.4))).setPosition(0.15, 0.55, 0.02);
       limb.multiplyMatrices(dummy.matrix, armRot);
       arms.setMatrixAt(i, limb); hands.setMatrixAt(i, limb);
     }
