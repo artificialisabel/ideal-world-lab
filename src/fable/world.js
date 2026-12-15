@@ -26,6 +26,7 @@ import { createLife } from './life.js';
 import { createLanterns } from './lanterns.js';
 import { createEscort } from './escort.js';
 import { addUnderSecrets } from './under.js';
+import { createAutumn } from './autumn.js';
 import { createAurora } from './aurora.js';
 import { createSnowballs } from './snowballs.js';
 import { createWinter } from './winter.js';
@@ -271,6 +272,10 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   group.add(snowballs.group);
   updaters.push((dt, t) => snowballs.update(dt, t, guest));
 
+  const autumn = createAutumn(kit);
+  group.add(autumn.group);
+  updaters.push((dt, t) => autumn.update(dt, t, guest));
+
   // Northern lights, on snowy nights.
   const aurora = createAurora(kit);
   aurora.dance = folk.dance;
@@ -278,6 +283,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   updaters.push((dt, t) => aurora.update(dt, t, guest));
 
   const extras = new Map(), airy = (o) => o.userData.airy || (o.parent && o.parent.userData.airy);
+  const lookDown = () => { if (kit.snow.ready) return; kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], airy); for (const e of extras.values()) kit.snow.survey([e.root], airy, e); };
   let nightSet = null;
   return {
     ponds, snowfolk: winter.snowfolk, aurora, snowballs,
@@ -291,7 +297,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     /** How much snow has settled, 0 (none) to 1 (everything white). It is applied at once, so ramp it: a minute from bare to white looks right, and a few seconds is fine. */
     setSnow(v) {
       v = Math.min(1, Math.max(0, v || 0));
-      if (v > 0 && !kit.snow.ready) { kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], airy); for (const e of extras.values()) kit.snow.survey([e.root], airy, e); }
+      if (v > 0) lookDown();
       kit.snow.set(v);
     },
     /**
@@ -311,6 +317,12 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     },
     /** callers.visible = false keeps them out of the picture (while somebody is building). */
     callers: folk.callers,
+    /** How far into autumn it is, 0 (summer) to 1 (every tree has turned). Ramp it, like the snow; each tree turns in its own time. They can be mixed. */
+    setAutumn(v) { v = Math.min(1, Math.max(0, v || 0)); if (v > 0) lookDown(); if (v > 0 || !kit.snow.blossom) kit.snow.turn(v, false); },
+    get autumn() { return kit.snow.blossom ? 0 : kit.snow.leaves; },
+    /** The same in pink: how far into spring it is. The trees have one set of leaves, so let autumn reach 0 before you start this, and the other way round. */
+    setBlossom(v) { v = Math.min(1, Math.max(0, v || 0)); if (v > 0) lookDown(); if (v > 0 || kit.snow.blossom) kit.snow.turn(v, true); },
+    get blossom() { return kit.snow.blossom ? kit.snow.leaves : 0; },
     /** Something new has been built (or moved) under `root`, inside radius r of world (x, z): let the snow find its roofs. Call again after every change; it takes about a millisecond. */
     snowOver(root, { x, z, r }) { const e = { root, x, z, r }; extras.set(root, e); if (kit.snow.ready) kit.snow.survey([root], airy, e); },
     get snow() { return kit.snow.level; },

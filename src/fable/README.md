@@ -138,6 +138,12 @@ kettle's story (`bedtime.js: KETTLE`).
 - `world.aurora`: northern lights on snowy nights. `level` 0..1, and `touch` 0..1 as the visitor flies close.
 - What people say in the snow is `WINTER` in `people.js`; `{lights: '...'}` lines are for when the aurora is out.
 
+## Autumn and spring
+
+- `world.setAutumn(0..1)` and `world.setBlossom(0..1)` (read back: `world.autumn`, `world.blossom`): ramp them like the snow. Every tree turns in its own time. There is one set of leaves, so let one reach 0 before starting the other; either can be mixed with snow.
+- The colours are in `snow.js`, the falling leaves and petals in `autumn.js`. Foliage is whatever was built inside `B.leafy(() => {...})`; `kit.tree` does this by itself.
+- What people say is `AUTUMN` and `SPRING` in `people.js`; a `{clear: '...'}` line is kept for when there is no snow.
+
 ## Somebody's own island
 
 - `world.visitPocket({id: 'pocket', center, group, radius, heightAt, pieces: [{type, position, yaw}], shore?})` at the start and after every change; `null` when there is none. Callers (`callers.js`) come at 1, 4, 7 and 11 pieces, walk the lanes between 4.8 m tiles and talk about what they see. Ballast waits by `shore`.

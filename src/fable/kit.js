@@ -249,6 +249,7 @@ export function createKit(THREE) {
         this.nor.push(_n.x, _n.y, _n.z);
       }
       for (let i = 0; i < other.col.length; i++) this.col.push(other.col[i]);
+      const from = this.pos.length / 3 - P.length / 3; for (const [a, b] of other.leaves || []) this.leaves.push([a + from, b + from]);
       return this;
     }
     box(w, h, d, o) { return this.add(new THREE.BoxGeometry(w, h, d), o); }
@@ -297,6 +298,10 @@ export function createKit(THREE) {
       g.computeBoundingSphere();
       g.computeBoundingBox();
       g.userData.leaves = this.leaves;
+      // 0: not a leaf; otherwise a number of its own for each clump, so that every tree turns its own colour
+      const leaf = new Float32Array(this.pos.length / 3);
+      for (const [a, b] of this.leaves) leaf.fill(0.1 + 0.9 * hash2(Math.round(this.pos[a * 3] * 7), Math.round(this.pos[a * 3 + 2] * 7), 11), a, b);
+      g.setAttribute('leaf', new THREE.BufferAttribute(leaf, 1));
       return g;
     }
     build(material = materials.solid, { cast = true, receive = true } = {}) {

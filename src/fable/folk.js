@@ -3,7 +3,7 @@
 // whoever comes ashore, and if you stop beside one of them they will tell you something.
 // Six instanced meshes plus one speech bubble. Who they are and what they say: people.js.
 import { PAL, makeRng } from './kit.js';
-import { FOLK, ERRANDS, ALL_DONE, SAT_DOWN, SHOUTS, WINTER } from './people.js';
+import { FOLK, ERRANDS, ALL_DONE, SAT_DOWN, SHOUTS, WINTER, AUTUMN, SPRING } from './people.js';
 import { CALLERS, createCallers } from './callers.js';
 import { buildItem, buildInstrument } from './items.js';
 import { BEDTIME, GOODNIGHT, KETTLE, RUG, createPictures } from './bedtime.js';
@@ -145,7 +145,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   const visitor = new THREE.Vector3(), before = new THREE.Vector3();
   let seat = null, quip = null, kettle = -1; // where the visitor is sitting, what somebody is about to say about it, and how far the kettle has got
   let shout = 0, hush = 0; // hush: seconds during which whoever is nearest keeps their thoughts to themselves
-  let white = false, dusk = 0, morning = false; // whether the visitor has been here for a whole evening, and it is now the day after
+  let was4 = 0, dusk = 0, morning = false; // whether the visitor has been here for a whole evening, and it is now the day after
   let listening = true, hasVisitor = false, pace = 0, still = 0; // still: seconds the visitor has been standing, so nobody presses a parcel on a passer-by
   const tmp = new THREE.Vector3();
   const limb = new THREE.Matrix4(), armRot = new THREE.Matrix4();
@@ -275,9 +275,10 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   let bubbleOn = true;
   let talker = null, said = 0, held = 0, fade = 0;
   const snowed = () => kit.snow.level > 0.6;
+  const season = () => (snowed() ? 1 : kit.snow.leaves > 0.6 ? (kit.snow.blossom ? 3 : 2) : 0);
   function linesOf(p) {
     if (p.call) return callers.lines(p.call.stop, p.call.n);
-    const out = p.eve && p.eve.k > 0.5, night = kit.night.level, cold = (snowed() && WINTER[p.id]) || [];
+    const out = p.eve && p.eve.k > 0.5, night = kit.night.level, book = [null, WINTER, AUTUMN, SPRING][season()], cold = (book && book[p.id]) || [];
     const lights = cold.map((l) => l.lights).filter((l) => l && night > 0.9), snow = cold.filter((l) => typeof l === 'string');
     const own = (out ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.clear ? (snowed() ? null : l.clear) : l.night ? (night > 0.5 ? l.night : null) : l.after ? (morning ? l.after : null) : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
     return out ? [...lights, ...own, ...snow] : [...lights, ...snow, ...own]; // the sky first, then the weather, then everything else
@@ -522,10 +523,10 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       flying = pace > 8;
       still = pace < 0.6 ? still + dt : 0;
     }
-    const was = morning, cold = kit.snow.level < 0.3 ? 0 : kit.snow.level;
+    const was = morning, fallen = kit.snow.blossom ? 0 : kit.snow.leaves * 0.62, cold = Math.max(kit.snow.level, fallen) < 0.3 ? 0 : Math.max(kit.snow.level, fallen); // in autumn about half of them have their scarves on
     if (kit.night.level > 0.5) { dusk += dt; morning = false; } else if (kit.night.level < 0.3 && dusk > 20) morning = true;
     if (morning && !was) for (const p of people) { p.next = 0; p.said = false; } // so it is the first thing they say
-    if (snowed() !== white) { white = !white; for (const p of people) { p.next = 0; p.said = false; } if (talker) held = Math.max(held, 5); }
+    if (season() !== was4) { was4 = season(); for (const p of people) { p.next = 0; p.said = false; } if (talker) held = Math.max(held, 5); }
     for (let i = 0; i < n; i++) {
       const p = people[i];
       let want = p.yaw0 + Math.sin(t * 0.3 + p.ph) * 0.35, cheer = 0;

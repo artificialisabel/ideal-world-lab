@@ -34,6 +34,8 @@ if (q.get('night')) { // roughly Astra's Blue hour
 }
 
 if (q.get('snow')) { const t0 = performance.now(); world.setSnow(Number(q.get('snow'))); window.__survey = performance.now() - t0; console.log('survey ms', window.__survey); }
+if (q.get('autumn')) world.setAutumn(Number(q.get('autumn')));
+if (q.get('blossom')) world.setBlossom(Number(q.get('blossom')));
 
 const focus = q.get('focus') || 'haven';
 const isl = world.islands.find((i) => i.id === focus);
