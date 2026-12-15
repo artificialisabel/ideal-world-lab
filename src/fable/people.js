@@ -42,7 +42,9 @@ export const FOLK = [
   ['mill', -15.3, 7.9, { who: 'Solveig', child: 1, look: [-15, 30], say: ['I tied a letter to the tail. It\'s for whoever.', 'Mine\'s the teal one. It\'s the best one. That\'s not bragging, look at it.'] }],
   ['mill', 16.4, 2.8, { who: 'Abel', child: 1, look: [16, 30], say: ['If I let go it\'ll visit the Observatory. I\'m thinking about it.', 'Can your plane do a loop? Can you do it now?'] }],
   ['mill', -2.6, 17.5, { who: 'Yuki', child: 1, look: [-3, 40], say: ['Longest string on the island. I joined four together.', 'You have to let some out to make it go higher. Nobody believes me.'] }],
-  ['mill', -5.2, 1.6, { who: 'Halvard, miller', look: [-14, 8], say: ['Hear that? That\'s her turning easy. When she groans, I oil her.', 'Wind\'s free, so the flour\'s free. I did the sums twice.', { dark: 'I grind by feel with the beacon out. It\'s fine. It\'s mostly fine.' }] }],
+  ['mill', -4.26, -5.5, { who: 'Halvard, miller', look: [-8, 2], say: ['Hear that? That\'s her turning easy. When she groans, I oil her.', 'Wind\'s free, so the flour\'s free. I did the sums twice.', { dark: 'I grind by feel with the beacon out. It\'s fine. It\'s mostly fine.' }] }],
+  ['mill', -0.1, -9.0, { who: 'Nell, apprentice', look: [4, -14], child: 1, say: ['I\'m meant to be sweeping. I\'m watching the weather. It counts.', 'Duck when the sails go by. You don\'t need to. Everyone does.'] }],
+  ['mill', -5.2, 1.6, { who: 'Osric', look: [-14, 8], say: ['Stairs are round the side. Seventeen of them. I counted on the way down.', 'She was dark inside for years. Then somebody thought to prop the door.'] }],
   ['mill', 7.6, -3.4, { who: 'Petra', hat: 1, look: [12.4, -7.2], say: ['Another fortnight and it\'s ready. I said that a fortnight ago.', 'The red pinwheel squeaks. We all agreed to leave it.'] }],
   // --- Starfall Observatory ---
   ['observatory', -3.5, 12.0, { who: 'Ravi', look: [-2.6, 12.6], say: ['Have a look. If it\'s blurry, that\'s a cloud. If it\'s a whale, wave.', 'I named one after my grandmother. She says it\'s too bright.'] }],

@@ -64,7 +64,9 @@ triangles, using each island's `heightAt` as the reference height. So:
 
 - `people.js` is the cast: name, spot, optional stroll, and lines. Lines can be `{dark}` / `{lit}` for before and
   after that island's beacon burns. Add an entry and they exist.
-- `world.folk.speaking` is `{who, line, island, position}` while somebody is talking to the visitor (else `null`).
+- `world.folk.speaking` is `{id, who, line, island, position}` while somebody is talking to the visitor (else `null`).
   Set `world.folk.onSpeak = (s) => …` to hear each new line, for a chirp or a screen-reader caption.
+- `world.folk.setBubbleVisible(false)` hides the 3D bubble (photographs, captions); lines still arrive.
+  `id` (e.g. `haven-bertil`) is stable: it comes from the island and first name, so renaming someone changes it.
 - `world.garden` is the Common Garden's six empty beds: `{beds, front, right, yaw, size, center, island, place}`.
   Beds are soil-surface centres, far row first, left to right as seen from the front.

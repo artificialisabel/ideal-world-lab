@@ -81,12 +81,13 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       island,
       pos: new THREE.Vector3(def.x + x, def.topY + gy - (o.seat ? 0.02 : 0) + (a === 'cushion' ? 0.14 : 0), def.z + z),
       yaw0: look ? Math.atan2(look[0] - x, look[1] - z) : rng() * 6.28,
-      yaw: 0, s, seat: !!o.seat, hat: !!o.hat, ph: rng() * 6.28, hi: 0,
-      who: o.who || '', say: o.say || [], next: 0, greeter: !!o.greeter, met: false, wave: 0, pace: 0,
+      yaw: 0, s, seat: !!o.seat, hat: !!o.hat, child: !!o.child, ph: rng() * 6.28, hi: 0,
+      id: `${island}-${(o.who || 'someone').split(',')[0].toLowerCase().replace(/[^a-z]+/g, '-')}`, who: o.who || '', say: o.say || [], next: 0, greeter: !!o.greeter, met: false, wave: 0, pace: 0,
       walk: o.walk ? { pts: o.walk.map(([wx, wz]) => [wx, wz]), i: 1, dir: 1, rest: 2 + rng() * 4, isl, def } : null,
       cloth: rng.pick(CLOTHES), skin: rng.pick(SKIN), hair: rng.pick(HAIR),
     });
   }
+  people.forEach((p) => { if (p.child && p.hair === 0x9a9a9a) p.hair = 0x7a4a2a; }); // nobody here goes grey at seven
   people.forEach((p) => { p.yaw = p.yaw0; });
   const n = people.length;
 
@@ -162,15 +163,18 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
 
   const api = {
     group, count: n,
-    /** {who, line, island, position} while somebody is talking to the visitor, otherwise null. */
+    /** {id, who, line, island, position} while somebody is talking to the visitor, otherwise null. */
     speaking: null,
     /** Optional callback: called with the same object each time a new line is spoken (for sound or captions). */
     onSpeak: null,
-    people: people.map((p) => ({ island: p.island, who: p.who, position: p.pos })),
+    people: people.map((p) => ({ id: p.id, island: p.island, who: p.who, position: p.pos })),
+    /** Hide (or show) the 3D bubble, for photographs or when captions are on. `speaking` and `onSpeak` carry on. */
+    setBubbleVisible(v) { bubbleOn = !!v; if (!bubbleOn) bubble.visible = false; },
     setVisitor(v) { if (v) { visitor.copy(v); if (!hasVisitor) before.copy(v); hasVisitor = true; } else hasVisitor = false; },
     update,
   };
 
+  let bubbleOn = true;
   let talker = null, said = 0, held = 0, fade = 0;
   const linesOf = (p) => p.say.map((l) => (typeof l === 'string' ? l : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
   function speak(p) {
@@ -179,7 +183,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     const line = lines[p.next % lines.length];
     p.next += 1; said += 1; held = 0; p.said = true;
     draw(p.who, line);
-    api.speaking = { who: p.who, line, island: p.island, position: p.pos };
+    api.speaking = { id: p.id, who: p.who, line, island: p.island, position: p.pos };
     if (api.onSpeak) api.onSpeak(api.speaking);
   }
 
@@ -253,7 +257,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     if (best !== talker) { talker = best; said = 0; if (talker) speak(talker); else api.speaking = null; }
     else if (talker && (held += dt) > 7 && said < linesOf(talker).length) speak(talker);
     fade += ((talker ? 1 : 0) - fade) * Math.min(1, dt * (talker ? 9 : 6));
-    bubble.visible = fade > 0.02;
+    bubble.visible = bubbleOn && fade > 0.02;
     if (talker) bubble.position.set(talker.pos.x, talker.pos.y + (talker.hat ? 1.22 : 1.12) * talker.s + 0.1, talker.pos.z);
     bubble.material.opacity = Math.min(1, fade);
     const w = unit * (0.86 + 0.14 * fade);

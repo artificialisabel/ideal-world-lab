@@ -63,6 +63,10 @@ export const PLACES = [
   // --- Windward Mill ---
   { id: 'mill-windmill', island: 'mill', at: [-7.5, 8, 0.0], radius: 10, name: 'The Windward Mill',
     text: 'The wind is free, so the flour is free, so the bread is free. The miller checked the sums twice.', anchor: 'windmill' },
+  { id: 'mill-stones', island: 'mill', at: [-2.86, 6, -4.8], radius: 4, name: 'The Stone Floor',
+    text: 'The sails turn the shaft, the shaft turns the great wheel, the wheel turns the stones, and the stones turn Tuesday into bread. Hold your hand near the runner and you can feel the weather.' },
+  { id: 'mill-gallery', island: 'mill', at: [0.5, 6, -9.1], radius: 4, name: 'The Gallery',
+    text: 'The miller comes out here to ask the wind what it wants to do today. It has never once said nothing.' },
   { id: 'mill-bakery', island: 'mill', at: [7.2, 2, 5.6], radius: 5, name: 'The Dawn Bakery',
     text: 'First loaf goes to whoever looks like they need it. Nobody asks how the baker can tell.', anchor: 'bakery' },
   { id: 'mill-kites', island: 'mill', at: [6, 17, 3], radius: 8, name: 'The Kite Field',
