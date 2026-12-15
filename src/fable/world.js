@@ -168,6 +168,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   folk.setSeated = (id) => { setSeated(id); built.orchard.swingSeat.aboard = id === 'orchard-swing'; };
   const avatarLookAt = avatar.lookAt;
   avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); escort.setVisitor(p); dog.setVisitor(p); };
+  dog.dance = folk.dance;
   avatar.dance = folk.dance; // Fable keeps time with the harbour band
 
   avatar.lines = FABLE_LINES;

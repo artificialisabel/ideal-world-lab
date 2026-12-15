@@ -121,3 +121,5 @@ space and is live (the Orchard swing moves), `yaw` 0 looks towards −Z like the
 beside it. Call `world.folk.setSeated(id)` when the visitor sits and `setSeated(null)` when they get up: neighbours wave,
 somebody may say something (`people.js: SAT_DOWN`), the swing swings higher, and at the Teahouse the Host tells the
 kettle's story (`bedtime.js: KETTLE`).
+- A line written `{after: '…'}` is said first thing in the morning after a night the visitor was here for; `{n}` is then
+  last night's meteor count. Ballast dances if he is following you near the well while the band plays.

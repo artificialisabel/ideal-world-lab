@@ -123,6 +123,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const visitor = new THREE.Vector3(), before = new THREE.Vector3();
   let seat = null, quip = null, kettle = -1; // where the visitor is sitting, what somebody is about to say about it, and how far the kettle has got
+  let dusk = 0, morning = false; // whether the visitor has been here for a whole evening, and it is now the day after
   let listening = true, hasVisitor = false, pace = 0, still = 0; // still: seconds the visitor has been standing, so nobody presses a parcel on a passer-by
   const tmp = new THREE.Vector3();
   const limb = new THREE.Matrix4(), armRot = new THREE.Matrix4();
@@ -235,7 +236,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
 
   let bubbleOn = true;
   let talker = null, said = 0, held = 0, fade = 0;
-  const linesOf = (p) => (p.eve && p.eve.k > 0.5 ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.night ? (kit.night.level > 0.5 ? l.night : null) : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
+  const linesOf = (p) => (p.eve && p.eve.k > 0.5 ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.night ? (kit.night.level > 0.5 ? l.night : null) : l.after ? (morning ? l.after : null) : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
   function speak(p) {
     const lines = linesOf(p);
     if (!lines.length) return;
@@ -250,7 +251,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     else if (errands.length && errands.every((e) => e.state === 'done') && p.next % 3 === 2) line = ALL_DONE[p.next % 2];
     else if (carried && p.next % 2 === 0 && errands.some((e) => e.from === p.id && e.state === 'waiting')) line = 'Hands full? It\'ll keep. Come back when you\'ve dropped that off.';
     else line = lines[p.next % lines.length];
-    if (line.includes('{n}')) { const c = Math.max(1, meteors ? meteors.count : 1); line = line.replace(/\{n\}/g, c < 13 ? NUMBERS[c] : String(c)); line = line[0].toUpperCase() + line.slice(1); }
+    if (line.includes('{n}')) { const c = Math.max(1, meteors ? meteors.count || meteors.last : 1); line = line.replace(/\{n\}/g, c < 13 ? NUMBERS[c] : String(c)); line = line[0].toUpperCase() + line.slice(1); }
     p.next += 1; said += 1; held = 0; p.said = true;
     draw(p.who, line);
     api.speaking = { id: p.id, who: p.who, line, island: p.island, position: p.pos };
@@ -422,6 +423,9 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       flying = pace > 8;
       still = pace < 0.6 ? still + dt : 0;
     }
+    const was = morning;
+    if (kit.night.level > 0.5) { dusk += dt; morning = false; } else if (kit.night.level < 0.3 && dusk > 20) morning = true;
+    if (morning && !was) for (const p of people) { p.next = 0; p.said = false; } // so it is the first thing they say
     for (let i = 0; i < n; i++) {
       const p = people[i];
       let want = p.yaw0 + Math.sin(t * 0.3 + p.ph) * 0.35, cheer = 0;

@@ -38,7 +38,7 @@ export function createDog(kit, isles) {
 
   const visitor = new THREE.Vector3(), last = new THREE.Vector3(1e6, 0, 0);
   let seen = false, isle = null, state = 'wait', yaw = 0, speed = 0, gait = 0, rest = 0, sit = 1, lie = 0, joy = 0, pace = 0, trail = [];
-  const api = { group, position: group.position, name: 'Ballast', /** 'wait' by the jetty, or 'follow'. */ get state() { return state; }, get island() { return isle ? isle.id : null; }, setVisitor(v) { if (v) { visitor.copy(v); seen = true; } else seen = false; }, update };
+  const api = { group, position: group.position, name: 'Ballast', /** 'wait' by the jetty, or 'follow'. */ get state() { return state; }, get island() { return isle ? isle.id : null; }, /** the harbour band, {active, beat, position}: he can't help himself */ dance: null, setVisitor(v) { if (v) { visitor.copy(v); seen = true; } else seen = false; }, update };
 
   const settle = (i) => { // sit on the grass at the head of that island's jetty, facing whoever is coming
     isle = i; state = 'wait'; trail = []; speed = 0; sit = 1; lie = 0; joy = 0;
@@ -89,8 +89,10 @@ export function createDog(kit, isles) {
     const moving = Math.min(1, speed / 1.2), wantSit = state === 'wait' ? 1 : rest > 1.1 && rest < 14 ? 1 : 0, wantLie = state === 'follow' && rest >= 14 ? 1 : 0;
     sit += (wantSit - sit) * Math.min(1, dt * 6); lie += (wantLie - lie) * Math.min(1, dt * 3);
     gait += dt * (5 + speed * 2.6);
-    const run = Math.min(1, speed / 5), bob = moving * Math.abs(Math.sin(gait)) * (0.03 + run * 0.06), hop = joy > 0 && moving < 0.5 ? Math.abs(Math.sin(t * 9)) * 0.12 : 0;
-    group.rotation.y = yaw;
+    const run = Math.min(1, speed / 5), bob = moving * Math.abs(Math.sin(gait)) * (0.03 + run * 0.06), reel = api.dance && moving < 0.5 && state === 'follow' && Math.hypot(api.dance.position.x - group.position.x, api.dance.position.z - group.position.z) < 6.5 ? api.dance.active : 0;
+    const hop = reel ? reel * Math.abs(Math.sin(api.dance.beat * Math.PI)) * 0.2 : joy > 0 && moving < 0.5 ? Math.abs(Math.sin(t * 9)) * 0.12 : 0;
+    if (reel > 0.5) { sit += (0 - sit) * Math.min(1, dt * 12); lie += (0 - lie) * Math.min(1, dt * 12); }
+    group.rotation.y = yaw + reel * Math.sin(api.dance ? api.dance.beat * Math.PI / 4 : 0) * 0.9;
     rig.position.set(0, bob + hop - sit * 0.1 - lie * 0.24, -sit * 0.05);
     rig.rotation.x = -sit * 0.5 + moving * Math.sin(gait * 2) * 0.04;
     head.rotation.set(sit * 0.5 + lie * 0.25 + Math.sin(t * 0.9) * 0.05 * (1 - moving), Math.sin(t * 0.6) * 0.22 * (1 - moving), Math.max(0, Math.sin(t * 0.37)) ** 8 * 0.4 * (1 - moving));

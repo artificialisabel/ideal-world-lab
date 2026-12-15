@@ -13,10 +13,10 @@ export function createMeteors(kit, center) {
   });
   let next = 2;
   const api = {
-    group, /** the direction most of them fall in, as atan2(x, z) */ toward: 0.74, /** how many have fallen since it got dark */ count: 0, /** called with {count, big, position} as each one appears */ onFall: null,
+    group, /** the direction most of them fall in, as atan2(x, z) */ toward: 0.74, /** how many have fallen since it got dark */ count: 0, /** and how many fell last night */ last: 0, /** called with {count, big, position} as each one appears */ onFall: null,
     update(dt) {
       const k = kit.night.level; group.visible = k > 0.3;
-      if (k < 0.1) api.count = 0;
+      if (k < 0.1 && api.count) { api.last = api.count; api.count = 0; }
       if (k > 0.5 && (next -= dt) < 0) {
         next = 1.6 + rand() * 4.2; if (rand() < 0.2) next = 0.35; // now and then, two at once
         const s = pool.find((q) => q.age > q.life);
