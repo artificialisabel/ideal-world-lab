@@ -5,7 +5,7 @@ export function createSoundscape() {
   let band,context,master,hush,crunch,airVolume,rainVolume,motorVolume,motor
   const skatingTune=[392,493.88,587.33,659.25,783.99,0,587.33,493.88,440,523.25,659.25,587.33,493.88,392,0,0]
   let lastAnswer=-1,lastStroke=-1
-  let nextBird=0,nextIslandNote=0,nextFoot=0,nextChime=0,nextWhale=0
+  let nextDrop=0,nextBird=0,nextIslandNote=0,nextFoot=0,nextChime=0,nextWhale=0
   let active=false,paused=false,volume=.66,voices=0
   const glass=[],pad=[],scale=[261.63,329.63,392,440,523.25]
   const names=['haven','orchard','archive','mill','observatory']
@@ -125,6 +125,11 @@ export function createSoundscape() {
     const chord=finale?[1,1.25,1.5,2,2.5]:[1,1.5,2]
     chord.forEach((n,i)=>tone(pitch*n,context.currentTime+i*.19,2.35,.10/(1+i*.4),'sine',pitch*n,(i-1)*.15))
   }
+  function rainbow(){
+    if(!context)return
+    const notes=[261.63,329.63,392,523.25,659.25,783.99,1046.5]
+    notes.forEach((pitch,i)=>tone(pitch,context.currentTime+.164*i,3.2,.083-i*.006,'sine',pitch,(i-3)*.22))
+  }
   function update(speed,flying,env={}) {
     if(!context||!active||paused)return
     const now=context.currentTime,near=Math.max(0,1-(env.distance||0)/86),region=env.island||'haven'
@@ -154,7 +159,14 @@ export function createSoundscape() {
     motor.frequency.setTargetAtTime(39+speed*1.4,now,.22)
     motorVolume.gain.setTargetAtTime(flying?.013+speed*.00055:0,now,.3)
     airVolume.gain.setTargetAtTime((.07+speed*.0037)*(1-.50*snow),now,.45)
-    rainVolume.gain.setTargetAtTime(region==='archive'?.020*near*(1-snow):0,now,.8)
+    const shower=env.shower||0
+    rainVolume.gain.setTargetAtTime((region==='archive'?.020*near*(1-snow):0)+shower*.047,now,.52)
+    if(shower>.05&&now>nextDrop){
+      const pitch=490+Math.random()*670
+      const pan=Math.max(-1,Math.min(1,env.showerPan+(Math.random()-.5)*.74))
+      tone(pitch,now,.048+Math.random()*.096,.019*shower,'sine',pitch*1.63,pan)
+      nextDrop=now+.039+Math.random()*.15
+    }
     const lit=env.lit||[]
     pad.forEach((gain,i)=>gain.gain.setTargetAtTime(lit.includes(names[i])?(names[i]===region?.009:.0032):0,now,1.6))
     if(env.skateBeat!=null){
@@ -207,5 +219,5 @@ export function createSoundscape() {
   }
   function suspend(value){if(value)band?.fade();paused=value;mix()}
   function setVolume(value){volume=Math.max(0,Math.min(1,value));mix()}
-  return {pauseBand:()=>band?.fade(),enable,rustle,bark,greet,chime,meteor,update,suspend,setVolume}
+  return {pauseBand:()=>band?.fade(),enable,rainbow,rustle,bark,greet,chime,meteor,update,suspend,setVolume}
 }

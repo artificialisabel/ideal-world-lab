@@ -2,6 +2,7 @@ import './app/style.css'
 import './app/cover.css'
 import { fillIcons, icon, wings } from './app/icons.js'
 import { winterGuide, inviteMayor } from './app/winter-guide.js'
+import { rainAction } from './astra/rain-walk.js'
 import { bySnowId } from './app/snowfolk.js'
 import { seasonPanel } from './app/season-panel.js'
 import { seasons, seasonById } from './app/seasons.js'
@@ -60,7 +61,7 @@ const paperEdition=entryParams.get('view')==='atlas'
 let preview=entryParams.get('island')
 if(location.hash==='#snowfolk'&&!paperEdition)log.season='winter'
 const initialSeason=seasons.find(s=>'#'+s.id===location.hash)
-const outingSeasons={skate:'winter',aurora:'winter',ducks:'spring',leaves:'autumn',fireflies:'summer'}
+const outingSeasons={drizzle:'spring',skate:'winter',aurora:'winter',ducks:'spring',leaves:'autumn',fireflies:'summer'}
 const linkedTrip=()=>Object.hasOwn(outingSeasons,location.hash.slice(1))?location.hash.slice(1):null
 const initialTrip=linkedTrip()
 if((initialSeason||initialTrip)&&!paperEdition){
@@ -244,9 +245,13 @@ function frame(state,marker,sceneMode,walk,bearings) {
       return site&&here.distanceTo(site.position)<site.radius*1.3
     }
     const whale=sim?.world.whale
+    const shower=isWalk&&!modal&&sim?.world.drizzle
+    const raining=shower&&(shower.state==='waiting'||shower.state==='following')
     sound.update(isFlight?state.speed:0,isFlight&&!modal,{
       dance:!modal && (isWalk || isFlight || sailing || mode==='photo') ? sim?.world.dance : null,
       bandDistance:sim && here.distanceTo(sim.world.dance.position),score:bandRequest,
+      shower:raining?Math.max(0,1-here.distanceTo(shower.position)/16)*(.6+.4*shower.rain):0,
+      showerPan:raining?sim.panFor(shower.position):0,
       whaleChoir:whale?.listening,whalePan:whale?.listening>.1 ? sim.panFor(whale.position) : 0,
       aurora:isFlight&&!modal?sim?.world.aurora.touch:0,snow:sim?.snow,island,lit:log.lit,night:isStars||sim?.skyIndex===2,distance:isStars||sceneMode==='cover'?12:Math.hypot(here.x-p.x,here.z-p.z),
       skating:isWalk&&walk.skating,skateBeat:isWalk&&!modal&&walk.skating?walk.figure?.beat:null,
@@ -270,7 +275,8 @@ function frame(state,marker,sceneMode,walk,bearings) {
       els['shore-eye'].lastElementChild.textContent=walk.firstPerson?'Follow view':'Eye level'
     }
     const previous=shoreNearby
-    shoreNearby=walk.goTo==='snowfolk'||walk.goTo==='fireflies'||walk.watchingLights?null:walk.near
+    const rain=rainAction(walk,sim.world.drizzle)
+    shoreNearby=walk.rainWalk||walk.goTo==='west-lawn'||walk.goTo==='snowfolk'||walk.goTo==='fireflies'||walk.watchingLights?null:walk.near
     const pier=sim.world.landingPads.find(p=>p.id===walk.id)?.shore
     const kettle=walk.seated?.id==='teahouse'
     const listening = kettle || (walk.near?.id==='archive-bedtime' && sim.world.bedtime.active)
@@ -297,6 +303,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
       sim.snow>.6 && (walk.snowFriend===friend||(!walk.near && friend.position.distanceTo(walk.pos)<3.1))
     const drawing=sim.world.fireflies.drawing
     const showLights=drawing&&sim.elapsed>=sketchAt&&!shoreNearby&&!walk.goTo&&!walk.figure&&!kettle&&!walk.dancing&&!walk.firstPerson&&!closeFriend
+    if(rain)shoreNearby=rain
     if(showLights)shoreNearby={id:'firefly-sketch'}
     if(closeFriend)shoreNearby={id:'winter-friend',friend,ready:friend.made===1}
     if(walk.figure)shoreNearby={id:'stop-skating'}
@@ -311,10 +318,11 @@ function frame(state,marker,sceneMode,walk,bearings) {
     if(shoreNearby || walk.seated)els['flight-hint'].hidden=true
     if(shoreNearby){
       const glyph=els['shore-interact'].firstElementChild
-      const type=showLights?'camera':closeFriend?'snow':'book'
+      const type=rain?rain.glyph:showLights?'camera':closeFriend?'snow':'book'
       if(glyph.dataset.icon!==type){glyph.dataset.icon=type;glyph.innerHTML=icon(type,17)}
     }
-    if(showLights)els['shore-prompt'].textContent='Save postcard'
+    if(rain)els['shore-prompt'].textContent=rain.label
+    else if(showLights)els['shore-prompt'].textContent='Save postcard'
     else if(closeFriend)els['shore-prompt'].textContent=friend.made<1?'Add a scoop of snow':'Say hello'
     else if(shoreNearby)els['shore-prompt'].textContent=walk.figure?'Stop skating':listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
     return
@@ -963,6 +971,9 @@ function walkToVisit(island,id) {
   if(id==='snowfolk'){
     sim.shore.meetSnow()
     hint('Walking to '+sim.shore.snowman().name.replace(/^The /,'the '),2700)
+  }else if(id==='drizzle'){
+    sim.shore.outing(id)
+    hint('Watch for a little cloud on the west lawn.',12000)
   }else if(id==='fireflies'){
     sim.shore.outing(id)
     hint('Walking to the west lawn. Stand still and watch the fireflies.',10800)
@@ -1079,6 +1090,16 @@ function offerSkating(before){
   else $('.sheet-actions').prepend(button)
 }
 function readDiscovery(p) {
+  if(p.id==='meet-cloud'||p.id==='heart-walk'){
+    sim.shore.rainStep(p.id)
+    if(p.id==='heart-walk')hint('Walk in any direction to leave the trail.',3500)
+    return
+  }
+  if(p.id==='rainbow-card'||p.id==='flower-card'){
+    const title=p.id==='rainbow-card'?'Drizzle’s rainbow':'A heart on the west lawn'
+    saveCard(els['shore-interact'],()=>sim.takePostcard(title))
+    return
+  }
   if(p.id==='firefly-sketch'){
     if(sim.world.fireflies.drawing)saveCard(els['shore-interact'])
     return
@@ -1393,6 +1414,20 @@ if(paperEdition){
     if(!log.sound||modal||mode!=='shore')return
     const distance=sim.shore.state.pos.distanceTo(position)
     if(distance<22)sound.rustle(leaves,1-distance/22,sim.panFor(position))
+  }
+  sim.world.greatBook.onTurn=({near})=>{
+    if(near&&log.sound&&!modal&&mode==='shore')sound.rustle(true,.64,-.14)
+  }
+  sim.world.drizzle.onFollow=()=>{
+    if(modal||mode!=='shore')return
+    if(log.sound)sound.chime(523.25)
+    showNotice('Drizzle is following you. Walk to grow flowers.',4300)
+  }
+  sim.world.drizzle.onRainbow=({flowers})=>{
+    if(modal||mode!=='shore')return
+    if(log.sound)sound.rainbow()
+    if(sim.shore.state.rainWalk)sim.shore.state.rainWalk.rainbow=0
+    showNotice('Drizzle left a rainbow. '+flowers+' flowers are in bloom.',3500)
   }
   sim.world.fireflies.onDrawing=name=>{
     sketchAt=sim.elapsed+2.25

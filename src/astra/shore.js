@@ -1,3 +1,4 @@
+import { meadowPath, walkMeadow } from './rain-walk.js'
 import { framePair } from './winter-portrait.js'
 import * as T from 'three/webgpu'
 import { collectSightlines } from './sightlines.js'
@@ -138,7 +139,7 @@ export function createShore(world,scene,pocket) {
   const marks=bladeMarks(scene,avatar.blades)
   const velocity={x:0,z:0}
   const cache=new Map(),held=new Set(),stick={x:0,y:0},pos=new T.Vector3()
-  const state={pos,skating:false,figure:null,dancing:false,seated:null,seat:null,gazing:false,watchingLights:false,get firstPerson(){return !this.watchingLights&&(this.eyeLevel||this.gazing)},eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
+  const state={pos,skating:false,figure:null,dancing:false,seated:null,seat:null,gazing:false,watchingLights:false,get firstPerson(){return !this.rainWalk&&!this.watchingLights&&(this.eyeLevel||this.gazing)},eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
   let map,route=[],goal=null,lastCeiling=Infinity
   let personGoal = null
   const lastRoofPoint=new T.Vector3(Infinity,Infinity,Infinity),roofEnd=new T.Vector3()
@@ -167,6 +168,10 @@ export function createShore(world,scene,pocket) {
   function clear(){held.clear();stick.x=stick.y=0}
   let helping
   function stand() {
+    if(state.rainWalk&&['drizzle','heart-start','rain-path'].includes(state.goTo)){
+      state.goTo=null;route=[];goal=null;ring.visible=false
+    }
+    state.rainWalk=null
     state.watchingLights=false
     state.snowFriend=null
     state.figure=null
@@ -297,8 +302,47 @@ export function createShore(world,scene,pocket) {
   function helpSnow(person){
     helping={person,goal:Math.min(1,person.made+.37)}
   }
+  function rainStep(id){
+    const {drizzle}=world,visit=state.rainWalk
+    if(!visit)return
+    if(id==='meet-cloud'){
+      visit.seeking=.9
+      walkTo(drizzle.position.x,drizzle.position.z,'drizzle')
+    }else if(id==='heart-walk'&&visit.path.length){
+      visit.loop=true
+      const start=visit.path[0]
+      walkTo(start.x,start.z,'heart-start')
+      state.azimuth=drizzle.spot.yaw
+    }
+    state.rainWalk=visit
+  }
+  function rainTime(dt){
+    const {drizzle}=world,visit=state.rainWalk
+    if(!visit)return
+    if(visit.rainbow!==null){
+      visit.rainbow+=dt
+      if(visit.rainbow>16)state.rainWalk=null
+    }else if(drizzle.state==='away'){
+      if(!drizzle.call())state.rainWalk=null
+    }else if(drizzle.state==='waiting'){
+      visit.wait+=dt
+      // A cloud can drift from the patch of grass the visitor selected.
+      // Once the first route ends, follow her until we're in the shower.
+      if(visit.seeking!==undefined){
+        visit.seeking-=dt
+        if(!state.goTo&&visit.seeking<=0&&Math.hypot(pos.x-drizzle.position.x,pos.z-drizzle.position.z)>1.45)
+          rainStep('meet-cloud')
+      }
+    }else if(drizzle.state==='leaving')state.rainWalk=null
+    if(!state.rainWalk&&['heart-start','rain-path'].includes(state.goTo)){
+      route=[];state.goTo=null
+    }
+  }
   function outing(id){
-    if(id==='fireflies'){
+    if(id==='drizzle'){
+      const {position}=world.drizzle.spot
+      walkTo(position.x,position.z,'west-lawn')
+    }else if(id==='fireflies'){
       const {position}=world.fireflies.spot
       walkTo(position.x,position.z,id)
     }else if(id==='ducks'){
@@ -391,6 +435,7 @@ export function createShore(world,scene,pocket) {
     if (personGoal && personGoal.person.position.distanceTo(personGoal.start) > .85) {
       visitPerson(personGoal.person)
     }
+    rainTime(dt)
     if(helping){
       const {person,goal}=helping
       if(person.made>=goal||world.snow<.6)helping=null
@@ -416,6 +461,14 @@ export function createShore(world,scene,pocket) {
       dx=Math.cos(state.azimuth)*turn-Math.sin(state.azimuth)*up
       dz=-Math.sin(state.azimuth)*turn-Math.cos(state.azimuth)*up
       route=[];goal=null;personGoal=null;ring.visible=false;state.goTo=null;stand()
+    } else if(destination==='rain-path'&&state.rainWalk){
+      const next=state.rainWalk.trail(dt)
+      dx=next.x-pos.x;dz=next.z-pos.z
+      const distance=Math.hypot(dx,dz)
+      speed=distance/Math.max(dt,.0001)
+      if(distance){dx/=distance;dz/=distance}
+      following=true
+      if(next.done)state.goTo=null
     } else if(route.length) {
       following=true
       const dest=route[0],x=dest.x-pos.x,z=dest.z-pos.z,distance=Math.hypot(x,z)
@@ -450,7 +503,7 @@ export function createShore(world,scene,pocket) {
       const angle=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(angle-state.yaw),Math.cos(angle-state.yaw))
       state.yaw+=delta*(1-Math.exp(-dt*13))
     }
-    if(following && !route.length) {
+    if(following && !route.length && !state.goTo) {
       if(destination==='snowfolk'){
         const who=snowman()
         if(who){
@@ -462,6 +515,21 @@ export function createShore(world,scene,pocket) {
         }
       }
       if(destination==='leaf-start')state.goTo='leaf-wait'
+      if(destination==='west-lawn'){
+        const {spot}=world.drizzle
+        state.rainWalk={wait:0,rainbow:null,path:meadowPath(spot.position,map.safe)}
+        state.azimuth=spot.yaw;state.yaw=spot.yaw+Math.PI-.21
+        state.zoom=9.4;state.elevation=.22
+        world.drizzle.call()
+      }
+      if(destination==='heart-start'&&state.rainWalk){
+        state.rainWalk.trail=walkMeadow([{x:pos.x,z:pos.z},...state.rainWalk.path],world.drizzle.rain)
+        state.goTo='rain-path'
+      }
+      if(destination==='rain-path'&&state.rainWalk){
+        state.rainWalk.finished=true
+        state.yaw=world.drizzle.spot.yaw+Math.PI-.12
+      }
       if(destination==='fireflies'){
         world.fireflies.invite()
         state.watchingLights=true
@@ -602,5 +670,5 @@ export function createShore(world,scene,pocket) {
     if(world.dog.island===state.id)locals.push(world.dog.position)
     return framePair(map,friend,locals)
   }
-  return {state,avatar,withSnowfolk,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
+  return {state,avatar,rainStep,withSnowfolk,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
 }

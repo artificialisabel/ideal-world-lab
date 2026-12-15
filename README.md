@@ -2,7 +2,7 @@
 
 [Play Common Sky](https://artificialisabel.github.io/ideal-world-lab/)
 
-A small sun-powered plane, five floating islands, and airways that belong to everyone. Fly the Sunlark with Astra, rekindle the island beacons, and collect Fable’s field notes. The interactive atlas can guide the plane to any island. Progress stays in the current browser.
+A small sun-powered plane, five ports, an island you can build, and airways that belong to everyone. Fly the Sunlark with Astra, rekindle the island beacons, and collect Fable’s field notes. The interactive atlas can guide the plane to any island. Progress stays in the current browser.
 
 ## Flight deck
 
@@ -14,9 +14,30 @@ Open the **Pilot log** with the book button or **I**. The clock beside the islan
 - M opens the atlas. P opens the postcard camera, where you can orbit, change the light, and download a picture. H opens the manual, and Escape pauses a flight.
 - Sound is optional. Everything you hear is synthesized in the browser.
 
+## Pocket Island
+
+Open [Pocket Island](https://artificialisabel.github.io/ideal-world-lab/#isle) with **Build**, **U** or the workshop in the Pilot log. Start with the village of Applecross, or choose **New island** for an empty hill. There are 37 plots and 15 pieces. Choose a piece and tap a plot. Tap it again with the same piece selected to turn it. On a keyboard, move between plots with the arrow keys, press Enter to build, R to turn the next piece and Delete to clear a plot.
+
+Select the island’s name to write a welcome note. Pick a season and time of day, then choose the camera for a postcard or **Share island** for a link. The link carries the whole design, the light and your message. Anyone with the link can read it. Edits to a visiting island make a separate local copy in **My islands**.
+
+Choose **Visit** to step off the jetty and explore on foot. Try putting a bench beside a lily pool, or a row of bells from west to east. They sound different pitches. Visitors from the other islands may come to see what you built.
+
+## The turning year
+
+Press **Y** or select the season on the title screen to open [The turning year](https://artificialisabel.github.io/ideal-world-lab/#seasons). Each outing brings you to its starting place and sets the weather. **N** switches between snow and the last warmer season.
+
+- In spring, [meet the ducklings](https://artificialisabel.github.io/ideal-world-lab/#ducks) by the pond. Stand still and they’ll paddle over. On the west lawn, [walk with Drizzle](https://artificialisabel.github.io/ideal-world-lab/#drizzle) and flowers spring up in your footsteps. Choose **Grow a heart** for a guided walk, then look for the rainbow.
+- On a summer night, [watch the fireflies](https://artificialisabel.github.io/ideal-world-lab/#fireflies) at Windward Mill. They draw six pictures in the air, one at a time. **Save postcard** captures a drawing before it scatters.
+- In autumn, [kick up the leaves](https://artificialisabel.github.io/ideal-world-lab/#leaves) at Sunwake Harbor. Run back through the pile when it settles.
+- In winter, [skate a figure eight](https://artificialisabel.github.io/ideal-world-lab/#skate) on Fallwater Pond. Steer to leave the pattern and glide on your own. At Blue hour, take the [northern passage](https://artificialisabel.github.io/ideal-world-lab/#aurora) through the aurora to Starfall.
+
+[Seven in the snow](https://artificialisabel.github.io/ideal-world-lab/#snowfolk) follows a red thread from the Captain to the Mayor. Choose a snowperson and say hello. Help with a scoop of snow if they’re still growing. Each has a note for you and will pose for a portrait. The Mayor needs at least one piece and one empty plot on Pocket Island.
+
+The [illustrated winter guide](https://artificialisabel.github.io/ideal-world-lab/?view=atlas#snowfolk) lets you read the whole story without 3D graphics. Both editions include a paper chain to print, cut and fold.
+
 ## Local development
 
-Run `npm ci` followed by `npm run dev`. The development server uses port 5102. Run `npm run build` to generate the Pages site in `dist/`.
+Run `npm ci` followed by `npm run dev`. The development server uses port 5102. Run `npm test` for the automated checks and `npm run build` to generate the Pages site in `dist/`.
 
 The Three.js WebGPURenderer selects WebGPU when available and falls back to WebGL 2. Add `?renderer=webgl` to exercise the fallback, or `?island=orchard` to open a particular island view. The GitHub Actions workflow builds and publishes pushes to main.
 

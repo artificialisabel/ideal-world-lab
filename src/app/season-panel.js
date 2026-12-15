@@ -41,6 +41,7 @@ export function seasonPanel({sheet,current,choose,outing,guide}){
   const cards=seasons.map(({id,label,line},i)=>`<button class="season-card" data-season="${id}" aria-pressed="${current===id}">
     ${woodcut(i)}<span><b>${label}</b><small>${line}</small></span>${current===id?icon('check',18):''}</button>`).join('')
   const visits=[
+    ['drizzle','rain','Walk with Drizzle','A spring shower at the Harbor'],
     ['ducks','flower','Meet the ducklings','Spring at Fallwater Pond'],
     ['fireflies','spark','Watch the fireflies','Summer night at Windward Mill'],
     ['leaves','leaf','Kick up the leaves','Autumn in Sunwake Harbor'],

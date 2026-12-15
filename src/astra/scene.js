@@ -4,6 +4,7 @@ import { createPocketIsland } from './pocket-island.js'
 import { pocketStudio } from './pocket-studio.js'
 import { createKiteField } from './kites.js'
 import { createChimeStage } from './chimes.js'
+import { rainCamera } from './rain-walk.js'
 import * as T from 'three/webgpu'
 import { createWorld } from '../fable/world.js'
 import { createAircraft } from './aircraft.js'
@@ -252,13 +253,14 @@ export async function openScene(host, options) {
       target.lerp(world.dance.position,.70)
       target.y=world.dance.position.y+.97
     }
+    const rain=s.rainWalk&&rainCamera(s,world.drizzle,target,camera.aspect)
     const indoorBoom=s.dancing ? 24 : Math.max(2.65,shore.headroom(target)*1.38-.75)
-    const boom=Math.min(indoorBoom,s.zoom*(width/height<.9?(s.dancing?1.53:s.figure?1.45:1.16):1))
-    const elevation = s.dancing && width/height<.9 ? Math.min(1.24,s.elevation+.30) : s.elevation
+    const boom=rain?.zoom??Math.min(indoorBoom,s.zoom*(width/height<.9?(s.dancing?1.53:s.figure?1.45:1.16):1))
+    const elevation = rain?rain.elevation:s.dancing && width/height<.9 ? Math.min(1.24,s.elevation+.30) : s.elevation
     const horizontal=Math.cos(elevation)*boom
     desired.set(Math.sin(s.azimuth)*horizontal,Math.sin(elevation)*boom,Math.cos(s.azimuth)*horizontal).add(target)
     eye.copy(desired)
-    let clear=s.dancing ? boom : shore.cameraDistance(target,desired)
+    let clear=s.dancing||rain ? boom : shore.cameraDistance(target,desired)
     if(clear<boom-.02)eye.lerpVectors(target,desired,Math.max(.45,clear-.24)/boom)
     if(clear<1.45){
       // A narrow trunk or pier post can block the center of the boom. Look
@@ -288,6 +290,7 @@ export async function openScene(host, options) {
     landing=null;mode='flight';flight.plot(id);updateProjection();dirty=true
   }
   function setEyeLevel(value){
+    if(shore.state.rainWalk)shore.stand()
     shore.state.watchingLights=false;shore.state.gazing=false;shore.state.eyeLevel=value;dirty=true;updateProjection()
     if(mode==='shore')shoreCamera(0,true)
   }
@@ -629,7 +632,8 @@ export async function openScene(host, options) {
     if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
     shore.drawTracks(elapsed,mode==='shore')
     walkingLight()
-    world.folk.setListening(mode==='shore' && !shore.state.watchingLights && !shore.state.dancing && !shore.state.figure && !shore.state.snowFriend && shore.state.goTo!=='dance')
+    world.folk.setListening(mode==='shore' && !shore.state.watchingLights && !shore.state.rainWalk && !shore.state.dancing && !shore.state.figure && !shore.state.snowFriend && shore.state.goTo!=='dance')
+    world.drizzle.tracing=mode==='shore'&&shore.state.goTo==='rain-path'
     world.update(paused?0:dt,elapsed)
     pocket.update(elapsed)
     if(shore.state.seated)shore.syncSeat()
@@ -723,7 +727,7 @@ export async function openScene(host, options) {
       dog.position.copy(dogAt);dog.rotation.y=yaw
     }
   }
-  async function takePostcard() {
+  async function takePostcard(shoreTitle) {
     const lightDrawing=mode==='shore'&&world.fireflies.drawing
     await document.fonts.ready
     const kite=kiteField?.active
@@ -737,7 +741,7 @@ export async function openScene(host, options) {
     c.drawImage(renderer.domElement,border,border,w-border*2,h)
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
     const p=ports[kite?'mill':mode==='ferry'?ferry.state.from:mode==='shore'||photoFrom==='shore'?shore.state.id:state.nearest]
-    const watching=!kite && mode==='stars',title=winterPose&&!kite?'Astra and '+shore.state.snowFriend.name.replace(/^The /,'the '):lightDrawing?'Fireflies draw '+lightDrawing+' · '+p.name:kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.id==='pocket'?pocket.island.name:p.name
+    const watching=!kite && mode==='stars',title=mode==='shore'&&shoreTitle?shoreTitle:winterPose&&!kite?'Astra and '+shore.state.snowFriend.name.replace(/^The /,'the '):lightDrawing?'Fireflies draw '+lightDrawing+' · '+p.name:kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.id==='pocket'?pocket.island.name:p.name
     c.fillText(title,border,border+h+62,w-2*border-235)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
     c.fillText(festival&&!kite?'COMMON SKY  /  FIVE-ISLAND LANTERN FESTIVAL':watching?'COMMON SKY  /  STARFALL OBSERVATORY':'COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)
