@@ -65,7 +65,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
   const parts = [cloud, rain, rings, blooms, stems, tops, panels, poles, bow]; let ready = 0; cloud.scale.setScalar(0.0001); bow.scale.setScalar(0.0001);
   cloud.traverse((o) => { o.frustumCulled = false; }); bow.frustumCulled = false; for (const o of parts) o.visible = true;
   blooms.onBeforeRender = rain.onBeforeRender = (_r, _s, cam) => { if (cam.isPerspectiveCamera) { eye.setFromMatrixPosition(cam.matrixWorld); ready++; } };
-  let wait = 14, size = 0, clock = 0, shine = 0, hello = Math.floor(Math.random() * HELLO.length), blink = 3, called = false;
+  let wait = 14, size = 0, clock = 0, shine = 0, hello = Math.floor(Math.random() * HELLO.length), blink = 3, called = false, visiting = false;
   const open = (x, z, y) => { const g = groundNear(x, z, y); return g !== null && snow.topAt(x, z) < g + 0.35 && snow.leafAt(x, z) < g; };
 
   function arrive(v) { // a patch of grass under open sky, a few steps from the visitor
@@ -91,6 +91,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
     /** how much rain she has left, 0..1 */ rain: 1, /** how many flowers are out */ flowers: 0,
     /** Set while the visitor draws a pattern: she keeps right overhead and the flowers come up in a narrow, close line. */ tracing: false,
     /** called when she takes a liking to the visitor */ onFollow: null, /** called with {position, flowers} as the rainbow comes out */ onRainbow: null,
+    /** where Gerald is (world), and whether she is with him */ uncle: null, get visiting() { return visiting && api.state === 'following'; },
     /** Is the weather right for her? */
     get possible() { return kit.night.level < 0.45 && snow.level < 0.15 && (snow.blossom || snow.leaves < 0.2); },
     /** Ask for rain: she comes straight away, if it is a spring or summer day. Returns whether she will. */
@@ -115,7 +116,9 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
         if (!here) leave();
         else {
           goal.set(v.x, Math.max(floor + HIGH, Math.min(floor + 9, floorUnder(v.x, v.z) + 1.3)), v.z);
-          if (size > 0.9) api.rain = Math.max(0, api.rain - dt / SHOWER);
+          const uncle = api.uncle && Math.hypot(api.uncle.x - pos.x, api.uncle.z - pos.z) < 7.5;
+          if (uncle !== visiting) { visiting = uncle; if (uncle) folk.remark('archive-noor', 'He gave her some of his! Did you SEE?'); }
+          if (size > 0.9) api.rain = uncle ? Math.min(1, api.rain + dt / 7) : Math.max(0, api.rain - dt / SHOWER); // Gerald tops her up
           if (api.rain === 0) {
             bow.position.set(pos.x, floor - 0.3, pos.z); bow.rotation.y = Math.atan2(eye.x - pos.x, eye.z - pos.z); shine = 16;
             if (api.onRainbow) api.onRainbow({ position: bow.position, flowers: api.flowers }); leave();

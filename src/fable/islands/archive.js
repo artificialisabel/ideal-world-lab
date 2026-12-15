@@ -573,9 +573,10 @@ export function buildArchive(kit, def) {
   group.add(W.build(winMat, { cast: false, receive: true }));
 
   let litTarget = 0, litK = 0;
+  const gerald = { cloud, under: false, niece: false, polite: 0 }; let dip = 0; // is somebody standing under him, is Drizzle visiting; how much of his rain he is holding back
   const _col = new THREE.Color();
   return {
-    group, heightAt, edgeAt: isl.edgeAt,
+    group, heightAt, edgeAt: isl.edgeAt, gerald,
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {
@@ -589,19 +590,23 @@ export function buildArchive(kit, def) {
       rainbowMat.opacity = litK * (0.5 + 0.06 * Math.sin(t * 0.8));
       fallTex.offset.y = (t * 0.55) % 1;
       cloud.position.x = cloudHome.x + Math.sin(t * 0.17) * 0.5;
-      cloud.position.y = cloudHome.y + Math.sin(t * 0.4) * 0.25;
+      cloud.position.y = cloudHome.y + Math.sin(t * 0.4) * 0.25 - dip * 4;
+      dip += ((gerald.niece ? 1 : 0) - dip) * Math.min(1, dt * 0.8);
       // when it snows everywhere else, Gerald tries it too: fat slow flakes instead of rain
       const cold = Math.min(1, Math.max(0, kit.snow.level * 2 - 0.8));
       fell += dt * (1 - 0.84 * cold);
       const wide = 1 + cold * 1.9, tall = 1 - cold * 0.82;
       ripples.visible = cold < 0.5;
+      let held = 0;
       for (let i = 0; i < RAIN_N; i++) {
         const d = drops[i];
         const f = (fell * d.sp + d.ph) % 1, sway = cold * 0.45;
-        _m4.makeScale(wide, tall, wide).setPosition(d.x + f * 0.5 + Math.sin(t * 1.1 + i) * sway, rainTop - f * rainH, d.z + Math.cos(t * 0.8 + i * 2) * sway);
+        if (f < d.f) d.off = gerald.under; // it's being polite: what is already falling lands, and no more sets out
+        d.f = f; if (d.off) { held++; _m4.makeScale(0, 0, 0); rain.setMatrixAt(i, _m4); continue; }
+        _m4.makeScale(wide, tall, wide).setPosition(d.x + f * 0.5 + Math.sin(t * 1.1 + i) * sway, rainTop - dip * 4 - f * (rainH - dip * 4), d.z + Math.cos(t * 0.8 + i * 2) * sway);
         rain.setMatrixAt(i, _m4);
       }
-      rain.instanceMatrix.needsUpdate = true;
+      rain.instanceMatrix.needsUpdate = true; gerald.polite = held / RAIN_N; if (gerald.polite > 0.9) ripples.visible = false;
       for (let i = 0; i < rip.length; i++) {
         const r = rip[i];
         const f = (t * 0.6 + r.ph) % 1;
