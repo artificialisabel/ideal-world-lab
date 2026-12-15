@@ -526,3 +526,5 @@ dialog.star-dialog { width:min(745px,calc(100vw - 28px)); }
 .shore-ferry { position:absolute; top:68px; right:var(--side); }
 .transit-pin { position:absolute; z-index:1; transform:translate(-50%,-50%); display:grid; place-items:center; width:26px; height:25px; border:1px solid #62877a; background:#f1ead5; color:#365f54; border-radius:50%; }
 @media(max-width:650px){.shore-ferry{top:54px;right:12px}.transit-pin{width:22px;height:21px}}
+#pair-photo { position:absolute; top:24px; left:50%; transform:translateX(-50%); }
+#pair-photo[aria-pressed="true"] { background:#25483e; color:#fff9ed; }

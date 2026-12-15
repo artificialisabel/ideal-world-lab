@@ -20,6 +20,14 @@ import { byId, chartIsland, ports, gridRef } from '../app/places.js'
 const clamp = T.MathUtils.clamp
 
 export async function openScene(host, options) {
+  // The signs are drawn to canvas once, including on a cold first visit.
+  // Start font requests alongside GPU initialization, with a fallback for
+  // unavailable fonts so a poor connection cannot strand the loading screen.
+  const signFaces=['italic 40px "Instrument Serif"','40px "Instrument Serif"','600 20px "DM Sans"']
+  const signFonts = Promise.race([
+    Promise.allSettled(signFaces.map(face=>document.fonts?.load(face))),
+    new Promise(resolve=>setTimeout(resolve,2500)),
+  ])
   const forced = new URLSearchParams(location.search).get('renderer') === 'webgl'
   const make = forceWebGL => new T.WebGPURenderer({antialias:true,alpha:false,forceWebGL,powerPreference:'high-performance'})
   let renderer=make(forced)
@@ -43,6 +51,7 @@ export async function openScene(host, options) {
   const sky=createSky(scene),constellation=createConstellation(scene),aurora=createAurora(scene)
   let activeChart=options.chart||firstChart,watchFrom='cover',watchSky=0,watchAz=0,watchEl=0,watchZoom=1
   constellation.set(activeChart)
+  await signFonts
   const world=createWorld({THREE:T,scene,renderer})
   scene.add(world.group)
   paintWallChart(world.starChartFrame,activeChart)
@@ -51,6 +60,24 @@ export async function openScene(host, options) {
   const plane=createAircraft()
   scene.add(plane.group)
   const shore=createShore(world,scene)
+  // A warm circle of light follows the walker. Keep the light in the scene
+  // across presets so the renderer can reuse its pipelines.
+  const lamp = new T.PointLight(0xffddae,0,5.3,1.65)
+  scene.add(lamp)
+  let pairPortrait=false
+  function walkingLight() {
+    const portrait = mode==='photo' && photoFrom==='shore' && !festival
+    const bright = sky.preset===2 ? 1 : sky.preset===1 ? .43 : 0
+    lamp.intensity = (mode==='shore' || portrait) ? bright * (portrait ? 5.4 : 2.75) : 0
+    if (!lamp.intensity) return
+    if (portrait) {
+      lamp.position.copy(camera.position).sub(photoTarget).normalize().multiplyScalar(1.95).add(photoTarget)
+      lamp.position.y+=1.12
+    } else {
+      const s=shore.state
+      lamp.position.set(s.pos.x-Math.sin(s.yaw)*.62,s.pos.y+2.45,s.pos.z-Math.cos(s.yaw)*.62)
+    }
+  }
   shore.state.eyeLevel=options.log.eyeLevel
   const post=createSkyPost(world,plane,shore.avatar)
   post.sync(options.log)
@@ -294,16 +321,27 @@ export async function openScene(host, options) {
     smoothCamera=false;chaseCamera(0);smoothCamera=true;lastHud=-1
   }
   function showCover(id) {trails.stop();resetView();shore.exit();plane.setParked(false);landing=null;mode='cover';preview=id;paused=false;flight.clear();updateProjection();lastHud=-1}
+  function dogNearby() {
+    const dog=world.dog
+    return dog.island===shore.state.id && dog.position.distanceTo(shore.state.pos)<3
+  }
+  function composePortrait(together) {
+    pairPortrait = together && dogNearby()
+    photoTarget.copy(shore.state.pos)
+    if(pairPortrait)photoTarget.lerp(world.dog.position,.5)
+    photoTarget.y+=pairPortrait ? .85 : .98
+    const portrait=shore.portrait(photoTarget,pairPortrait?world.dog.position:null,camera.aspect,post.boxes[shore.state.id])
+    photoDist=portrait.distance;photoAz=portrait.azimuth;photoEl=portrait.elevation
+    shore.avatar.group.rotation.y=photoAz-Math.PI-.18
+    dirty=true
+  }
   function openPhoto() {
     if(mode!=='flight'&&mode!=='shore') return
     resetView();photoFrom=mode;mode='photo';flight.clear();shore.clear()
     if(photoFrom==='shore'){
       shore.avatar.group.visible=true
-      photoTarget.copy(shore.state.pos);photoTarget.y+=.98
-      const portrait=shore.portrait(photoTarget)
-      photoDist=portrait.distance;photoAz=portrait.azimuth;photoEl=portrait.elevation
-      shore.avatar.group.rotation.y=photoAz-Math.PI-.18
       updateProjection()
+      composePortrait(false)
       return
     }
     const place=byId[state.nearest]
@@ -326,6 +364,7 @@ export async function openScene(host, options) {
     sky.applySky(2);updateProjection();postcardCamera();camera.position.copy(eye);camera.lookAt(target)
   }
   function closePhoto() {
+    pairPortrait=false
     if(festival){sky.applySky(festivalSky);festival=false}
     mode=photoFrom;updateProjection();dirty=true
     if(mode==='shore')shoreCamera(0,true)
@@ -452,8 +491,8 @@ export async function openScene(host, options) {
     const raw=previous?(now-previous)/1000:.016
     const dt=Math.min(raw,.10);previous=now
     if(document.hidden)return
-    if(chimes.active){chimes.draw(renderer,dt);return}
-    if(garden.active){garden.draw(renderer, dt);return}
+    if(chimes.active){lamp.intensity=0;chimes.draw(renderer,dt);return}
+    if(garden.active){lamp.intensity=0;garden.draw(renderer, dt);return}
     if(paused&&!dirty)return
     dirty=false
     if(!paused&&quality==='auto'&&elapsed>3) {
@@ -479,7 +518,9 @@ export async function openScene(host, options) {
       postcardCamera();camera.position.copy(eye);camera.lookAt(target)
     }
     if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
+    walkingLight()
     world.update(paused?0:dt,elapsed)
+    if(mode==='photo' && pairPortrait && !festival) world.dog.group.rotation.y=photoAz+.16
     if(world.avatar?.lookAt) world.avatar.lookAt(mode==='ferry'?ferry.state.position:mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.state.pos:plane.group.position)
     sky.update(elapsed,camera);constellation.update(elapsed,camera,sky.preset===2,mode==='stars')
     aurora.update(elapsed,camera,sky.preset===2&&options.log.lit.length===5,reduced)
@@ -576,7 +617,7 @@ export async function openScene(host, options) {
       filename:'Common Sky — '+title.replace(/[\/:*?"<>|]/g,'-')+'.png'}
 
   }
-  return {chimes,garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
+  return {dogNearby,composePortrait,chimes,garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
     preview(id){preview=id},cycleSky(){return setSky((sky.preset+1)%skies.length)},
     get photoIsland(){return festival?'haven':photoFrom==='shore'?shore.state.id:photoFrom==='ferry'?ferry.state.from:state.nearest},
     get skyName(){return skies[sky.preset].name},get skyIndex(){return sky.preset},

@@ -298,35 +298,56 @@ export function createShore(world,scene) {
   }
   function zoom(factor){state.zoom=clamp(state.zoom*factor,4.2,16)}
 
-  // Try the shoulders first. A center ray alone can miss a sign across the
-  // visor or put the near edge of a roof through one side of the frame.
-  function portrait(target) {
+  // Check visibility from the visor, shoulders and boots. With Ballast,
+  // look across the line between both friends, leaving room for his ears.
+  function portrait(target, dog=null, aspect=1, mailbox=null) {
     const point = new T.Vector3(), eye = new T.Vector3()
-    const preferred = state.yaw + Math.PI
+    const preferred = dog ? Math.atan2(dog.x-pos.x,dog.z-pos.z) + Math.PI*.5 : state.yaw + Math.PI
+    const ideal = dog ? Math.max(4.38,(dog.distanceTo(pos)+1.62)/(.78*aspect)) : 4.38
+    const locals = world.folk.people.filter(p=>p.island===state.id && p.position.distanceTo(target)<ideal+1)
+    if(mailbox)locals.push({position:mailbox})
+    const silhouette = [[1.55,-.4],[1.55,.4],[1.55,0],[1.83,0],[.94,0],[.94,-.46],[.94,.46],[.18,-.25],[.18,.25]]
+    const paws = [[1.07,0],[.98,-.26],[.98,.26],[.75,0],[.62,-.24],[.62,.24],[.32,0]]
     let best, score = -Infinity
-    for (const offset of [.35,-.35,0,.76,-.76,1.2,-1.2,1.75,-1.75,2.4,-2.4,Math.PI]) {
+    const angles = dog ? [0,Math.PI,.3,-.3,Math.PI-.3,Math.PI+.3,.66,-.66,Math.PI-.66,Math.PI+.66,1,-1,Math.PI-1,Math.PI+1] :
+      [.35,-.35,0,.76,-.76,1.2,-1.2,1.75,-1.75,2.4,-2.4,Math.PI]
+    for (const offset of angles) {
       const azimuth = preferred + offset
       const x = Math.sin(azimuth), z = Math.cos(azimuth)
-      for (const elevation of [.16,.4,.67]) {
+      const penalty = dog ? Math.abs(Math.sin(offset)) : Math.abs(offset)*.35
+      for (const elevation of [.16,.39,.63,.89]) {
         const direction = new T.Vector3(x * Math.cos(elevation),Math.sin(elevation),z * Math.cos(elevation))
-        eye.copy(target).addScaledVector(direction, 4.38)
+        eye.copy(target).addScaledVector(direction, ideal)
         const distance = Math.max(.2, map.cameraDistance(target,eye) - .38)
-        if (distance <= 1.4 && score > 0) continue
+        let value = distance - penalty - elevation * 2.6
+        if (value <= score) continue
         eye.copy(target).addScaledVector(direction, distance)
-        let clear = true
-        for (const [height, side] of [[1.55,-.48],[1.55,.48],[.94,0],[.94,-.51],[.94,.51],[.18,-.31],[.18,.31]]) {
-          point.set(pos.x + z * side, pos.y + height, pos.z - x * side)
-          if (map.cameraDistance(point, eye) < point.distanceTo(eye) - .06) {
-            clear = false
-            break
+        // People and their belongings move independently of the ground mesh.
+        // Penalize figures between the lens and either subject in screen space.
+        for (const {position} of locals) {
+          const dx=position.x-target.x, dz=position.z-target.z
+          const along=dx*x+dz*z, across=Math.abs(dx*z-dz*x)
+          const fraction=along/(distance*Math.cos(elevation))
+          if(fraction<-.25||fraction>1.13||target.y+fraction*distance*Math.sin(elevation)>position.y+1.88)continue
+          const width=(dog ? dog.distanceTo(pos)*.5+.65 : .64)*Math.max(.1,1-fraction)
+          if(across<width+.67)value-=fraction>0 ? ideal+2 : 1.85
+        }
+        if (value <= score) continue
+        const blocked=(origin,points)=>{
+          let count=0
+          for(const [height,side] of points) {
+            point.set(origin.x+z*side,origin.y+height,origin.z-x*side)
+            if(map.cameraDistance(point,eye)<point.distanceTo(eye)-.05)count++
           }
+          return count
         }
-        const value = distance - Math.abs(offset) * .35 - elevation * 2.65 - (clear ? 0 : 5)
+        const misses=blocked(pos,silhouette)+(dog ? 2*blocked(dog,paws) : 0)
+        if(misses)value-=ideal+1+misses
         if (value > score) {
-          best = { azimuth, elevation, distance: Math.max(1.6, distance) }
-          score = value
+          best = {azimuth,elevation,distance:Math.max(1.6,distance)}
+          score=value
         }
-        if (clear && distance >= 3.9 && Math.abs(offset) < .5 && elevation < .2) return best
+        if(score>ideal-1.08)return best
       }
     }
     return best

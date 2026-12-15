@@ -55,6 +55,7 @@ document.addEventListener('pointerdown',unlockSound,true)
 document.addEventListener('keydown',unlockSound,true)
 const coarse=matchMedia('(pointer:coarse)').matches
 function click(id,fn){els[id].addEventListener('click',fn)}
+let dogIsland = null
 let lastSpeech = null
 function listen(greeting) {
   if (mode !== 'shore' || modal || greeting === lastSpeech) return
@@ -171,6 +172,11 @@ function frame(state,marker,sceneMode,walk,bearings) {
   }
   if(mode==='shore'&&sceneMode==='shore') {
     listen(sim.world.folk.speaking)
+    const dog=sim.world.dog
+    if (!modal && dog.island===walk.id && dog.state==='follow' && dogIsland!==walk.id) {
+      dogIsland=walk.id
+      sound.bark()
+    }
     if(els['shore-eye'].getAttribute('aria-pressed')!==String(log.eyeLevel)){
       els['shore-eye'].setAttribute('aria-pressed',String(log.eyeLevel))
       els['shore-eye'].lastElementChild.textContent=log.eyeLevel?'Follow view':'Eye level'
@@ -539,10 +545,22 @@ function festival(){
   }
   closePanel();clearTimeout(noteTimer)
   if(mode==='landing')sim.finishLanding()
-  sim.openFestival();setMode('photo');els['sky-cycle'].hidden=true
+  els['pair-photo'].hidden=true;sim.openFestival();setMode('photo');els['sky-cycle'].hidden=true
   els['deck-place'].textContent='Lantern festival';els['deck-description'].textContent='Five-island lookout'
 }
-function enterPhoto() {els['sky-cycle'].hidden=false;if(!sim || !['flight','shore'].includes(mode))return;setMode('photo');sim.openPhoto();els['sky-label'].textContent=sim.skyName}
+function enterPhoto() {
+  if(!sim || !['flight','shore'].includes(mode))return
+  els.notice.hidden=true
+  els['sky-cycle'].hidden=false
+  els['pair-photo'].hidden=mode!=='shore'||!sim.dogNearby()
+  els['pair-photo'].setAttribute('aria-pressed','false')
+  setMode('photo');sim.openPhoto();els['sky-label'].textContent=sim.skyName
+}
+click('pair-photo',()=>{
+  const together=els['pair-photo'].getAttribute('aria-pressed')!=='true'
+  els['pair-photo'].setAttribute('aria-pressed',String(together))
+  sim.composePortrait(together)
+})
 function leavePhoto() {
   if(mode!=='photo')return
   setMode(sim.closePhoto());resetHud();els['sky-cycle'].hidden=false
@@ -662,6 +680,7 @@ function land(id,visit=null) {
   els['landing-label'].textContent='Landing at '+ports[id].name
 }
 function arrived(id,resumed=false) {
+  dogIsland=null
   setMode('shore');locationBar(id)
   els['shore-name'].textContent=ports[id].name
   els['shore-grid'].textContent=gridRef(ports[id].x,ports[id].z)

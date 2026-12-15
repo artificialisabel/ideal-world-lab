@@ -1,4 +1,5 @@
 const paths = {
+  paw: '<ellipse cx="4" cy="10" rx="1.6" ry="2.4"/><ellipse cx="9" cy="5.5" rx="1.6" ry="2.4"/><ellipse cx="15" cy="5.5" rx="1.6" ry="2.4"/><ellipse cx="20" cy="10" rx="1.6" ry="2.4"/><path d="M5 18c0-2 5-7 7-7s7 5 7 7c0 5-5 2-7 2s-7 3-7-2Z"/>',
   music: '<path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="2.6"/><ellipse cx="17.5" cy="14.5" rx="3.5" ry="2.6"/>',
   stop: '<rect x="5" y="5" width="14" height="14" rx="1"/>',
   undo: '<path d="m8 5-6 6 6 6m-6-6h13a6 6 0 0 1 6 6v2"/>',

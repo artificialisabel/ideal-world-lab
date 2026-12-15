@@ -7,7 +7,7 @@ function random(seed) {
 export const skies = [
   { id: 'morning', name: 'Morning light', colors: ['#7faeba','#a1cfd3','#c4ded8','#94cedd','#61adc9','#438aa8'], fog: '#bbd6d3', sun: '#ffedc8', light: 2.12, sky: '#eaf4ed', ground: '#a6a290', cloud: '#fffbed' },
   { id: 'sunset', name: 'Apricot dusk', colors: ['#a5a6bb','#cec2c5','#ffd5aa','#efbdac','#b5a5bc','#717eaa'], fog: '#ead1c4', sun: '#ffcf96', light: 1.82, sky: '#f5d8ca', ground: '#95899f', cloud: '#ffd4bb' },
-  { id: 'night', name: 'Blue hour', colors: ['#475d73','#5e7689','#a6b4b8','#778e9f','#3d587c','#203451'], fog: '#788e9e', sun: '#dceafa', light: .98, sky: '#c1d6ee', ground: '#687b87', cloud: '#adbdd8' },
+  { id: 'night', name: 'Blue hour', colors: ['#475d73','#5e7689','#a6b4b8','#778e9f','#3d587c','#203451'], fog: '#788e9e', sun: '#dceafa', light: .61, sky: '#bdcfee', ground: '#687b87', cloud: '#919ec2' },
 ]
 
 export function createSky(scene) {
@@ -41,6 +41,7 @@ export function createSky(scene) {
   const textures = []
   const loader = new T.TextureLoader()
   const nightMat=new T.MeshBasicMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false})
+  nightMat.color.setHex(0xc1cdeb)
   const nightDome=new T.Mesh(new T.SphereGeometry(618,72,48),nightMat)
   nightDome.visible=false;nightDome.renderOrder=-92;group.add(nightDome)
   let nightLoading=false,nightReady=false,moonLoading=false,moonReady=false
@@ -124,7 +125,7 @@ export function createSky(scene) {
     scene.fog.color.set(s.fog)
     sun.color.set(s.sun);sun.intensity=s.light
     hemi.color.set(s.sky);hemi.groundColor.set(s.ground)
-    hemi.intensity = 1.25
+    hemi.intensity = index === 2 ? .93 : 1.25
     billows.forEach(({mesh})=>mesh.material.color.set(s.cloud))
     if(index===2){loadNight();loadMoon()}
     moon.visible=index===2&&moonReady;disk.visible=!moon.visible

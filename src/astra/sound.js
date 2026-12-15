@@ -71,6 +71,14 @@ export function createSoundscape() {
     tone(voice, lastGreeting, .16, .026, 'sine', voice * 1.09)
     tone(voice * 1.25, lastGreeting + .115, .29, .021, 'sine', voice * 1.2)
   }
+  function bark() {
+    if (!active || !context || paused) return
+    const t = context.currentTime
+    for (const [delay, pitch] of [[0,337],[.18,297]]) {
+      tone(pitch,t+delay,.145,.037,'triangle',pitch*.51,.22)
+      tone(pitch*1.63,t+delay,.082,.015,'sine',pitch*1.3,.22)
+    }
+  }
   function chime(pitch,finale=false) {
     if(!context)return
     const chord=finale?[1,1.25,1.5,2,2.5]:[1,1.5,2]
@@ -115,5 +123,5 @@ export function createSoundscape() {
   }
   function suspend(value){paused=value;mix()}
   function setVolume(value){volume=Math.max(0,Math.min(1,value));mix()}
-  return {enable,greet,chime,update,suspend,setVolume}
+  return {enable,bark,greet,chime,update,suspend,setVolume}
 }
