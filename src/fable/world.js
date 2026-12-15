@@ -30,6 +30,7 @@ import { createAutumn } from './autumn.js';
 import { createPastimes } from './pastimes.js';
 import { createFireflies } from './fireflies.js';
 import { createDrizzle } from './drizzle.js';
+import { createFish } from './fish.js';
 import { createAurora } from './aurora.js';
 import { createSnowballs } from './snowballs.js';
 import { createWinter } from './winter.js';
@@ -282,8 +283,10 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   const pastimes = createPastimes(kit, home);
   pastimes.pond = ponds[0].center;
   group.add(pastimes.group);
+  const fish = createFish(kit, ponds[0].center);
+  group.add(fish.group);
   { const was = new THREE.Vector3(); let pace = 0;
-    updaters.push((dt, t) => { if (guest && dt > 0) { const v = Math.hypot(guest.x - was.x, guest.z - was.z) / dt; pace += (Math.min(9, v) - pace) * Math.min(1, dt * 6); was.copy(guest); } pastimes.update(dt, t, guest, pace, dog.state === 'follow' ? dog.position : null); fireflies.update(dt, t, guest, pace, !!folk.speaking); }); }
+    updaters.push((dt, t) => { if (guest && dt > 0) { const v = Math.hypot(guest.x - was.x, guest.z - was.z) / dt; pace += (Math.min(9, v) - pace) * Math.min(1, dt * 6); was.copy(guest); } pastimes.update(dt, t, guest, pace, dog.state === 'follow' ? dog.position : null); fireflies.update(dt, t, guest, pace, !!folk.speaking); fish.update(dt, t, guest, pace); }); }
 
   const groundNear = (x, z, y) => { let best = null; for (const i of home) if (Math.hypot(x - i.center.x, z - i.center.z) < i.radius * 1.5 && i.isGround(x, z)) { const h = i.heightAt(x, z); if (Math.abs(h - y) < 2.6) best = h; } return best; }; // the ground within a step or two of height y
   const fireflies = createFireflies(kit, groundNear, () => lookDown());
