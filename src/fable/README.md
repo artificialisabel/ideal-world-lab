@@ -143,6 +143,7 @@ kettle's story (`bedtime.js: KETTLE`).
 - `world.setAutumn(0..1)` and `world.setBlossom(0..1)` (read back: `world.autumn`, `world.blossom`): ramp them like the snow. Every tree turns in its own time. There is one set of leaves, so let one reach 0 before starting the other; either can be mixed with snow.
 - The colours are in `snow.js`, the falling leaves and petals in `autumn.js`. Foliage is whatever was built inside `B.leafy(() => {...})`; `kit.tree` does this by itself.
 - What people say is `AUTUMN` and `SPRING` in `people.js`; a `{clear: '...'}` line is kept for when there is no snow.
+- `world.pastimes` (`pastimes.js`): `piles`, four leaf piles that fly up when somebody runs (or Ballast trots) through them, with `onLeaves = ({position}) => {}`; and in spring a duck with five ducklings on the Harbor pond.
 
 ## Somebody's own island
 

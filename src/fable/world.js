@@ -27,6 +27,7 @@ import { createLanterns } from './lanterns.js';
 import { createEscort } from './escort.js';
 import { addUnderSecrets } from './under.js';
 import { createAutumn } from './autumn.js';
+import { createPastimes } from './pastimes.js';
 import { createAurora } from './aurora.js';
 import { createSnowballs } from './snowballs.js';
 import { createWinter } from './winter.js';
@@ -276,6 +277,12 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   group.add(autumn.group);
   updaters.push((dt, t) => autumn.update(dt, t, guest));
 
+  const pastimes = createPastimes(kit, home);
+  pastimes.pond = ponds[0].center;
+  group.add(pastimes.group);
+  { const was = new THREE.Vector3(); let pace = 0;
+    updaters.push((dt, t) => { if (guest && dt > 0) { const v = Math.hypot(guest.x - was.x, guest.z - was.z) / dt; pace += (Math.min(9, v) - pace) * Math.min(1, dt * 6); was.copy(guest); } pastimes.update(dt, t, guest, pace, dog.state === 'follow' ? dog.position : null); }); }
+
   // Northern lights, on snowy nights.
   const aurora = createAurora(kit);
   aurora.dance = folk.dance;
@@ -286,7 +293,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   const lookDown = () => { if (kit.snow.ready) return; kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], airy); for (const e of extras.values()) kit.snow.survey([e.root], airy, e); };
   let nightSet = null;
   return {
-    ponds, snowfolk: winter.snowfolk, aurora, snowballs,
+    ponds, snowfolk: winter.snowfolk, aurora, snowballs, pastimes,
     groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, seats: sitting.seats, meteors, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
