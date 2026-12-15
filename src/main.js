@@ -1,6 +1,8 @@
 import './app/style.css'
 import './app/cover.css'
 import { fillIcons, icon, wings } from './app/icons.js'
+import { pocketPanel } from './app/pocket-panel.js'
+import { pocketBook, readPocket } from './app/pocket.js'
 import { places, byId, ports, chartIsland, loadLog, saveLog, refreshLog, placeNumber, gridRef } from './app/places.js'
 import { showAtlas } from './app/atlas.js'
 import { createAlbum,downloadImage } from './app/postcard-album.js'
@@ -33,6 +35,7 @@ const els=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.
 fillIcons()
 $('.brand-mark').innerHTML=wings
 const log=loadLog(), sound=createSoundscape()
+const pockets=pocketBook(readPocket(location.hash))
 function requestedMusic() {
   const tune=log.playOwn && loadTune()
   return tune && tune.beats!==blank ? tune.beats : null
@@ -286,11 +289,14 @@ function frame(state,marker,sceneMode,walk,bearings) {
     const distance=state.pos.distanceTo(place.position)
     if(distance<place.radius && distance<dd){dd=distance;flyby=place}
   }
+  if(sim && !near && state.pos.distanceTo(sim.pocket.island.center)<38){
+    flyby={id:'pocket',name:'Pocket Island'}
+  }
   if(flyby?.secret&&!log.discoveries.includes(flyby.id)){
     log.discoveries.push(flyby.id);saveLog(log);sound.chime(byId[flyby.island].pitch*.5)
     showNotice('New sighting · '+flyby.name,3300)
   }
-  els['land-open'].lastElementChild.textContent=flyby?.id==='obs-teahouse'?'Land at Teahouse':cargo&&state.nearest===cargo.to?'Deliver':'Land'
+  els['land-open'].lastElementChild.textContent=flyby?.id==='pocket'?'Land on Pocket Island':flyby?.id==='obs-teahouse'?'Land at Teahouse':cargo&&state.nearest===cargo.to?'Deliver':'Land'
   const nearState=(near||flyby?.id||'')+String(log.lit.includes(near))
   if(lastNear!==nearState) {
     lastNear=nearState;els.approach.hidden=!near&&!flyby
@@ -502,6 +508,27 @@ click('shore-dance',()=>{
   if(sim.shore.state.dancing)sim.shore.state.dancing=false
   else afterDark()
 })
+function openPocket(){
+  if(!sim)return
+  openPanel('pocket','','isle-dialog')
+  const before=sim.shore.state.id==='pocket'?sim.snapshot():null
+  const oldPlan=pockets.design.plan
+  const finish=pocketPanel(els['panel-inner'],{
+    book:pockets,studio:sim.studio,build:sim.buildPocket,close:closePanel,sound,hour:sim.skyIndex,
+    land:()=>land('pocket'),
+    changed(){
+      if(location.hash.startsWith('#isle='))history.replaceState(null,'',location.pathname+location.search+'#isle')
+    },
+  })
+  cleanup=()=>{
+    finish()
+    if(before?.mode==='shore'){
+      if(oldPlan!==pockets.design.plan)sim.shore.restore(before)
+      els['shore-name'].textContent=pockets.design.name
+    }
+  }
+}
+click('pocket-open',openPocket)
 function goSkating(){
   if(!sim)return
   if(!log.snow)toggleSnow()
@@ -509,7 +536,7 @@ function goSkating(){
 }
 function pilotLog() {
   showPilotLog({sheet,log,openGarden,seedCount:library.packets().length,locations:sim?.world.places||PLACES,canFly:!!sim,
-    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
+    openReading:()=>readingRoom(),openEvening:afterDark,openKite,goSkating,openPocket,openChimes:()=>openChimes(),openIslanders:()=>islanders(),met:peopleMet(log),openBook:journal,openPost:()=>postOffice.open(),openTrails:()=>workshop.trails(),
     openFestival:festival,openAlbum:()=>album.open(),openFerry:()=>timetable(currentIsland()),openStars:watchStars,read:readDiscovery})
   mountOfflineControl($('.sheet'))
 }
@@ -587,7 +614,7 @@ function flightManual() {
   const rows=coarse?[
     ['Turn and change altitude',['Drag stick']],['Fly faster',['Hold wind button']],['Automatic navigation',['Follow course']],['Plot a destination',['Field atlas']],['Light a nearby beacon',['Light beacon']],
   ]:[
-    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / pilot log',['M','I']],['Postcard camera',['P']],['Sit / stand on foot',['X']],['Land / take off',['L']],['Snowfall',['N']],['Pause',['Esc']],
+    ['Turn left / right',['A','D']],['Climb / descend',['W','S']],['Boost',['Shift']],['Hover / cruise',['Space']],['Follow course / take control',['G']],['Light beacon / read note',['E']],['Field atlas / pilot log',['M','I']],['Postcard camera',['P']],['Sit / stand on foot',['X']],['Land / take off',['L']],['Build an island',['U']],['Snowfall',['N']],['Pause',['Esc']],
   ]
   sheet('manual','Flight manual','<p>Pilot the Sunlark with Astra. Approach each island’s beacon and light it to collect a page of the field atlas.</p><ul class="manual-list">'+rows.map(([label,keys])=>'<li><span>'+label+'</span><span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></li>').join('')+'</ul><p class="smallprint">'+(coarse?'You can also drag directly across the sky to steer.':'Arrow keys also steer the plane. Drag across the sky for mouse steering.')+' Choose “Fly here” in the atlas for a guided approach, or “Visit on foot” to land. Ashore, use WASD or click a path to walk. Drag to look around, press V for an eye-level view, and press J for the island notebook.</p><div class="sheet-actions"><button class="primary" id="manual-done">'+(mode==='cover'&&sim?resumeLabel():'Got it')+icon('arrow',15)+'</button></div>')
   $('#manual-done').onclick=mode==='cover'&&sim?beginDefault:closePanel
@@ -736,6 +763,7 @@ document.addEventListener('keydown',e=>{
   }
   if((mode==='flight'||mode==='shore')&&flightKeys.has(e.code)) {e.preventDefault();(mode==='shore'?sim.shore:sim.flight).held.add(e.code);return}
   if(e.repeat)return
+  if(e.code==='KeyU'&&sim){e.preventDefault();openPocket();return}
   if(e.code==='KeyN'&&sim){e.preventDefault();toggleSnow();return}
   if(e.code==='KeyI'){e.preventDefault();pilotLog();return}
   if(e.code==='KeyM'){e.preventDefault();atlas();return}
@@ -819,7 +847,7 @@ function land(id,visit=null) {
 function arrived(id,resumed=false) {
   dogIsland=null
   setMode('shore');locationBar(id)
-  els['shore-name'].textContent=ports[id].name
+  els['shore-name'].textContent=id==='pocket'?pockets.design.name:ports[id].name
   els['shore-grid'].textContent=gridRef(ports[id].x,ports[id].z)
   shoreCount()
   els.viewport.focus({preventScroll:true})
@@ -851,6 +879,10 @@ function walkToVisit(island,id) {
   }
 }
 function shoreCount() {
+  if(sim.shore.state.id==='pocket'){
+    els['shore-count'].textContent='Pocket Island'
+    return
+  }
   if(sim.shore.state.id==='teahouse'){
     els['shore-count'].textContent='Above the clouds'
     return
@@ -869,6 +901,14 @@ function journal(id) {
   locals.id = 'journal-people'
   locals.innerHTML = icon('speech',15) + (sim ? ' Islanders &amp; errands' : ' Island greetings')
   locals.onclick = () => islanders(id)
+  if(id==='pocket'){
+    sheet('journal','Pocket Island','<p class="sheet-overline" id="village-name"></p><p class="discovery-quote" id="village-note"></p><div class="sheet-actions"><button class="primary" id="edit-village">'+icon('home',16)+' Build &amp; share</button></div>')
+    $('#village-name').textContent=pockets.design.name
+    $('#village-note').textContent=pockets.design.note||'Leave a welcome note for the next visitor.'
+    $('#edit-village').onclick=openPocket
+    offerSeats(id)
+    return
+  }
   if (id === 'teahouse') {
     sheet('journal','Cloudtop Teahouse','<p>Through the moon gate, someone keeps the kettle warm. Try the brass chimes beside the pavilion.</p>' +
       '<div class="sheet-actions"><button id="chime-walk" class="primary">Walk to the chimes ' + icon('arrow',14) + '</button></div>')
@@ -925,6 +965,8 @@ function offerSkating(before){
   else $('.sheet-actions').prepend(button)
 }
 function readDiscovery(p) {
+  if(p.id==='pocket'){openPocket();return}
+  if(p.id==='pocket-bell'){sound.chime(p.pitch);showNotice(log.sound?'The bell rings over '+pockets.design.name+'.':'Turn sound on to hear the bell.');return}
   if(p.id==='stop-skating'){sim.shore.stand();return}
   if(p.id==='kettle-story'){
     const book=books.find(b=>b.id==='kettle')
@@ -1092,6 +1134,7 @@ postOffice=createPostOffice({log,sim:()=>sim,mode:()=>mode,sheet,close:closePane
 postalStatus()
 click('post-open',()=>postOffice.open());click('shore-mail',localPost)
 click('land-open',()=>{
+  if(flyby?.id==='pocket'){land('pocket');return}
   if(flyby?.id==='obs-teahouse'){land('teahouse');return}
   const id=sim.flight.state.nearest,p=parcelById[log.cargo]
   land(id,p?.to===id?p.recipient:null)
@@ -1115,6 +1158,14 @@ click('take-off',depart);click('shore-pause',pause);click('shore-photo',enterPho
 click('journal-open',()=>journal(sim.shore.state.id))
 click('shore-interact',()=>{if(shoreNearby)readDiscovery(shoreNearby)})
 window.addEventListener('hashchange',()=>{
+  const island=readPocket(location.hash)
+  if(island){
+    if(modal==='pocket')closePanel()
+    pockets.visit(island)
+    sim?.buildPocket(island)
+    if(sim&&mode==='shore'&&sim.shore.state.id==='pocket')sim.shore.enter('pocket')
+    openPocket()
+  }else if(location.hash==='#isle')openPocket()
   if(guestBook&&modal==='reading')closePanel()
   guestBook=readBookLink(location.hash)
   if(guestTune&&modal==='chimes')closePanel()
@@ -1177,6 +1228,7 @@ function recoverGraphics(stage){
   illustrated('The graphics device disconnected. Your journey is saved in the illustrated atlas.')
 }
 function illustrated(status) {
+  els['pocket-open'].hidden=true
   document.body.dataset.edition='atlas'
   els['help-open'].title='Atlas guide (H)';els['help-open'].setAttribute('aria-label','Atlas guide')
   els['cover-ferry'].textContent='Pilot log'
@@ -1194,7 +1246,7 @@ if(paperEdition){
   if(!modal)atlas(preview)
 }else try {
   const {openScene}=await import('./astra/scene.js')
-  sim=await openScene(els.world,{log,beds:homeGarden.snapshot().beds,crown:library.crown(),chart:currentChart,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail,onRecovery:recoverGraphics})
+  sim=await openScene(els.world,{log,pocket:pockets.design,beds:homeGarden.snapshot().beds,crown:library.crown(),chart:currentChart,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail,onRecovery:recoverGraphics})
   sim.world.meteors.onFall=({count,big,position})=>{
     if (!log.sound || modal || (mode!=='stars' && !(mode==='shore' && sim.shore.state.id==='observatory')))return
     sound.meteor(count,big,sim.panFor(position))
@@ -1206,7 +1258,9 @@ if(paperEdition){
   for(const beacon of sim.world.beacons)beacon.setLit(log.lit.includes(beacon.id))
   els['cover-ferry'].textContent='Ride the ferry';els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=resumeLabel()
   document.body.dataset.renderer=sim.backend
-  if(guestBook&&!modal)readingRoom(guestBook)
+  els['pocket-open'].hidden=false
+  if((location.hash==='#isle'||pockets.guest)&&!modal)openPocket()
+  else if(guestBook&&!modal)readingRoom(guestBook)
   else if(modal==='garden'||visitingGarden&&!modal)openGarden()
   else if(modal==='chimes'||guestTune&&!modal)openChimes(guestTune)
   else if(modal)sim.setPaused(true)

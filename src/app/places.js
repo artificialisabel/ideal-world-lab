@@ -43,8 +43,12 @@ export const teahouse = {
   id:'teahouse', name:'Cloudtop Teahouse', kind:'The hidden sixth island',
   x:122, y:62, z:58, pitch:523.25,
 }
-export const ports = Object.assign(Object.create(null), byId, {teahouse})
-export const chartIsland = id => id === teahouse.id ? 'observatory' : id
+export const pocket = {
+  id:'pocket', name:'Pocket Island', kind:'A village of your own',
+  x:-84, y:4, z:39, radius:19.5, pitch:392,
+}
+export const ports = Object.assign(Object.create(null), byId, {teahouse,pocket})
+export const chartIsland = id => id === teahouse.id ? 'observatory' : id === pocket.id ? 'haven' : id
 export const placeNumber = id => String(places.findIndex(p => p.id === id) + 1).padStart(2, '0')
 
 const storageKey = 'common-sky-log-v1'

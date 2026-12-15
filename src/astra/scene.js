@@ -1,3 +1,5 @@
+import { createPocketIsland } from './pocket-island.js'
+import { pocketStudio } from './pocket-studio.js'
 import { createKiteField } from './kites.js'
 import { createChimeStage } from './chimes.js'
 import * as T from 'three/webgpu'
@@ -60,7 +62,8 @@ export async function openScene(host, options) {
   const ferry=createFerry(world,scene)
   const plane=createAircraft()
   scene.add(plane.group)
-  const shore=createShore(world,scene)
+  const pocket=createPocketIsland(world,options.pocket)
+  const shore=createShore(world,scene,pocket.island)
   // A warm circle of light follows the walker. Keep the light in the scene
   // across presets so the renderer can reuse its pipelines.
   const lamp = new T.PointLight(0xffddae,0,5.3,1.65)
@@ -82,7 +85,7 @@ export async function openScene(host, options) {
   shore.state.eyeLevel=options.log.eyeLevel
   const post=createSkyPost(world,plane,shore.avatar)
   post.sync(options.log)
-  const flight=createFlight(world)
+  const flight=createFlight(world,pocket.island)
   const trails=createTrails(scene,options.onGate,options.onFinish)
   const wake=createWake(scene)
   const {state}=flight
@@ -114,7 +117,16 @@ export async function openScene(host, options) {
     }
     world.setNight([0,.6,1][sky.preset])
   }
-  let kiteField
+  let kiteField,studio
+  let lastPlan=options.pocket.plan
+  function buildPocket(design){
+    pocket.build(design)
+    if(lastPlan===design.plan)return
+    lastPlan=design.plan
+    flight.rechart()
+    shore.resurvey()
+    dirty=true
+  }
   const chimes=createChimeStage(world,scene,sky,shore.avatar.group)
   const garden=createGarden(world,scene,sky,options.beds,reduced)
   const setCrown=createGarland(world.kit,shore.avatar.head,plane.pilot)
@@ -450,7 +462,7 @@ export async function openScene(host, options) {
       const rect=host.getBoundingClientRect()
       ndc.set((e.clientX-rect.left)/width*2-1,-(e.clientY-rect.top)/height*2+1)
       raycaster.setFromCamera(ndc,camera)
-      const island=world.islands.find(i=>i.id===shore.state.id) || world.secretIsles.find(i=>i.id===shore.state.id)
+      const island=world.islands.find(i=>i.id===shore.state.id) || world.secretIsles.find(i=>i.id===shore.state.id) || pocket.island
       const hit=raycaster.intersectObject(island.group,true).find(h=>h.object.isMesh&&!h.object.material.transparent)
       if(hit)shore.walkTo(hit.point.x,hit.point.z)
     }
@@ -528,6 +540,14 @@ export async function openScene(host, options) {
     const dt=Math.min(raw,.10);previous=now
     if(document.hidden)return
     weather(paused?0:dt)
+    if(studio?.active){
+      lamp.intensity=0
+      elapsed+=dt
+      world.update(dt,elapsed)
+      pocket.update(elapsed)
+      studio.draw(renderer,dt,width,height,elapsed)
+      return
+    }
     if(kiteField?.active){
       lamp.intensity=0
       elapsed+=dt
@@ -570,6 +590,7 @@ export async function openScene(host, options) {
     walkingLight()
     world.folk.setListening(mode==='shore' && !shore.state.dancing && !shore.state.figure && shore.state.goTo!=='dance')
     world.update(paused?0:dt,elapsed)
+    pocket.update(elapsed)
     if(shore.state.seated)shore.syncSeat()
     if(mode==='photo' && pairPortrait && !festival) world.dog.group.rotation.y=photoAz+.16
     if(world.avatar?.lookAt) world.avatar.lookAt(mode==='ferry'?ferry.state.position:mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.avatar.group.position:plane.group.position)
@@ -653,7 +674,7 @@ export async function openScene(host, options) {
     c.drawImage(renderer.domElement,border,border,w-border*2,h)
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
     const p=ports[kite?'mill':mode==='ferry'?ferry.state.from:photoFrom==='shore'?shore.state.id:state.nearest]
-    const watching=!kite && mode==='stars',title=kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.name
+    const watching=!kite && mode==='stars',title=kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.id==='pocket'?pocket.island.name:p.name
     c.fillText(title,border,border+h+62,w-2*border-235)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
     c.fillText(festival&&!kite?'COMMON SKY  /  FIVE-ISLAND LANTERN FESTIVAL':watching?'COMMON SKY  /  STARFALL OBSERVATORY':'COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)
@@ -670,6 +691,10 @@ export async function openScene(host, options) {
 
   }
   return {dogNearby,composePortrait,chimes,garden,setCrown,ferry,boardFerry,disembark,start,showCover,snapshot,restoreCheckpoint,watchStars,unwatch,centerChart,faceWallChart,panSky,telescopeZoom,setChart,land,takeOff,startTrail,trails,cancelLanding,setCockpit,setEyeLevel,setQuality,setLivery,finishLanding,shore,post,setPaused,openPhoto,openFestival,closePhoto,takePostcard,setSky,flight,world,
+    pocket,buildPocket,
+    get studio(){
+      return studio??=pocketStudio(pocket,world,scene,sky,shore.avatar.group,plane.group,reduced)
+    },
     get snow(){return snow},
     get kite() {
       return kiteField??=createKiteField(world,scene,sky,shore.avatar.group,plane.group,reduced)

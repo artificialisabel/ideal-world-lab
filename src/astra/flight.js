@@ -49,11 +49,19 @@ function elevationChart(island) {
   }
 }
 
-export function createFlight(world) {
+export function createFlight(world,pocket) {
   world.group.updateWorldMatrix(true,true)
-  const heights = world.islands.map(elevationChart)
+  const terrain=pocket?[...world.islands,pocket]:world.islands
+  const heights = terrain.map(elevationChart)
+  let outOfDate=false
+  function refresh(){
+    if(!outOfDate)return
+    heights[terrain.length-1]=elevationChart(pocket)
+    outOfDate=false
+  }
   let extra
   function shelter(x,z){
+    refresh()
     extra??=world.secretIsles.map(elevationChart)
     let h=-Infinity
     for(const sample of heights)h=Math.max(h,sample(x,z))
@@ -116,9 +124,10 @@ export function createFlight(world) {
     else plot(state.course)
   }
   function floorAt(x,z,altitude=Infinity) {
+    refresh()
     let h=-59
     for(let i=0;i<heights.length;i++) {
-      if(altitude>=world.islands[i].topY-3)h=Math.max(h,heights[i](x,z)+2.1)
+      if(altitude>=terrain[i].topY-3)h=Math.max(h,heights[i](x,z)+2.1)
     }
     for(const rock of world.ambient.islets) {
       if(altitude>=rock.center.y-2 && Math.hypot(x-rock.center.x,z-rock.center.z)<rock.radius)
@@ -129,7 +138,7 @@ export function createFlight(world) {
   function ceilingAt(x,z,altitude) {
     let ceiling=Infinity
     for(let i=0;i<heights.length;i++) {
-      if(altitude<world.islands[i].topY-3)ceiling=Math.min(ceiling,heights[i](x,z,true)-1.5)
+      if(altitude<terrain[i].topY-3)ceiling=Math.min(ceiling,heights[i](x,z,true)-1.5)
     }
     return ceiling
   }
@@ -181,5 +190,5 @@ export function createFlight(world) {
     if(!state.guided && (pos.x < -215 || pos.x > 228 || pos.z < -268 || pos.z > 180)) plot(state.nearest)
     measure()
   }
-  return {state,held,stick,launch,stage,restore,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt,shelter}
+  return {state,held,stick,launch,stage,restore,plot,update,clear,toggleHover,toggleGuide,beacons,floorAt,shelter,rechart(){outOfDate=true}}
 }

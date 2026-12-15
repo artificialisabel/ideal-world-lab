@@ -130,7 +130,7 @@ function survey(island,pad) {
   return {safe,closest,coords,path,cameraDistance:blockers.finish(),height(x,z){return ground[closest(x,z)]}}
 }
 
-export function createShore(world,scene) {
+export function createShore(world,scene,pocket) {
   const pond=world.ponds.find(p=>p.island==='haven')
   const avatar=createNavigator()
   scene.add(avatar.group)
@@ -154,8 +154,8 @@ export function createShore(world,scene) {
   const glowMaterial=new T.MeshBasicMaterial({color:0xc67643,transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false})
   const disk=new T.Mesh(new T.CircleGeometry(.39,32).rotateX(-Math.PI/2),glowMaterial);ring.add(disk)
 
-  const islands = [...world.islands, ...world.secretIsles]
-  const pads = [...world.landingPads, ...world.secretIsles.map(i => i.pad)]
+  const islands = [...world.islands, ...world.secretIsles, pocket]
+  const pads = [...world.landingPads, ...world.secretIsles.map(i => i.pad),pocket.pad]
   function padFor(id) {
     const pad=pads.find(p=>p.id===id)
     if(pad)return pad.position.clone()
@@ -184,6 +184,10 @@ export function createShore(world,scene) {
     state.eyePitch=-.08
     state.zoom=5.75
     state.elevation=.26
+    if(seat.island==='pocket'){
+      state.azimuth+=2.66
+      state.elevation=.31
+    }
     if(['teahouse','haven-circle','mill-gallery','orchard-treehouse'].includes(seat.id)){
       state.gazing=true
       state.eyePitch={'mill-gallery':.18,'haven-circle':.41,'orchard-treehouse':.08,teahouse:-.20}[seat.id]
@@ -223,11 +227,22 @@ export function createShore(world,scene) {
       const point=map.coords(map.closest(p.position.x,p.position.z))
       return {...p,point}
     })
+    if(id==='pocket'){
+      for(const piece of pocket.pieces){
+        if(piece.type!=='bell')continue
+        const {x,z}=piece.position
+        const pitch=[261.63,293.66,329.63,392,440,523.25,587.33][Math.round((x-pocket.center.x)/4.8)+3]
+        state.locations.push({id:'pocket-bell',island:id,name:'Ring the bell',radius:4.9,point:{x,z},pitch})
+      }
+    }
     if (island.chimesStand) {
       const point = map.coords(map.closest(island.chimesStand.x, island.chimesStand.z))
       state.locations.push({id:'cloud-chimes', island:id, name:'Play the cloud chimes', radius:4, point})
     }
     avatar.group.visible=true;avatar.group.position.copy(pos);avatar.group.rotation.y=state.yaw;measure()
+  }
+  function resurvey(){
+    cache.delete('pocket')
   }
   function restore(snapshot) {
     enter(snapshot.island)
@@ -497,5 +512,5 @@ export function createShore(world,scene) {
     }
     return best
   }
-  return {state,avatar,held,stick,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,drawTracks,update,orbit,zoom}
+  return {state,avatar,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,drawTracks,update,orbit,zoom}
 }
