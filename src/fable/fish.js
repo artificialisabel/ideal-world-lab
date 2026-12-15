@@ -38,8 +38,9 @@ export function createFish(kit, pond) {
         f.yaw += turn * Math.min(1, dt * (f.dart > 0 ? 9 : 2.6)); f.v += (Math.min(top, 0.06 + m * 1.1) * Math.max(0.15, Math.cos(turn)) - f.v) * Math.min(1, dt * 3);
         f.x += Math.sin(f.yaw) * f.v * dt; f.z += Math.cos(f.yaw) * f.v * dt; const e = Math.hypot(f.x, f.z); if (e > EDGE) { f.x *= EDGE / e; f.z *= EDGE / e; }
         if (far) return;
-        d.position.set(pond.x + f.x, pond.y + (ice ? 0.014 : -0.102 + i * 0.0006), pond.z + f.z); d.rotation.set(0, f.yaw + Math.sin(t * (4 + f.v * 9) + f.ph) * 0.16, 0); d.scale.set(f.s, ice ? 0.01 : 0.05, f.s); d.updateMatrix(); (ice ? under : live).setMatrixAt(i, d.matrix);
+        d.position.set(pond.x + f.x, pond.y + (ice ? 0.03 : -0.102 + i * 0.0006), pond.z + f.z); d.rotation.set(0, f.yaw + Math.sin(t * (4 + f.v * 9) + f.ph) * 0.16, 0); d.scale.set(f.s, ice ? 0.01 : 0.05, f.s); d.updateMatrix(); (ice ? under : live).setMatrixAt(i, d.matrix);
       });
+      under.material.opacity = 0.42 + 0.3 * kit.night.level; under.material.color.setHex(0x1d4660).multiplyScalar(1 - 0.75 * kit.night.level);
       live.visible = !far && !ice; under.visible = !far && ice; (ice ? under : live).instanceMatrix.needsUpdate = true;
     },
   };
