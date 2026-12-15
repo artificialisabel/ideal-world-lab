@@ -29,11 +29,26 @@ export function rainAction(walk,cloud){
   return null
 }
 
+export function meadowBounds(path){
+  const xs=path.map(p=>p.x),zs=path.map(p=>p.z)
+  const left=Math.min(...zs),right=Math.max(...zs)
+  const top=Math.max(...xs),bottom=Math.min(...xs)
+  return {x:(top+bottom)/2,z:(left+right)/2,width:right-left,height:top-bottom}
+}
+
 export function rainCamera(walk,cloud,target,aspect){
   const visit=walk.rainWalk
   const high=visit.loop&&cloud.state==='following'&&cloud.rain>.095
   if(high){
     target.copy(cloud.spot.position)
+    if(visit.custom){
+      // Keep a small drawing legible on a tall phone while leaving space
+      // for the cloud and the postcard controls at either end.
+      const {x,z,width,height}=visit.bounds
+      target.x=x;target.z=z;target.y+=.65
+      const zoom=Math.max(9.6,height*1.42+2.3,Math.max(8.4,width*1.17+2.2)/aspect)
+      return {zoom,elevation:1.33}
+    }
     target.x-=2;target.z-=1;target.y+=.65
     return {zoom:Math.max(13.7,13.2/aspect),elevation:1.29}
   }

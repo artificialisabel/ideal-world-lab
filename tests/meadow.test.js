@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { meadowDesigns, meadowHash, readMeadow, traceMeadow, validTrail } from '../src/app/meadow.js'
-import { walkMeadow } from '../src/astra/rain-walk.js'
+import { walkMeadow, meadowBounds } from '../src/astra/rain-walk.js'
 
 const lawn={x:-18,z:1}
 test('each flower trail can be visited with just a link and walked during one shower',()=>{
@@ -34,4 +34,12 @@ test('every segment is checked for clear ground, even on long straight strokes',
   assert.ok(path[0].x>path[1].x)
   assert.ok(path[0].z<path[1].z)
   assert.ok(path[1].z<4.2)
+})
+
+test('the view follows an off-centre design and measures its width across the lawn',()=>{
+  const path=traceMeadow([[0,0],[0,4],[36,4]],lawn,()=>true)
+  const {x,z,width,height}=meadowBounds(path)
+  assert.ok(x>lawn.x-2&&z<lawn.z-1)
+  assert.ok(Math.abs(width-5.4)<1e-6)
+  assert.ok(Math.abs(height-.6)<1e-6)
 })

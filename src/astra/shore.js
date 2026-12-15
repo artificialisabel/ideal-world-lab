@@ -1,5 +1,5 @@
 import { traceMeadow } from '../app/meadow.js'
-import { meadowPath, walkMeadow } from './rain-walk.js'
+import { meadowPath, meadowBounds, walkMeadow } from './rain-walk.js'
 import { framePair } from './winter-portrait.js'
 import * as T from 'three/webgpu'
 import { collectSightlines } from './sightlines.js'
@@ -310,6 +310,7 @@ export function createShore(world,scene,pocket) {
     const path=traceMeadow(marks,world.drizzle.spot.position,map.safe)
     if(!path.length)return false
     visit.path=path
+    visit.bounds=meadowBounds(path)
     visit.custom=true
     return true
   }

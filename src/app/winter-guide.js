@@ -53,7 +53,8 @@ export function winterGuide({sheet,log,travel,portrait},person=null,justMet=fals
   }
   const cards=winterPeople.map(p=>{
     const met=log.snowfolk.includes(p.id)
-    return `<button data-snowfolk="${p.id}" aria-label="${!travel||met?'Read about ':'Meet '}${p.name} · ${ports[p.island].name}">
+    return `<button data-snowfolk="${p.id}">
+      <span class="sr-only">${!travel||met?'Read about ':'Meet '}</span>
       ${winterPortrait(p)}${met?'<span class="snow-met">'+icon('check',15)+'</span>':''}
       <b>${p.name}</b><small>${ports[p.island].name}</small>
     </button>`
