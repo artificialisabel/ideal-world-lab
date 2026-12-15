@@ -1,38 +1,15 @@
-// The people of Common Sky: little peg-folk who live on the islands. They sway and look
-// about, and when a visitor comes near they turn to face them and bounce a hello.
-// Four instanced meshes in total (tunics, heads, hair, hats).
+// The people of Common Sky: little peg-folk who live on the islands. They sway and look about,
+// some of them are out for a walk, and one waits beside every jetty. They wave at planes and at
+// whoever comes ashore, and if you stop beside one of them they will tell you something.
+// Six instanced meshes plus one speech bubble. Who they are and what they say: people.js.
 import { PAL, makeRng } from './kit.js';
-
-// [island, x, z, {seat, child, hat, y (override ground), look:[x,z] (what they face)}]
-const FOLK = [
-  // Sunwake Harbor — listeners at the story circle (three of seven cushions; one is always free)
-  ['haven', 'cushion', 1, { seat: 1, child: 1 }], ['haven', 'cushion', 3, { seat: 1, child: 1 }], ['haven', 'cushion', 4, { seat: 1 }],
-  ['haven', 20.2, 11.3, { look: [12, 9], hat: 1 }], ['haven', 21.6, 6.5, { look: [12, 7] }], ['haven', 5.4, 21.7, { look: [8, 12], hat: 1 }],
-  ['haven', 17.4, 14.4, { look: [26, 26] }], ['haven', -9.9, 1.4, { hat: 1, look: [0, 6] }], ['haven', -8.5, 12.3, { seat: 1, look: [-11.5, 10.5] }],
-  ['haven', 15.3, -8.6, { child: 1, look: [17, -10] }], ['haven', 6.5, 9.4, { look: [8, 8] }], ['haven', 4.7, 6.9, { seat: 1, look: [8, 8] }],
-  // Canopy Orchard
-  ['orchard', 13.0, -5.3, { look: [9.8, -7.2] }], ['orchard', 14.2, 4.0, { child: 1, look: [12.6, 5.4] }], ['orchard', 6.9, -9.1, { look: [9.8, -7.2], child: 1 }], ['orchard', 11.2, -10.2, { look: [9.8, -7.2], hat: 1 }],
-  ['orchard', -11.4, -6.8, { look: [-13, -8], hat: 1 }], ['orchard', -9.5, 6.5, { hat: 1 }], ['orchard', 3.5, 4.8, { child: 1, look: [3.2, 9.8] }],
-  ['orchard', 0.3, -1.6, { y: 6.28, child: 1, look: [20, 16] }],
-  // Rain Archive
-  ['archive', 6.1, 16.6, { seat: 1, look: [5.2, 16.2] }], ['archive', -4.3, 14.0, { seat: 1, look: [-5.2, 13.6] }], ['archive', 16.4, 3.9, { seat: 1, look: [17.2, 3.2], child: 1 }],
-  ['archive', -1.2, 2.3, { look: [1, 12] }], ['archive', 3.2, -6.0, { seat: 1, look: [1, -4] }], ['archive', -4.6, 8.3, { child: 1, look: [-10, 6.5] }], ['archive', 12.6, -1.2, { look: [14.6, -1.6] }],
-  // Windward Mill
-  ['mill', 8.6, 5.6, { look: [2, 3], hat: 1 }], ['mill', 0.9, 9.3, { hat: 1, look: [1.9, 9.1] }], ['mill', 6.4, 1.3, { child: 1, look: [6, 30] }], ['mill', -15.3, 7.9, { child: 1, look: [-15, 30] }],
-  ['mill', 16.4, 2.8, { child: 1, look: [16, 30] }], ['mill', -2.6, 17.5, { child: 1, look: [-3, 40] }], ['mill', -6.6, -1.2, { look: [0, 6] }],
-  ['mill', 7.6, -3.4, { hat: 1, look: [12.4, -7.2] }],
-  // Starfall Observatory
-  ['observatory', -3.5, 12.0, { look: [-2.6, 12.6] }], ['observatory', 6.6, 13.1, { seat: 1, look: [5.5, 14.6] }], ['observatory', 4.2, 15.8, { seat: 1, child: 1, look: [5.5, 14.6] }],
-  ['observatory', -6.0, 5.4, { look: [-8.5, 3] }], ['observatory', 6.6, -4.0, { hat: 1, look: [6.9, -5.0] }], ['observatory', 0.3, 8.7, { child: 1, look: [-1, 10] }],
-  // Cloudtop Teahouse — the host, and a guest who got there before you
-  ['teahouse', -0.3, -2.3, { y: 0.62, look: [1.2, 6] }], ['teahouse', 2.6, -0.4, { y: 0.62, seat: 1, hat: 1, look: [1.2, -1.4] }],
-];
+import { FOLK } from './people.js';
 
 const CLOTHES = [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.tealDeep, PAL.coralSoft, PAL.berry, PAL.slate, PAL.grassLight, PAL.ivory, PAL.gold, PAL.coralDeep];
 const SKIN = [0xf6d2b0, 0xe6b58c, 0xc98f62, 0x9c6844, 0x6e452c, 0xffe0c4];
 const HAIR = [0x2c2420, 0x4a3324, 0x7a4a2a, 0xc9a25c, 0x9a9a9a, 0xb5532f, 0x1f1b24];
 
-export function createFolk(kit, built, islandDefs) {
+export function createFolk(kit, built, islandDefs, { isLit = () => false } = {}) {
   const { THREE, Builder } = kit;
   const group = new THREE.Group();
   group.name = 'fable-folk';
@@ -44,18 +21,17 @@ export function createFolk(kit, built, islandDefs) {
   const bodyGeo = geoOf((b) => {
     b.cyl(0.13, 0.27, 0.62, 9, { pos: [0, 0.31, 0], flat: false, color: 0xffffff });
     b.cyl(0.275, 0.26, 0.06, 9, { pos: [0, 0.03, 0], flat: false, color: 0xd8d8d8 });
-    for (const s of [-1, 1]) {
-      b.cyl(0.05, 0.065, 0.3, 5, { pos: [s * 0.2, 0.42, 0.02], rot: [0, 0, s * 0.35], flat: false, color: 0xf2f2f2 });
-    }
+    b.cyl(0.05, 0.065, 0.3, 5, { pos: [-0.2, 0.42, 0.02], rot: [0, 0, -0.35], flat: false, color: 0xf2f2f2 });
     b.torus(0.125, 0.04, 4, 9, { pos: [0, 0.62, 0], rot: [Math.PI / 2, 0, 0], color: 0xe6e6e6, flat: false });
   });
   const headGeo = geoOf((b) => {
     b.ball(0.19, 2, { pos: [0, 0.8, 0], flat: false, color: 0xffffff });
-    for (const s of [-1, 1]) {
-      b.ball(0.026, 0, { pos: [s * 0.07, 0.82, 0.175], color: 0x161214 });
-      b.ball(0.035, 0, { pos: [s * 0.25, 0.3, 0.07], color: 0xffffff }); // hands
-    }
+    for (const s of [-1, 1]) b.ball(0.026, 0, { pos: [s * 0.07, 0.82, 0.175], color: 0x161214 });
+    b.ball(0.035, 0, { pos: [-0.25, 0.3, 0.07], color: 0xffffff }); // left hand
   });
+  // the right arm and hand are their own meshes, hung from the shoulder, so they can wave
+  const armGeo = geoOf((b) => { b.cyl(0.05, 0.065, 0.3, 5, { pos: [0, -0.14, 0], flat: false, color: 0xf2f2f2 }); });
+  const handGeo = geoOf((b) => { b.ball(0.05, 1, { pos: [0, -0.31, 0.02], color: 0xffffff, flat: false }); });
   const hairGeo = geoOf((b) => {
     b.ball(0.205, 1, { pos: [0, 0.83, -0.025], scale: [1, 0.95, 1], flat: false, color: 0xffffff, colorFn: (x, y, z, c) => { /* trimmed below */ } });
   });
@@ -92,6 +68,12 @@ export function createFolk(kit, built, islandDefs) {
       x = isl.avatarSpot.x + lx * Math.cos(f) + lz * Math.sin(f);
       z = isl.avatarSpot.z - lx * Math.sin(f) + lz * Math.cos(f);
       look = [isl.avatarSpot.x, isl.avatarSpot.z];
+    } else if (o.greeter) {
+      const sh = isl.landingPad && isl.landingPad.shoreLocal;
+      if (!sh) continue;
+      const R = Math.hypot(sh.x, sh.z), ox = sh.x / R, oz = sh.z / R; // outward along the jetty
+      x = ox * (R - b) + oz * a; z = oz * (R - b) - ox * a;
+      look = [ox * (R + 12), oz * (R + 12)];
     } else { x = a; z = b; }
     const gy = o.y !== undefined ? o.y : isl.heightAt(x, z);
     const s = (o.child ? 0.72 : 1) * rng.range(0.94, 1.08) * 1.25;
@@ -100,6 +82,8 @@ export function createFolk(kit, built, islandDefs) {
       pos: new THREE.Vector3(def.x + x, def.topY + gy - (o.seat ? 0.02 : 0) + (a === 'cushion' ? 0.14 : 0), def.z + z),
       yaw0: look ? Math.atan2(look[0] - x, look[1] - z) : rng() * 6.28,
       yaw: 0, s, seat: !!o.seat, hat: !!o.hat, ph: rng() * 6.28, hi: 0,
+      who: o.who || '', say: o.say || [], next: 0, greeter: !!o.greeter, met: false, wave: 0, pace: 0,
+      walk: o.walk ? { pts: o.walk.map(([wx, wz]) => [wx, wz]), i: 1, dir: 1, rest: 2 + rng() * 4, isl, def } : null,
       cloth: rng.pick(CLOTHES), skin: rng.pick(SKIN), hair: rng.pick(HAIR),
     });
   }
@@ -108,53 +92,175 @@ export function createFolk(kit, built, islandDefs) {
 
   const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const mk = (geo) => { const m = new THREE.InstancedMesh(geo, mat(), n); m.castShadow = true; m.frustumCulled = false; group.add(m); return m; };
-  const bodies = mk(bodyGeo), heads = mk(headGeo), hairs = mk(hairGeo), hats = mk(hatGeo);
+  const bodies = mk(bodyGeo), heads = mk(headGeo), hairs = mk(hairGeo), hats = mk(hatGeo), arms = mk(armGeo), hands = mk(handGeo);
+  const all = [bodies, heads, hairs, hats, arms, hands];
   const col = new THREE.Color();
   people.forEach((p, i) => {
     bodies.setColorAt(i, col.set(p.cloth));
+    arms.setColorAt(i, col);
     heads.setColorAt(i, col.set(p.skin));
+    hands.setColorAt(i, col);
     hairs.setColorAt(i, col.set(p.hair));
     hats.setColorAt(i, col.set(i % 3 ? PAL.canvasLight : PAL.canvas));
   });
-  for (const m of [bodies, heads, hairs, hats]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  for (const m of all) if (m.instanceColor) m.instanceColor.needsUpdate = true;
 
   const dummy = new THREE.Object3D();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const visitor = new THREE.Vector3();
-  let hasVisitor = false;
+  const visitor = new THREE.Vector3(), before = new THREE.Vector3();
+  let hasVisitor = false, pace = 0;
+  const limb = new THREE.Matrix4(), armRot = new THREE.Matrix4();
+
+  // ---- the speech bubble: one sprite, redrawn whenever somebody new has something to say ----
+  const W = 640, H = 320;
+  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 4;
+  const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, fog: false, opacity: 0 }));
+  bubble.material.color.setScalar(1.18); // paper stays bright through the tone mapping
+  bubble.center.set(0.5, 0); bubble.renderOrder = 50; bubble.visible = false; bubble.frustumCulled = false;
+  group.add(bubble);
+  const ndc = new THREE.Vector3();
+  let slide = 0.5, duck = 0;
+  let unit = 3.2; // bubble width in world units; follows the camera so that the words stay the same size on screen
+  bubble.onBeforeRender = (_r, _s, cam) => {
+    if (!cam.isPerspectiveCamera) return;
+    const e = cam.matrixWorld.elements, d = Math.hypot(e[12] - bubble.position.x, e[13] - bubble.position.y, e[14] - bubble.position.z);
+    const share = Math.min(0.46, 0.84 * cam.aspect);
+    unit = share * 2 * d * Math.tan((cam.fov * Math.PI) / 360);
+    // slide sideways over the speaker's head when they stand near the edge of the view
+    ndc.copy(bubble.position).project(cam);
+    const at = ndc.x, tall = (2 * share * H) / W;
+    duck = Math.max(0, Math.min(0.7, (ndc.y + tall - 0.96) / tall));
+    const wide = (2 * share) / cam.aspect;
+    slide = Math.max(0.1, Math.min(0.9, Math.min((at + 0.97) / wide, Math.max(1 - (0.97 - at) / wide, 0.5))));
+  };
+  const serif = (px) => `${px}px "Instrument Serif", Georgia, "Times New Roman", serif`;
+  function draw(who, line) {
+    const x = canvas.getContext('2d');
+    x.clearRect(0, 0, W, H);
+    let px = 48, rows;
+    for (; px > 26; px -= 2) {
+      x.font = serif(px); rows = [''];
+      for (const w of line.split(' ')) {
+        const tryRow = rows[rows.length - 1] ? rows[rows.length - 1] + ' ' + w : w;
+        if (x.measureText(tryRow).width > W - 84) rows.push(w); else rows[rows.length - 1] = tryRow;
+      }
+      if (rows.length <= 3) break;
+    }
+    const lh = px * 1.08, bh = 70 + rows.length * lh + 18, top = H - 34 - bh;
+    const wide = Math.max(230, ...rows.map((r) => x.measureText(r).width)) + 72, left = (W - wide) / 2;
+    x.beginPath(); x.roundRect(left, top, wide, bh, 26);
+    x.moveTo(W / 2 - 20, top + bh - 1); x.lineTo(W / 2, H - 6); x.lineTo(W / 2 + 20, top + bh - 1); x.closePath();
+    x.fillStyle = '#fffaf0'; x.fill();
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = '#b5532f'; x.font = '600 23px "DM Sans", Helvetica, Arial, sans-serif'; x.fillText(who, W / 2, top + 42);
+    x.fillStyle = '#243b3a'; x.font = serif(px);
+    rows.forEach((r, k) => x.fillText(r, W / 2, top + 58 + (k + 0.82) * lh));
+    texture.needsUpdate = true;
+  }
+
+  const api = {
+    group, count: n,
+    /** {who, line, island, position} while somebody is talking to the visitor, otherwise null. */
+    speaking: null,
+    /** Optional callback: called with the same object each time a new line is spoken (for sound or captions). */
+    onSpeak: null,
+    people: people.map((p) => ({ island: p.island, who: p.who, position: p.pos })),
+    setVisitor(v) { if (v) { visitor.copy(v); if (!hasVisitor) before.copy(v); hasVisitor = true; } else hasVisitor = false; },
+    update,
+  };
+
+  let talker = null, said = 0, held = 0, fade = 0;
+  const linesOf = (p) => p.say.map((l) => (typeof l === 'string' ? l : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
+  function speak(p) {
+    const lines = linesOf(p);
+    if (!lines.length) return;
+    const line = lines[p.next % lines.length];
+    p.next += 1; said += 1; held = 0; p.said = true;
+    draw(p.who, line);
+    api.speaking = { who: p.who, line, island: p.island, position: p.pos };
+    if (api.onSpeak) api.onSpeak(api.speaking);
+  }
+
+  function stroll(p, dt) {
+    const w = p.walk;
+    let target = 0;
+    if (p !== talker && p.wave <= 0) {
+      if (w.rest > 0) w.rest -= dt; else target = 0.95;
+    }
+    p.pace += (target - p.pace) * Math.min(1, dt * 5);
+    if (p.pace < 0.02) return null;
+    const lx = p.pos.x - w.def.x, lz = p.pos.z - w.def.z, [gx, gz] = w.pts[w.i];
+    const dx = gx - lx, dz = gz - lz, d = Math.hypot(dx, dz), step = p.pace * dt;
+    if (d <= step + 0.02) {
+      if (w.i + w.dir < 0 || w.i + w.dir >= w.pts.length) { w.dir = -w.dir; w.rest = 4 + ((p.ph * 7) % 5); }
+      w.i += w.dir;
+    } else {
+      p.pos.x += (dx / d) * step; p.pos.z += (dz / d) * step;
+      p.pos.y = w.def.topY + w.isl.heightAt(p.pos.x - w.def.x, p.pos.z - w.def.z);
+    }
+    return Math.atan2(dx, dz);
+  }
 
   function update(dt, t) {
+    let flying = false, best = null, bestD = 3.4;
+    if (hasVisitor) {
+      const v = dt > 0 ? before.distanceTo(visitor) / dt : 0;
+      before.copy(visitor);
+      pace += (Math.min(60, v) - pace) * Math.min(1, dt * 4);
+      flying = pace > 8;
+    }
     for (let i = 0; i < n; i++) {
       const p = people[i];
-      let want = p.yaw0 + Math.sin(t * 0.3 + p.ph) * 0.35;
-      let near = 0;
+      let want = p.yaw0 + Math.sin(t * 0.3 + p.ph) * 0.35, cheer = 0;
+      if (p.walk) { const w = stroll(p, dt); if (w !== null) p.yaw0 = want = w; }
       if (hasVisitor) {
         const dx = visitor.x - p.pos.x, dz = visitor.z - p.pos.z, dy = visitor.y - p.pos.y;
-        const d = Math.hypot(dx, dz, dy);
-        if (d < 24 && d > 0.4) { want = Math.atan2(dx, dz); near = 1; }
+        const d = Math.hypot(dx, dz, dy), aloft = flying || Math.abs(dy) > 3;
+        const sees = aloft ? 24 : p.greeter ? 13 : 7;
+        if (d < sees && d > 0.4) {
+          if (!p.walk || p === talker || p.wave > 0) want = Math.atan2(dx, dz);
+          if (!p.met) { p.met = true; p.wave = aloft ? 4 : p.greeter ? 4.5 : 2.2; }
+          else if (aloft && p.wave <= 0) p.wave = 2;
+        } else if (d > sees * 1.5) { p.met = false; }
+        if (p.said && (aloft || d > 40)) p.said = false;
+        // whoever is already talking keeps the floor unless somebody else is clearly nearer
+        if (!aloft && p.say.length) { const k = d - (p === talker ? (held < 5 ? 3 : 0.8) : 0) - (p.greeter && !p.said ? 3 : 0); if (k < bestD) { bestD = k; best = p; } }
       }
-      p.hi += (near - p.hi) * Math.min(1, dt * 3);
+      if (p.wave > 0) { p.wave -= dt; cheer = 1; }
+      p.hi += (cheer - p.hi) * Math.min(1, dt * 5);
       let dyaw = want - p.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
-      p.yaw += dyaw * Math.min(1, dt * 3);
-      const hop = p.seat ? 0 : Math.abs(Math.sin(t * 5 + p.ph)) * 0.16 * p.hi;
-      const breathe = 1 + Math.sin(t * 1.8 + p.ph) * 0.015;
+      p.yaw += dyaw * Math.min(1, dt * 4);
+      const talk = p === talker && held < 2.4 ? 1 : 0;
+      const hop = (p.seat ? 0 : Math.abs(Math.sin(t * 5 + p.ph)) * 0.1 * p.hi) + Math.abs(Math.sin(t * 7 + p.ph)) * 0.06 * Math.min(1, p.pace);
+      const breathe = 1 + Math.sin(t * 1.8 + p.ph) * 0.015 + talk * Math.sin(t * 15) * 0.02;
       dummy.position.set(p.pos.x, p.pos.y + hop * p.s, p.pos.z);
-      dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02, p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * 0.08 * p.hi);
+      dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02, p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * (0.03 * p.hi + 0.07 * Math.min(1, p.pace)));
       dummy.scale.set(p.s, p.s * breathe * (p.seat ? 0.86 : 1), p.s);
       dummy.updateMatrix();
       bodies.setMatrixAt(i, dummy.matrix);
       heads.setMatrixAt(i, dummy.matrix);
       hairs.setMatrixAt(i, p.hat ? zero : dummy.matrix);
       hats.setMatrixAt(i, p.hat ? dummy.matrix : zero);
+      armRot.makeRotationZ(0.35 + p.hi * (2.1 + Math.sin(t * 9 + p.ph) * 0.4)).setPosition(0.15, 0.55, 0.02);
+      limb.multiplyMatrices(dummy.matrix, armRot);
+      arms.setMatrixAt(i, limb); hands.setMatrixAt(i, limb);
     }
-    bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = hairs.instanceMatrix.needsUpdate = hats.instanceMatrix.needsUpdate = true;
+    for (const m of all) m.instanceMatrix.needsUpdate = true;
+
+    // one voice at a time
+    if (best !== talker) { talker = best; said = 0; if (talker) speak(talker); else api.speaking = null; }
+    else if (talker && (held += dt) > 7 && said < linesOf(talker).length) speak(talker);
+    fade += ((talker ? 1 : 0) - fade) * Math.min(1, dt * (talker ? 9 : 6));
+    bubble.visible = fade > 0.02;
+    if (talker) bubble.position.set(talker.pos.x, talker.pos.y + (talker.hat ? 1.22 : 1.12) * talker.s + 0.1, talker.pos.z);
+    bubble.material.opacity = Math.min(1, fade);
+    const w = unit * (0.86 + 0.14 * fade);
+    bubble.scale.set(w, (w * H) / W, 1);
+    bubble.center.y += (duck - bubble.center.y) * Math.min(1, dt * 8);
+    bubble.center.x += (slide - bubble.center.x) * Math.min(1, dt * 8);
   }
   update(0, 0);
-
-  return {
-    group, count: n,
-    people: people.map((p) => ({ island: p.island, position: p.pos })),
-    setVisitor(v) { if (v) { visitor.copy(v); hasVisitor = true; } else hasVisitor = false; },
-    update,
-  };
+  return api;
 }

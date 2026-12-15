@@ -131,7 +131,7 @@ export function createWorld(ctx) {
   updaters.push(avatar.update);
 
   // The islanders. They greet whoever the avatar is looking at (the visitor).
-  const folk = createFolk(kit, built, [...ISLANDS, TEAHOUSE]);
+  const folk = createFolk(kit, built, [...ISLANDS, TEAHOUSE], { isLit: (id) => beacons.some((b) => b.id === id && b.lit) });
   group.add(folk.group);
   updaters.push(folk.update);
   // Paper birds from Fable's book fly out to accompany a visitor near the harbour.

@@ -1,0 +1,72 @@
+// Who lives on Common Sky, where they stand, and what they say when you stop beside them.
+// Each entry: [island, x, z, {who, say: [...], seat, child, hat, y (override ground), look: [x, z] (what they face),
+//   walk: [[x, z], ...] (a stroll, there and back), greeter: 1 (waits by the jetty; x and z are then sideways and inland of its head)}]
+// A line is a string, or {dark: '...'} / {lit: '...'} for before / after that island's beacon is burning.
+// Keep lines under about 95 characters so they fit the speech bubble.
+
+export const FOLK = [
+  // --- Sunwake Harbor ---
+  ['haven', 'cushion', 1, { who: 'Pim', seat: 1, child: 1, say: ['Shh. It\'s the bit with the lamp.', 'I\'ve heard this one nine times. The boat always makes it.'] }],
+  ['haven', 'cushion', 3, { who: 'Oto', seat: 1, child: 1, say: ['That cushion is yours. We count them every morning.', 'When I grow up I\'m going to be a lighthouse.'] }],
+  ['haven', 'cushion', 4, { who: 'Marisol', seat: 1, say: ['I came for one story. That was in spring.', 'Ask Fable about the goggles.'] }],
+  ['haven', 19.6, 11.6, { who: 'Bertil, ropes', look: [12, 9], hat: 1, say: ['Two turns round the post and a hitch. The sky does the rest.', { dark: 'Dark lamp up there. Somebody ought to see to that. Somebody with wings.' }, { lit: 'I can see to tie knots at midnight now. Much obliged.' }] }],
+  ['haven', 21.6, 6.5, { who: 'Ines, net mender', look: [12, 7], say: ['We catch mostly hats. We give them back on Thursdays.', 'This net is older than me. Not one original knot left in it.'] }],
+  ['haven', 5.4, 21.7, { who: 'Old Corvin', look: [8, 12], hat: 1, say: ['I flew the first mail here. Took me a week. I stopped a lot.', 'The whale goes by every little while. Never early, never late.'] }],
+  ['haven', 17.4, 14.4, { who: 'Tove', look: [26, 26], say: ['I\'m waiting for my sister on the ferry. I always come too early, on purpose.', 'You can ring the bell. That\'s what it\'s for.'] }],
+  ['haven', -9.9, 1.4, { who: 'Hanneke, gardener', hat: 1, look: [0, 6], say: ['Slugs had the lettuces. Well. Slugs have to eat.', 'The top terrace gets the sun first. That\'s where I have my tea.'] }],
+  ['haven', -8.5, 12.3, { who: 'Quiet Yusuf', seat: 1, look: [-11.5, 10.5], say: ['...', 'Good pond, this.', 'You don\'t have to say anything. I find that\'s the best part.'] }],
+  ['haven', 15.3, -8.6, { who: 'Lotte', child: 1, look: [17, -10], say: ['The grey sheep is called Biscuit. The others are called Other Biscuit.', 'I counted them and got a different number. They keep moving.'] }],
+  ['haven', 6.5, 9.4, { who: 'Amara', look: [8, 8], say: ['Best water on five islands. Don\'t tell the Mill I said so.', 'The cup goes back on the rim. That\'s the only rule we\'ve got.'] }],
+  ['haven', 4.7, 6.9, { who: 'Joost', seat: 1, look: [8, 8], say: ['I\'m not lost. I\'m early for tomorrow.', 'Sit. The well isn\'t going anywhere.'] }],
+  // --- Canopy Orchard ---
+  ['orchard', 13.0, -5.3, { who: 'Nadia, cook', look: [9.8, -7.2], say: ['There\'s a place laid. There\'s always a place laid.', 'It\'s pear soup. It was going to be something else.'] }],
+  ['orchard', 14.2, 4.0, { who: 'Wren', child: 1, look: [12.6, 5.4], say: ['I took a Mystery packet. It might be a tree. It might be a cabbage.', 'You can have one too. You have to bring some back, though. In autumn.'] }],
+  ['orchard', 6.9, -9.1, { who: 'Ilse', look: [9.8, -7.2], child: 1, say: ['I\'m sitting in the middle because that\'s where the bread is.', 'Do you like crusts? I\'ll swap you.'] }],
+  ['orchard', 11.2, -10.2, { who: 'Teodor', look: [9.8, -7.2], hat: 1, say: ['We argued about the recipe for an hour. Then we ate both.', { dark: 'It gets dark early under the big tree. We could do with the lantern on the knoll.' }, { lit: 'Have you seen the fireflies since the lamp came on? Go and stand under the tree.' }] }],
+  ['orchard', -11.4, -6.8, { who: 'Bea, beekeeper', look: [-13, -8], hat: 1, say: ['Move slowly and hum. Any tune. They aren\'t fussy.', 'They\'ve found the new garden beds already. I never told them.'] }],
+  ['orchard', -9.5, 6.5, { who: 'Casimir, picker', hat: 1, say: ['I only pick what comes away in the hand. The rest isn\'t ready.', 'Leave the top ones. The birds were promised.'] }],
+  ['orchard', 3.5, 4.8, { who: 'Juno', child: 1, look: [3.2, 9.8], say: ['Nobody owns the beds. I checked. I asked everyone.', 'If you plant something I\'ll water it. I\'m very good at watering.'] }],
+  ['orchard', 0.3, -1.6, { who: 'Fig', y: 6.28, child: 1, look: [20, 16], say: ['You can see the whole sky from up here.', 'The rope ladder is faster but the stairs have better creaks.'] }],
+  // --- Rain Archive ---
+  ['archive', 6.1, 16.6, { who: 'Henrike', seat: 1, look: [5.2, 16.2], say: ['Page four hundred. No idea who the murderer is. Don\'t you dare.', 'I fell asleep here once and woke up under three blankets.'] }],
+  ['archive', -4.3, 14.0, { who: 'Dov', seat: 1, look: [-5.2, 13.6], say: ['This one is about a man who builds a boat. So far, no boat.', 'I like the sound the rain makes when it isn\'t on me.'] }],
+  ['archive', 16.4, 3.9, { who: 'Mina', seat: 1, look: [17.2, 3.2], child: 1, say: ['It\'s got no pictures so I\'m drawing them in. They said I could.', 'This is you. You\'re the one with the big round head.'] }],
+  ['archive', -1.2, 2.3, { who: 'Sefa, librarian', look: [1, 12], say: ['Go on in. Wipe your feet or don\'t, it\'s a library, not a museum.', 'You can borrow anything here. Bring it back changed, if you can.', { dark: 'We\'ve been reading by candle since the beacon went out. Hard on the eyes.' }] }],
+  ['archive', 3.2, -6.0, { who: 'Anselm', seat: 1, look: [1, -4], say: ['The great book turns its own page at night. I\'ve never managed to catch it.', 'Read the right-hand page. The left one is only for confidence.'] }],
+  ['archive', -4.6, 8.3, { who: 'Noor', child: 1, look: [-10, 6.5], say: ['That cloud lives here. Its name is Gerald.', 'If you stand right underneath it stops. It\'s being polite.'] }],
+  ['archive', 12.6, -1.2, { who: 'Professor Adeyemi', look: [14.6, -1.6], say: ['Three of these are mine. I was so sure.', 'Being wrong in writing is a service. Someone gets to start further along.'] }],
+  // --- Windward Mill ---
+  ['mill', 8.6, 5.6, { who: 'Rosalind, baker', look: [2, 3], hat: 1, say: ['Mind, it\'s hot. Take the one at the end, it came out smiling.', 'Up at four. The dough doesn\'t care what day it is, and neither do I.'] }],
+  ['mill', 0.9, 9.3, { who: 'Emeka, ledger', hat: 1, look: [1.9, 9.1], say: ['Eleven sacks in, eleven sacks out. I like a week like that.', 'Bring it broken. I won\'t ask how.'] }],
+  ['mill', 6.4, 1.3, { who: 'Kit', child: 1, look: [6, 30], say: ['My kite has been up since breakfast. I had to have lunch standing here.', 'It pulls like a dog that\'s seen another dog.'] }],
+  ['mill', -15.3, 7.9, { who: 'Solveig', child: 1, look: [-15, 30], say: ['I tied a letter to the tail. It\'s for whoever.', 'Mine\'s the teal one. It\'s the best one. That\'s not bragging, look at it.'] }],
+  ['mill', 16.4, 2.8, { who: 'Abel', child: 1, look: [16, 30], say: ['If I let go it\'ll visit the Observatory. I\'m thinking about it.', 'Can your plane do a loop? Can you do it now?'] }],
+  ['mill', -2.6, 17.5, { who: 'Yuki', child: 1, look: [-3, 40], say: ['Longest string on the island. I joined four together.', 'You have to let some out to make it go higher. Nobody believes me.'] }],
+  ['mill', -5.2, 1.6, { who: 'Halvard, miller', look: [-14, 8], say: ['Hear that? That\'s her turning easy. When she groans, I oil her.', 'Wind\'s free, so the flour\'s free. I did the sums twice.', { dark: 'I grind by feel with the beacon out. It\'s fine. It\'s mostly fine.' }] }],
+  ['mill', 7.6, -3.4, { who: 'Petra', hat: 1, look: [12.4, -7.2], say: ['Another fortnight and it\'s ready. I said that a fortnight ago.', 'The red pinwheel squeaks. We all agreed to leave it.'] }],
+  // --- Starfall Observatory ---
+  ['observatory', -3.5, 12.0, { who: 'Ravi', look: [-2.6, 12.6], say: ['Have a look. If it\'s blurry, that\'s a cloud. If it\'s a whale, wave.', 'I named one after my grandmother. She says it\'s too bright.'] }],
+  ['observatory', 6.6, 13.1, { who: 'Elke', seat: 1, look: [5.5, 14.6], say: ['We take turns pointing.', { dark: 'It\'s a good dark tonight. But I do miss our lamp.' }, { lit: 'I thought the beacon would drown out the stars. It didn\'t. There\'s room.' }] }],
+  ['observatory', 4.2, 15.8, { who: 'Bo', seat: 1, child: 1, look: [5.5, 14.6], say: ['I saw one fall! I saw it first! Elke saw it second.', 'How far up does up go?'] }],
+  ['observatory', -6.0, 5.4, { who: 'Ishaan, instruments', look: [-8.5, 3], say: ['That ring is wrong by a hair. I know which hair. I\'m getting to it.', 'There\'s a spare in the drawer for the next thing we find out.'] }],
+  ['observatory', 6.6, -4.0, { who: 'The Keeper', hat: 1, look: [6.9, -5.0], say: ['Write down what you saw. Not what you hoped. They\'re both good, but separately.', 'The cat has the chair. I\'ve stopped asking.'] }],
+  ['observatory', 0.3, 8.7, { who: 'Suda', child: 1, look: [-1, 10], say: ['This one\'s still warm. You can put your hands near it.', 'It hums if you hum first.'] }],
+  // --- Cloudtop Teahouse: the host, and a guest who got there before you ---
+  ['teahouse', -0.3, -2.3, { who: 'The Host', y: 0.62, look: [1.2, 6], say: ['You found the stairs that aren\'t there. Well done.', 'It\'s just come to the boil.'] }],
+  ['teahouse', 2.6, -0.4, { who: 'A Guest', y: 0.62, seat: 1, hat: 1, look: [1.2, -1.4], say: ['I only stopped to ask directions.', 'Third cup. I\'ll go after this one.'] }],
+
+  // --- Waiting by each jetty, to wave in whoever steps ashore ---
+  ['haven', 2.0, 3.4, { who: 'Dorrit, harbour', greeter: 1, say: ['Welcome to Sunwake Harbor! Mooring\'s free. Story circle\'s straight on, past the well.', 'Off again? Ring the bell if you\'d rather ride than fly.'] }],
+  ['orchard', 1.9, 3.6, { who: 'Mateus, orchard', greeter: 1, hat: 1, say: ['Welcome to the Orchard! Seeds on the left, lunch on the right. Take what you need.', 'There are new beds by the beacon. Nobody\'s planted them yet. I\'m only saying.'] }],
+  ['archive', 2.0, 4.2, { who: 'Liesl, archive', greeter: 1, say: ['Welcome to the Archive! It\'s only raining on the one side.', 'Up the steps and in. The big book\'s open.'] }],
+  ['mill', -2.0, 3.9, { who: 'Gudrun, mill', greeter: 1, say: ['Welcome to the Mill! Hold on to your hat. Or don\'t, we\'ll find you another.', 'Bakery\'s across the green. Follow your nose.'] }],
+  ['observatory', -2.0, 3.9, { who: 'Farida, stars', greeter: 1, say: ['Welcome to Starfall! Mind the meteorites, they were here first.', 'The door\'s open and the stars are on.'] }],
+
+  // --- People out for a walk ---
+  ['haven', 13.7, 5.1, { who: 'Greta', walk: [[13.7, 5.1], [11.8, 12.3], [16.1, 11.3], [17.6, 10.4], [20.4, 8.4]], say: ['Three times round the green before lunch. Doctor\'s orders. I\'m the doctor.', 'Lovely day for it. It\'s nearly always a lovely day for it.'] }],
+  ['haven', -3.1, 9.9, { who: 'Emil', hat: 1, walk: [[-3.1, 9.9], [3.2, 12.8], [0.8, 13.7], [-0.2, 16.6], [1.7, 17.6], [5.1, 19.0]], say: ['I\'m taking this loaf to Joost. He thinks he\'s early for tomorrow.', 'I know a shortcut. It\'s longer, but there\'s a cat.'] }],
+  ['orchard', 7.8, 1.1, { who: 'Paloma', hat: 1, walk: [[7.8, 1.1], [3.5, 3.5], [1.1, 4.5], [-0.8, 6.4]], say: ['Forty-one trees. I say good morning to all of them.', 'That one\'s sulking. Pruned too hard. I\'ve apologised.'] }],
+  ['archive', 8.2, 8.2, { who: 'Tomasz, returns', walk: [[8.2, 8.2], [2.0, 10.2], [-2.3, 11.1], [-3.8, 9.7], [-5.7, 10.6], [-8.1, 13.0]], say: ['Nothing\'s overdue. I only walk them home.', 'Cookery goes next to Poetry. It just works out better.'] }],
+  ['mill', 3.1, 4.6, { who: 'Anouk, deliveries', walk: [[3.1, 4.6], [0.7, 4.6], [-2.2, 9.4], [-7.9, 7.9]], say: ['Two for the beacon keeper, one for me. Delivery fee.', 'If it\'s still warm when it gets there, I win.'] }],
+  ['observatory', -8.2, 8.1, { who: 'Leopold', hat: 1, walk: [[-8.2, 8.1], [-3.0, 9.5], [1.4, 9.0], [1.8, 10.0], [2.3, 12.4]], say: ['I walk backwards at night. You see more.', 'Night watch. Nothing to report. That\'s the report.'] }],
+];
