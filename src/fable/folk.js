@@ -149,7 +149,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     const at = ndc.x, tall = (2 * share * H) / W;
     duck = Math.max(0, Math.min(0.7, (ndc.y + tall - 0.96) / tall));
     const wide = (2 * share) / cam.aspect;
-    slide = Math.max(0.1, Math.min(0.9, Math.min((at + 0.97) / wide, Math.max(1 - (0.97 - at) / wide, 0.5))));
+    slide = Math.max(-1.5, Math.min(2.5, Math.min((at + 0.97) / wide, Math.max(1 - (0.97 - at) / wide, 0.5))));
   };
   const serif = (px) => `${px}px "Instrument Serif", Georgia, "Times New Roman", serif`;
   function draw(who, line) {

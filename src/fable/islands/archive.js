@@ -472,7 +472,7 @@ export function buildArchive(kit, def) {
   group.add(cloud);
 
   const RAIN_N = 150, rainTop = CLOUD_Y - 1.2, rainH = rainTop + 0.4;
-  const rainMat = new THREE.MeshBasicMaterial({ color: 0xd4f1ff, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
+  const rainMat = kit.fadeNear(new THREE.MeshBasicNodeMaterial({ color: 0xd4f1ff, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }), 2, 6);
   const rain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 0.7, 0.045), rainMat, RAIN_N);
   rain.frustumCulled = false;
   const drops = [];

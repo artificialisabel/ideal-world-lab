@@ -573,6 +573,12 @@ export function createKit(THREE) {
     }
   }
 
+  /** Makes a transparent node material thin out between `far` and `near` metres from the camera, so it never fills the lens. */
+  function fadeNear(m, near, far) {
+    const { materialOpacity, positionView, smoothstep } = THREE.TSL;
+    m.opacityNode = materialOpacity.mul(smoothstep(near, far, positionView.z.negate()));
+    return m;
+  }
   /** A soft ball of light for a sphere mesh (works instanced): brightest in the middle, nothing at the rim. */
   function haloMaterial(color, opacity = 0.5) {
     const { normalView, positionViewDirection, positionView, materialOpacity, smoothstep } = THREE.TSL;
@@ -798,5 +804,5 @@ export function createKit(THREE) {
     });
   }
 
-  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, haloMaterial, lamp, bunting, crate, barrel, flowers, halo, night, makeRng, noise2, fbm };
+  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, fadeNear, haloMaterial, lamp, bunting, crate, barrel, flowers, halo, night, makeRng, noise2, fbm };
 }
