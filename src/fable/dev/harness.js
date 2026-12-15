@@ -29,6 +29,9 @@ scene.add(sun, sun.target);
 const world = createWorld({ THREE, scene, renderer, devClouds: q.get('clouds') === '1' });
 scene.add(world.group);
 window.world = world;
+if (q.get('night')) { // roughly Astra's Blue hour
+  world.setNight(Number(q.get('night'))); scene.background.set(0x5e7689); scene.fog.color.set(0x788e9e); sun.color.set(0xdceafa); sun.intensity = 0.98; scene.children.find((c) => c.isHemisphereLight).color.set(0xc1d6ee);
+}
 
 const focus = q.get('focus') || 'haven';
 const isl = world.islands.find((i) => i.id === focus);

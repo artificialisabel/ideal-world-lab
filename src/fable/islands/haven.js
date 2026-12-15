@@ -183,6 +183,11 @@ export function buildHaven(kit, def) {
   kit.bunting(C, lt(3), lt(2), { sag: 0.6 });
   kit.bunting(C, lt(2), lt(0), { sag: 0.6 });
   kit.bunting(C, lt(0), lt(4), { sag: 0.8 });
+  // string lights over the plaza (lamp glass, so they come on by themselves at dusk)
+  for (const [a, b] of [[0, 1], [1, 3], [3, 2], [2, 0]]) for (let i = 1; i < 9; i++) {
+    const p = lt(a), q = lt(b), u = i / 9;
+    B.ball(0.075, 1, { pos: [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u - Math.sin(u * Math.PI) * 0.6 - 0.06, p[2] + (q[2] - p[2]) * u], color: 0xffe9b8, flat: false });
+  }
 
   // ---- Trees, flowers, rocks ---------------------------------------
   const treeSpots = [[-16, -2], [-18, -8], [-2, -19], [6, -17], [13, -12], [19, 6], [-9, 19], [-17, 13], [21.5, 1.5], [-1, 8], [20, -9], [-12, -17], [3, -12]];

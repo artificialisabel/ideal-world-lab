@@ -87,3 +87,10 @@ back). So: to add a lit window, build it in that colour. Keep those two colours 
 
 `dog.js` is the ferry dog. He is already waiting by the jetty of whichever island (Teahouse included) the visitor is
 making for, and follows in their footsteps once greeted. `world.dog` = `{state: 'wait' | 'follow', island, position}`.
+
+## The harbour dance
+
+After dark, people with a `night` entry in `people.js` walk their `via` route to the Commons Well; some dance in a ring,
+some play (`items.js: buildInstrument`), and in the morning they walk home. `world.dance` =
+`{active: 0..1, bpm, beat, position}`: `beat` is a running float, one per quarter note, and dancers land on whole beats.
+The ring (radius 2.5) opens around a visitor who steps into it. Lines written `{night: '…'}` are only said after dark.

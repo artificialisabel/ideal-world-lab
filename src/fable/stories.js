@@ -8,7 +8,7 @@ export const PLACES = [
   { id: 'haven-light', island: 'haven', at: [-6, 12, -7], radius: 9, name: 'The Sunwake Light',
     text: 'Whoever wakes first climbs the stairs and lights the lamp. Nobody owns it. Everybody tends it.' },
   { id: 'haven-well', island: 'haven', at: [8, 1.5, 8], radius: 5, name: 'The Commons Well',
-    text: 'The cup on the rim has been borrowed ten thousand times and has always come back.' },
+    text: 'The cup on the rim has been borrowed ten thousand times and has always come back. After dark the harbour dances around it.' },
   { id: 'haven-dock', island: 'haven', at: [27.9, 1.5, 27.9], radius: 6, name: 'The Sky-Dock',
     text: 'Mooring is free and always will be. The only fee is telling the harbour where you have been.' },
   { id: 'haven-berth', island: 'haven', at: [29.5, 1.5, 24.5], radius: 4.5, name: "The Sunlark's Berth",

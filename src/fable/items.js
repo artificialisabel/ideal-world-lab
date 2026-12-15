@@ -36,3 +36,24 @@ export function buildItem(kit, kind) {
   g.add(B.build(kit.materials.canvas, { receive: false }));
   return g;
 }
+
+// What the harbour band plays. Origin at the player's chest, +Z forwards. `play(beat)` moves it in time.
+export function buildInstrument(kit, kind) {
+  const { THREE, Builder } = kit, g = new THREE.Group();
+  const piece = (fn) => { const b = new Builder(); fn(b); const m = new THREE.Group(); m.add(b.build()); g.add(m); return m; };
+  if (kind === 'drum') {
+    piece((b) => { b.cyl(0.2, 0.2, 0.2, 12, { pos: [0, -0.12, 0.3], color: PAL.coral, flat: false }); for (const y of [-0.02, -0.22]) b.cyl(0.21, 0.21, 0.03, 12, { pos: [0, y, 0.3], color: PAL.ivory, flat: false }); });
+    const sticks = [-1, 1].map((s) => { const m = piece((b) => { b.cyl(0.013, 0.013, 0.3, 4, { pos: [0, 0, 0.13], rot: [Math.PI / 2, 0, 0], color: PAL.wood }); b.ball(0.028, 0, { pos: [0, 0, 0.28], color: PAL.canvasLight }); }); m.position.set(s * 0.15, 0.06, 0.08); m.rotation.y = -s * 0.35; return m; });
+    g.userData.play = (beat) => sticks.forEach((m, i) => { m.rotation.x = 0.22 - Math.abs(Math.sin((beat + i * 0.5) * Math.PI)) * 0.6; });
+  } else if (kind === 'squeezebox') {
+    const ends = [-1, 1].map((s) => piece((b) => { b.cyl(0.13, 0.13, 0.06, 6, { rot: [0, 0, Math.PI / 2], pos: [0, 0, 0.26], color: PAL.tealDeep }); for (let i = 0; i < 3; i++) b.ball(0.015, 0, { pos: [s * 0.035, 0.05 - i * 0.05, 0.29], color: PAL.gold }); }));
+    const bellows = piece((b) => { for (let i = 0; i < 7; i++) b.cyl(i % 2 ? 0.1 : 0.12, i % 2 ? 0.12 : 0.1, 1 / 7, 6, { rot: [0, 0, Math.PI / 2], pos: [(i - 3) / 7, 0, 0.26], color: i % 2 ? PAL.coral : PAL.canvas }); });
+    g.userData.play = (beat) => { const w = 0.3 + Math.sin(beat * Math.PI / 2) * 0.12; bellows.scale.x = w; ends[0].position.x = -w / 2; ends[1].position.x = w / 2; };
+  } else {
+    piece((b) => { b.push({ pos: [-0.1, 0.1, 0.2], rot: [0.25, -0.7, 0.2] }); b.ball(0.09, 1, { pos: [0, 0, 0], scale: [1, 0.35, 1.1], color: 0xb5622f, flat: false }); b.ball(0.07, 1, { pos: [0, 0, 0.12], scale: [1, 0.4, 1.1], color: 0xb5622f, flat: false }); b.box(0.025, 0.025, 0.24, { pos: [0, 0.02, 0.28], color: PAL.woodDark }); b.pop(); });
+    const bow = piece((b) => { b.cyl(0.009, 0.009, 0.46, 4, { rot: [0, 0, Math.PI / 2], color: PAL.ivory }); });
+    g.userData.play = (beat) => { bow.position.set(0.02 + Math.sin(beat * Math.PI) * 0.12, 0.17, 0.3); bow.rotation.set(0, 0.5, -0.15); };
+  }
+  g.userData.play(0);
+  return g;
+}

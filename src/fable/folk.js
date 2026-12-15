@@ -4,7 +4,7 @@
 // Six instanced meshes plus one speech bubble. Who they are and what they say: people.js.
 import { PAL, makeRng } from './kit.js';
 import { FOLK, ERRANDS, ALL_DONE } from './people.js';
-import { buildItem } from './items.js';
+import { buildItem, buildInstrument } from './items.js';
 
 const CLOTHES = [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.tealDeep, PAL.coralSoft, PAL.berry, PAL.slate, PAL.grassLight, PAL.ivory, PAL.gold, PAL.coralDeep];
 const SKIN = [0xf6d2b0, 0xe6b58c, 0xc98f62, 0x9c6844, 0x6e452c, 0xffe0c4];
@@ -84,6 +84,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       yaw0: look ? Math.atan2(look[0] - x, look[1] - z) : rng() * 6.28,
       yaw: 0, s, seat: !!o.seat, hat: !!o.hat, child: !!o.child, ph: rng() * 6.28, hi: 0,
       id: `${island}-${(o.who || 'someone').split(',')[0].toLowerCase().replace(/[^a-z]+/g, '-')}`, who: o.who || '', say: o.say || [], next: 0, greeter: !!o.greeter, met: false, wave: 0, pace: 0,
+      eve: o.night ? { ...o.night, line: [[x, z], ...o.night.via], s: 0, k: 0, isl, def } : null,
       walk: o.walk ? { pts: o.walk.map(([wx, wz]) => [wx, wz]), i: 1, dir: 1, rest: 2 + rng() * 4, isl, def } : null,
       cloth: rng.pick(CLOTHES), skin: rng.pick(SKIN), hair: rng.pick(HAIR),
     });
@@ -220,7 +221,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
 
   let bubbleOn = true;
   let talker = null, said = 0, held = 0, fade = 0;
-  const linesOf = (p) => p.say.map((l) => (typeof l === 'string' ? l : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
+  const linesOf = (p) => (p.eve && p.eve.k > 0.5 ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.night ? (kit.night.level > 0.5 ? l.night : null) : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
   function speak(p) {
     const lines = linesOf(p);
     if (!lines.length) return;
@@ -274,6 +275,80 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     }
   }
 
+  // ---- the harbour dance: after dark, people walk to the Commons Well and dance in a ring round it ----
+  const WELL = { x: 8, z: 8, r: 2.5 }, BPM = 112;
+  const ring = people.filter((p) => p.eve && p.eve.dance), band = people.filter((p) => p.eve && p.eve.play);
+  for (const p of people) if (p.eve) { const L = p.eve.line; p.eve.at = [0]; for (let i = 1; i < L.length; i++) p.eve.at.push(p.eve.at[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); p.eve.len = p.eve.at[L.length - 1]; }
+  ring.sort((a, b) => Math.atan2(a.eve.line.at(-1)[0] - WELL.x, a.eve.line.at(-1)[1] - WELL.z) - Math.atan2(b.eve.line.at(-1)[0] - WELL.x, b.eve.line.at(-1)[1] - WELL.z));
+  ring.forEach((p, i) => { p.eve.slot = (i / ring.length) * Math.PI * 2 + Math.atan2(ring[0].eve.line.at(-1)[0] - WELL.x, ring[0].eve.line.at(-1)[1] - WELL.z); });
+  for (const p of band) { p.eve.prop = buildInstrument(kit, p.eve.play); p.eve.prop.visible = false; group.add(p.eve.prop); }
+  const noteTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = '#ffe9b8'; x.beginPath(); x.ellipse(24, 48, 11, 8, -0.35, 0, 7); x.fill(); x.fillRect(31, 10, 4, 38);
+    x.beginPath(); x.moveTo(33, 10); x.quadraticCurveTo(52, 18, 46, 34); x.quadraticCurveTo(46, 24, 33, 22); x.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const notes = [0, 1, 2, 3, 4, 5].map(() => { const n = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex, transparent: true, depthWrite: false, opacity: 0 })); n.visible = false; group.add(n); return n; });
+  let clock = 0;
+  const wellDef = defs.haven;
+  api.dance = { active: 0, bpm: BPM, beat: 0, position: new THREE.Vector3(wellDef.x + WELL.x, wellDef.topY + built.haven.heightAt(WELL.x, WELL.z), wellDef.z + WELL.z) };
+
+  // Moves p along the way to the well (or home again). Returns the direction to face, or null if it is not that time of day.
+  function evening(p, dt, t) {
+    const e = p.eve, dark = kit.night.level > 0.5, lx = p.pos.x - e.def.x, lz = p.pos.z - e.def.z;
+    if (!dark && e.s <= 0 && e.k <= 0) return null;
+    if (dark && clock < 4 && e.s < e.len) e.s = e.len; // already under way when the visitor arrives
+    if (dark && e.s <= 0 && p.walk && Math.hypot(lx - p.walk.pts[0][0], lz - p.walk.pts[0][1]) > 0.2) { // finish the stroll first
+      const w = p.walk; if (w.dir > 0) { w.dir = -1; w.i = Math.max(0, w.i - 1); } w.rest = 0; return null;
+    }
+    const hold = p === talker && e.s < e.len;
+    const from = e.s;
+    if (dark) { if (!hold) e.s = Math.min(e.len, e.s + dt * 1.7); } else if (e.k <= 0 && !hold) e.s = Math.max(0, e.s - dt * 1.3);
+    e.k = Math.max(0, Math.min(1, e.k + (dark && e.s >= e.len ? dt : -dt) / 1.6));
+    let i = 1; while (i < e.line.length - 1 && e.at[i] < e.s) i++;
+    let x = e.line[0][0], z = e.line[0][1], dir = p.yaw0;
+    if (e.len > 0) {
+      const a = e.line[i - 1], b = e.line[i], f = Math.max(0, Math.min(1, (e.s - e.at[i - 1]) / (e.at[i] - e.at[i - 1] || 1)));
+      x = a[0] + (b[0] - a[0]) * f; z = a[1] + (b[1] - a[1]) * f;
+      dir = Math.atan2(b[0] - a[0], b[1] - a[1]) + (dark ? 0 : Math.PI);
+    }
+    p.pace = Math.abs(e.s - from) / Math.max(dt, 1e-3);
+    if (e.k > 0) {
+      const k = e.k * e.k * (3 - 2 * e.k);
+      if (e.dance) {
+        const a = e.slot + 1.7 * Math.sin(t * 0.36), R = WELL.r + 0.2 * Math.sin((clock * BPM) / 60 * Math.PI / 4);
+        let tx = WELL.x + Math.sin(a) * R, tz = WELL.z + Math.cos(a) * R;
+        if (hasVisitor) { // the ring opens to let the visitor in
+          const ox = tx + e.def.x - visitor.x, oz = tz + e.def.z - visitor.z, near = Math.max(0, 1 - Math.hypot(ox, oz) / 1.5);
+          tx += Math.sin(a) * near * 1.1; tz += Math.cos(a) * near * 1.1;
+        }
+        x += (tx - x) * k; z += (tz - z) * k;
+      }
+      const face = Math.atan2(WELL.x - x, WELL.z - z);
+      dir = e.dance ? face + 0.5 * Math.cos(t * 0.36) * -1 : face;
+    }
+    if (p.walk && e.s <= 0 && e.k <= 0) { p.walk.i = Math.min(1, p.walk.pts.length - 1); p.walk.dir = 1; p.walk.rest = 2; }
+    p.pos.x = e.def.x + x; p.pos.z = e.def.z + z;
+    if (!p.seat) p.pos.y = e.def.topY + e.isl.heightAt(x, z);
+    return dir;
+  }
+  function playMusic(dt, t) {
+    clock += dt; const beat = (clock * BPM) / 60, d = api.dance;
+    let on = 0; for (const p of band) on += p.eve.k;
+    d.active = band.length ? on / band.length : 0; d.beat = beat;
+    for (const p of band) {
+      const m = p.eve.prop; m.visible = p.eve.k > 0.4;
+      if (!m.visible) continue;
+      m.position.set(0, 0.42, 0.04).multiplyScalar(p.s).applyAxisAngle(up, p.yaw).add(p.pos); m.rotation.y = p.yaw; m.scale.setScalar(p.s); m.userData.play(beat);
+    }
+    notes.forEach((n, i) => {
+      n.visible = d.active > 0.3; if (!n.visible) return;
+      const p = band[i % band.length], u = (beat / 8 + i / notes.length) % 1;
+      n.position.set(p.pos.x + Math.sin(u * 5 + i) * 0.35, p.pos.y + 1.5 + u * 1.5, p.pos.z + Math.cos(u * 4 + i * 2) * 0.35);
+      n.material.opacity = Math.sin(u * Math.PI) * 0.95 * d.active; n.material.rotation = Math.sin(u * 8 + i) * 0.3; n.scale.setScalar(0.3 + 0.12 * Math.sin(i * 2.1));
+    });
+  }
+
   function stroll(p, dt) {
     const w = p.walk;
     let target = 0;
@@ -306,13 +381,15 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     for (let i = 0; i < n; i++) {
       const p = people[i];
       let want = p.yaw0 + Math.sin(t * 0.3 + p.ph) * 0.35, cheer = 0;
-      if (p.walk) { const w = stroll(p, dt); if (w !== null) p.yaw0 = want = w; }
+      const eve = p.eve ? evening(p, dt, t) : null;
+      if (eve !== null) want = eve;
+      else if (p.walk) { const w = stroll(p, dt); if (w !== null) p.yaw0 = want = w; }
       if (hasVisitor) {
         const dx = visitor.x - p.pos.x, dz = visitor.z - p.pos.z, dy = visitor.y - p.pos.y;
         const d = Math.hypot(dx, dz, dy), aloft = flying || Math.abs(dy) > 3;
         const sees = aloft ? 24 : p.greeter ? 13 : 7;
         if (d < sees && d > 0.4) {
-          if (!p.walk || p === talker || p.wave > 0) want = Math.atan2(dx, dz);
+          if (eve === null && (!p.walk || p === talker || p.wave > 0)) want = Math.atan2(dx, dz);
           if (!p.met) { p.met = true; p.wave = aloft ? 4 : p.greeter ? 4.5 : 2.2; }
           else if (aloft && p.wave <= 0) p.wave = 2;
         } else if (d > sees * 1.5) { p.met = false; }
@@ -325,21 +402,23 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       let dyaw = want - p.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
       p.yaw += dyaw * Math.min(1, dt * 4);
       const talk = p === talker && held < 2.4 ? 1 : 0;
-      const hop = (p.seat ? 0 : Math.abs(Math.sin(t * 5 + p.ph)) * 0.1 * p.hi) + Math.abs(Math.sin(t * 7 + p.ph)) * 0.06 * Math.min(1, p.pace);
+      const reel = p.eve && p.eve.dance ? p.eve.k : 0, strum = p.eve && p.eve.play ? p.eve.k : 0, beatNow = Math.sin(api.dance.beat * Math.PI);
+      const hop = reel * Math.abs(beatNow) * 0.17 + (p.seat ? 0 : Math.abs(Math.sin(t * 5 + p.ph)) * 0.1 * p.hi * (1 - reel)) + Math.abs(Math.sin(t * 7 + p.ph)) * 0.06 * Math.min(1, p.pace);
       const breathe = 1 + Math.sin(t * 1.8 + p.ph) * 0.015 + talk * Math.sin(t * 15) * 0.02;
       dummy.position.set(p.pos.x, p.pos.y + hop * p.s, p.pos.z);
-      dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02, p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * (0.03 * p.hi + 0.07 * Math.min(1, p.pace)));
+      dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02, p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * (0.03 * p.hi + 0.07 * Math.min(1, p.pace)) + (reel * 0.1 + strum * 0.05) * Math.sin(api.dance.beat * Math.PI / 2));
       dummy.scale.set(p.s, p.s * breathe * (p.seat ? 0.86 : 1), p.s);
       dummy.updateMatrix();
       bodies.setMatrixAt(i, dummy.matrix);
       heads.setMatrixAt(i, dummy.matrix);
       hairs.setMatrixAt(i, p.hat ? zero : dummy.matrix);
       hats.setMatrixAt(i, p.hat ? dummy.matrix : zero);
-      armRot.makeRotationZ(0.35 + p.hi * (2.1 + Math.sin(t * 9 + p.ph) * 0.4)).setPosition(0.15, 0.55, 0.02);
+      armRot.makeRotationZ(0.35 + Math.max(reel * (1.35 + beatNow * 0.25), p.hi * (2.1 + Math.sin(t * 9 + p.ph) * 0.4))).setPosition(0.15, 0.55, 0.02);
       limb.multiplyMatrices(dummy.matrix, armRot);
       arms.setMatrixAt(i, limb); hands.setMatrixAt(i, limb);
     }
     for (const m of all) m.instanceMatrix.needsUpdate = true;
+    playMusic(dt, t);
     lanterns.visible = glows.visible = kit.night.level > 0.02;
     if (lanterns.visible) {
       const k = kit.night.level;
@@ -347,9 +426,9 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       bearers.forEach((p, i) => {
         hand(p, dummy.position, -0.85); dummy.position.y -= 0.12 * p.s;
         dummy.rotation.set(0, p.yaw, Math.sin(t * 2.2 + p.ph) * (0.06 + 0.16 * Math.min(1, p.pace)));
-        dummy.scale.setScalar(p.s * Math.min(1, k * 1.6)); dummy.updateMatrix();
+        dummy.scale.setScalar(p.eve && p.eve.k > 0.3 ? 0.0001 : p.s * Math.min(1, k * 1.6)); dummy.updateMatrix(); // hands full
         lanterns.setMatrixAt(i, dummy.matrix);
-        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05)); dummy.updateMatrix();
+        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.eve && p.eve.k > 0.3 ? 0.0001 : p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05)); dummy.updateMatrix();
         glows.setMatrixAt(i, dummy.matrix);
       });
       lanterns.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true;
