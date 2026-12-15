@@ -329,8 +329,34 @@ function currentIsland() {
   if(mode==='shore')return sim.shore.state.id
   return sim.flight.state.course
 }
+function errandStatus() {
+  const task = sim?.world.folk.carrying
+  els['shore-count'].hidden = !!task
+  els.carrying.hidden = !task
+  if (!task) return
+  els.carrying.textContent = 'For ' + task.toWho.split(',')[0]
+  els.carrying.insertAdjacentHTML('beforeend', icon('arrow',13))
+  els.carrying.title = 'Carrying ' + task.label + ' for ' + task.toWho + ' at ' + byId[task.toIsland].name
+  els.carrying.setAttribute('aria-label', els.carrying.title + '. View errands.')
+}
+function saveErrand(task) {
+  if (task.state === 'done' && !log.errands.includes(task.id)) log.errands.push(task.id)
+  log.carrying = sim.world.folk.carrying?.id || null
+  saveLog(log)
+  errandStatus()
+  if (task.state === 'carried') showNotice(els.carrying.title, 5200)
+  if (task.state === 'done') {
+    showNotice('Delivered to ' + task.toWho.split(',')[0] + ' · ' + log.errands.length + ' errands complete', 3700)
+    sound.chime(byId[task.toIsland].pitch * .75)
+  }
+}
+function restoreErrands() {
+  sim.world.folk.setErrands({done:log.errands, carrying:log.carrying})
+  errandStatus()
+}
+click('carrying',()=>islanders('errands'))
 function islanders(island=currentIsland()) {
-  showIslanders({sheet, log, island, people:sim?.world.folk.people,
+  showIslanders({sheet, log, island, people:sim?.world.folk.people, errands:sim?.world.folk.errands(),
     visit:person=>land(person.island,person),
     setCaptions:enabled=>{log.captions=enabled;saveLog(log);updateCaptions()}})
 }
@@ -649,7 +675,7 @@ function journal(id) {
   const locals = document.createElement('button')
   locals.className = 'secondary'
   locals.id = 'journal-people'
-  locals.innerHTML = icon('speech',15) + (sim ? ' Meet the islanders' : ' Island greetings')
+  locals.innerHTML = icon('speech',15) + (sim ? ' Islanders &amp; errands' : ' Island greetings')
   locals.onclick = () => islanders(id)
   if(!sim){
     const entries=PLACES.filter(p=>p.island===id&&(!p.secret||log.discoveries.includes(p.id)))
@@ -826,13 +852,14 @@ window.addEventListener('storage',event=>{
     if(modal!=='garden')sim?.garden.sync(homeGarden.snapshot().beds)
   }
   if(event.key!=='common-sky-log-v1')return
-  const {livery,cockpit,eyeLevel,quality,sky,sound:wasOn}=log
+  const {livery,cockpit,eyeLevel,quality,sky,carrying,errands,sound:wasOn}=log
   refreshLog(log);progress();postalStatus();soundUI();updateCaptions()
   if(log.sound&&!wasOn&&!document.hidden&&navigator.userActivation?.hasBeenActive)sound.enable(true)
   sound.setVolume(log.volume)
   if(!log.sound)sound.enable(false)
   if(sim){
     sim.post.sync(log)
+    if(carrying!==log.carrying || errands.length!==log.errands.length)restoreErrands()
     if(livery!==log.livery)sim.setLivery(log.livery)
     if(cockpit!==log.cockpit)sim.setCockpit(log.cockpit)
     if(eyeLevel!==log.eyeLevel)sim.setEyeLevel(log.eyeLevel)
@@ -872,6 +899,8 @@ if(paperEdition){
   const {openScene}=await import('./astra/scene.js')
   sim=await openScene(els.world,{log,beds:homeGarden.snapshot().beds,crown:library.crown(),chart:currentChart,lit:log.lit,onFrame:frame,onArrival:arrived,onGate:gatePassed,onFinish:finishTrail,onRecovery:recoverGraphics})
   sim.world.folk.onSpeak=listen
+  sim.world.folk.onErrand=saveErrand
+  restoreErrands()
   updateCaptions()
   for(const beacon of sim.world.beacons)beacon.setLit(log.lit.includes(beacon.id))
   els['cover-ferry'].textContent='Ride the ferry';els['cover-poster'].hidden=true;setPreview(preview);els['start-flight'].disabled=false;els['start-label'].textContent=resumeLabel()

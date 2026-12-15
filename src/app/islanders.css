@@ -33,3 +33,18 @@ dialog.voice-dialog { width:min(565px,calc(100vw - 28px)); }
 @media(max-height:540px) and (orientation:landscape) {
   #shore-caption:not(.sr-only) { top:8px; left:calc(50% + 40px); width:calc(100% - 375px); font-size:13px; padding:8px 10px; }
 }
+#errands-open {
+  color:#315a49; background:#dfe8d7; width:100%; border-radius:4px; margin-top:14px;
+  padding:11px; display:flex; gap:8px; align-items:center; justify-content:space-between;
+  font-size:14px; font-weight:600; text-align:left;
+}
+#errands-open:hover { background:#cdddc5; }
+.voice-row.handoff { align-items:center; gap:10px; padding-block:12px; font-size:13px; }
+.handoff div { flex:1; }
+.handoff strong { display:block; font-size:15px; margin-bottom:2px; }
+.handoff small { display:block; color:var(--soft); font-size:12px; margin-top:2px; }
+#carrying {
+  font-size:12px; font-weight:650; color:#953d21; display:flex; align-items:center;
+  gap:5px; padding:4px 0; margin:-4px 0; max-width:100%; text-align:left;
+}
+#carrying:hover { text-decoration:underline; }

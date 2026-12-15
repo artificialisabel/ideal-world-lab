@@ -55,3 +55,30 @@ test('two walks keep both sets of greetings and the latest caption choice', () =
     delete globalThis.localStorage
   }
 })
+
+test('a walk in another tab cannot undo an errand delivery or discard the next object', () => {
+  let storage = JSON.stringify({errands:['unknown'], carrying:'missing'})
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:()=>storage, setItem:(key,value)=>{storage=value},
+  }})
+  try {
+    const sender = loadLog()
+    assert.equal(sender.carrying, null)
+    assert.deepEqual(sender.errands, [])
+    sender.carrying='hat'
+    saveLog(sender)
+    const walker = loadLog()
+    walker.errands.push('hat')
+    walker.carrying='kite'
+    saveLog(walker)
+    sender.sound=true
+    saveLog(sender)
+    assert.equal(loadLog().carrying,'kite')
+    assert.deepEqual(loadLog().errands,['hat'])
+    sender.errands.push('kite')
+    saveLog(sender)
+    assert.equal(loadLog().carrying,null)
+  } finally {
+    delete globalThis.localStorage
+  }
+})
