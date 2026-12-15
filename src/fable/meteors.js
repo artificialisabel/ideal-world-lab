@@ -24,19 +24,19 @@ export function createMeteors(kit, center) {
           // four in five fall in the quarter of the sky the ring looks at (over the Teahouse), and cross it rather than fly at you
           const ahead = rand() < 0.8, a = ahead ? api.toward + (rand() - 0.5) * 1.15 : rand() * Math.PI * 2, r = 95 + rand() * 110;
           const b = ahead ? a + (rand() < 0.5 ? -1 : 1) * (1.25 + rand() * 0.6) : rand() * Math.PI * 2;
-          s.big = rand() < 0.15 ? 1 : 0; s.age = 0; s.life = 0.9 + rand() * 0.5 + s.big * 0.8; s.speed = 55 + rand() * 30;
+          s.big = rand() < 0.15 ? 1 : 0; s.age = 0; s.life = 1.1 + rand() * 0.6 + s.big * 0.8; s.speed = 55 + rand() * 30;
           s.from.set(center.x + Math.sin(a) * r, center.y - 2 + rand() * 78, center.z + Math.cos(a) * r);
           s.dir.set(Math.sin(b), -0.3 - rand() * 0.35, Math.cos(b)).normalize();
           s.m.quaternion.setFromUnitVectors(up, s.dir); api.count += 1;
           if (api.onFall) api.onFall({ count: api.count, big: !!s.big, position: s.from });
-          if (api.heard) api.heard();
+          api.big = !!s.big; if (api.heard) api.heard();
         }
       }
       for (const s of pool) {
         s.age += dt; s.m.visible = s.age < s.life; if (!s.m.visible) continue;
-        const u = s.age / s.life, len = (14 + s.big * 14) * Math.min(1, u * 4);
+        const u = s.age / s.life, len = (30 + s.big * 26) * Math.min(1, u * 4);
         s.m.position.copy(s.from).addScaledVector(s.dir, s.age * s.speed - len / 2);
-        s.m.scale.set(2.2 + s.big * 1.5, len, 2.2 + s.big * 1.5); s.m.material.opacity = Math.sin(Math.PI * Math.min(1, u * 1.02)) * k;
+        s.m.scale.set(3.4 + s.big * 2.2, len, 3.4 + s.big * 2.2); s.m.material.opacity = Math.sin(Math.PI * Math.min(1, u * 1.02)) * k;
       }
     },
   };

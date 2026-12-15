@@ -116,4 +116,6 @@ export const SAT_DOWN = {
   'observatory-ring': ['observatory-bo', 'Now we\'ve got more eyes. We won\'t miss any.'],
   'orchard-treehouse': ['orchard-fig', 'That\'s the good cushion. You can have it today.'],
 };
+// What somebody in the stargazers' ring shouts when a big one falls.
+export const SHOUTS = ['OH! Look at THAT one!', '{n}! That one had a tail!', 'Did you make a wish? I forgot to!', '{n}! That was the best one. No, wait. Yes, the best one.'];
 export const ALL_DONE = ['Everybody\'s talking about you. Nicely.', 'You\'re the one who carries things. Sit down a minute.'];

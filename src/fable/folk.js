@@ -3,7 +3,7 @@
 // whoever comes ashore, and if you stop beside one of them they will tell you something.
 // Six instanced meshes plus one speech bubble. Who they are and what they say: people.js.
 import { PAL, makeRng } from './kit.js';
-import { FOLK, ERRANDS, ALL_DONE, SAT_DOWN } from './people.js';
+import { FOLK, ERRANDS, ALL_DONE, SAT_DOWN, SHOUTS } from './people.js';
 import { buildItem, buildInstrument } from './items.js';
 import { BEDTIME, GOODNIGHT, KETTLE, RUG, createPictures } from './bedtime.js';
 
@@ -123,6 +123,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const visitor = new THREE.Vector3(), before = new THREE.Vector3();
   let seat = null, quip = null, kettle = -1; // where the visitor is sitting, what somebody is about to say about it, and how far the kettle has got
+  let shout = 0, hush = 0; // hush: seconds during which whoever is nearest keeps their thoughts to themselves
   let dusk = 0, morning = false; // whether the visitor has been here for a whole evening, and it is now the day after
   let listening = true, hasVisitor = false, pace = 0, still = 0; // still: seconds the visitor has been standing, so nobody presses a parcel on a passer-by
   const tmp = new THREE.Vector3();
@@ -151,8 +152,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     const roomy = cam.aspect > 1, ceiling = roomy ? 0.96 : 0.6; // on a phone the cards fill the top of the screen
     duck = Math.max(0, Math.min(0.7, (ndc.y + tall - ceiling) / tall));
     const wide = (2 * share) / cam.aspect;
-    const edge = roomy && ndc.y + tall * (1 - duck) > 0.42 ? -0.56 : -0.97; // keep clear of the island's name card, top left
-    slide = Math.max(-1.5, Math.min(2.5, Math.min((at - edge) / wide, Math.max(1 - (0.97 - at) / wide, 0.5))));
+    const high = roomy && ndc.y + tall * (1 - duck) > 0.42, edge = high ? -0.56 : -0.97, far = high ? 0.71 : 0.97; // keep clear of the name card (top left) and the buttons (top right)
+    slide = Math.max(-1.5, Math.min(2.5, Math.min((at - edge) / wide, Math.max(1 - (far - at) / wide, 0.5))));
   };
   const serif = (px) => `${px}px "Instrument Serif", Georgia, "Times New Roman", serif`;
   function draw(who, line) {
@@ -323,7 +324,13 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   /** The bedtime story: {active, title, line (-1 = title), lines, position}. */
   api.bedtime = { get active() { return reading(); }, get title() { return BEDTIME[tale.n].title; }, get line() { return tale.i; }, get lines() { return BEDTIME[tale.n].lines.map((l) => l[1].replace(/^\*/, '')); }, position: pictures.position };
   const atRug = () => hasVisitor && Math.hypot(visitor.x - pictures.position.x, visitor.z - pictures.position.z) < 5.2 && Math.abs(visitor.y - pictures.position.y) < 2.5;
-  if (meteors) meteors.heard = () => { for (const p of people) if (p.eve && p.eve.gaze && p.eve.k > 0.8 && (p.child || Math.random() < 0.3)) p.wave = 1.3; };
+  if (meteors) meteors.heard = () => { for (const p of people) if (p.eve && p.eve.gaze && p.eve.k > 0.8 && (p.child || Math.random() < 0.3)) p.wave = 1.3;
+    // a big one gets a shout, if the ring has gone quiet and you are there to hear it
+    if (meteors.big && talker && !quip && held > 11 && talker.island === 'observatory' && kit.night.level > 0.5) {
+      const near = people.filter((p) => (p.eve ? p.eve.gaze && p.eve.k > 0.8 : /-(elke|bo)$/.test(p.id)) && p.island === 'observatory' && Math.hypot(p.pos.x - visitor.x, p.pos.z - visitor.z) < 6);
+      if (near.length) quip = { p: near[shout % near.length], line: SHOUTS[shout++ % SHOUTS.length], t: 3.2, hush: true };
+    }
+  };
   const tells = (p) => seat === 'teahouse' && p.id === 'teahouse-the-host' && kettle < KETTLE.lines.length;
   function nextLine() {
     const S = BEDTIME[tale.n];
@@ -490,14 +497,18 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       const busy = best && best !== reader && Math.hypot(visitor.x - best.pos.x, visitor.z - best.pos.z) < 1.7 && (carried ? carried.to === best.id : errands.some((e) => e.from === best.id && e.state === 'waiting'));
       if (!busy) best = reader;
     }
-    if (listening && quip) { quip.t -= dt; best = quip.p; if (talker === best && !quip.said && !(carried && carried.to === best.id)) { held = 0; speak(best); } if (quip.t < 0) quip = null; }
+    if (listening && quip) { quip.t -= dt; best = quip.p; if (talker === best && !quip.said && !(carried && carried.to === best.id)) { held = 0; speak(best); } if (quip.t < 0) { hush = quip.hush ? 0.5 : 0; quip = null; } }
     else if (listening && seat === 'teahouse' && byId['teahouse-the-host'] && tells(byId['teahouse-the-host'])) { best = byId['teahouse-the-host']; if (talker === best && kettle < 0) speak(best); }
     if (reader && reader.eve.k < 0.1 && tale.read) { tale.read = false; tale.i = -1; pictures.show([]); tale.n = (tale.n + 1) % BEDTIME.length; } // morning; another one tomorrow
     pictures.update(dt, t);
-    if (best !== talker) { talker = best; said = 0; if (talker) speak(talker); else api.speaking = null; }
-    else if (talker && (held += dt) > ((talker === reader && reading()) || tells(talker) ? 3 + api.speaking.line.length * 0.042 : 7) && ((talker === reader && reading()) || tells(talker) || said < linesOf(talker).length || (carried && carried.to === talker.id))) speak(talker);
+    if (best !== talker) { talker = best; said = 0; if (hush > 0) { said = held = 99; api.speaking = null; } else if (talker) speak(talker); else api.speaking = null; }
+    else if (hush > 0) { said = held = 99; api.speaking = null; }
+    else if (talker && (held += dt) > ((talker === reader && reading()) || tells(talker) ? 3 + (api.speaking ? api.speaking.line.length : 60) * 0.042 : 7) && ((talker === reader && reading()) || tells(talker) || said < linesOf(talker).length || (carried && carried.to === talker.id))) speak(talker);
+    hush = Math.max(0, hush - dt);
     moveErrands(dt, t, flying);
-    fade += ((talker ? 1 : 0) - fade) * Math.min(1, dt * (talker ? 9 : 6));
+    const quiet = !talker || held > 11; // said it all: put the bubble away and let people look at the view
+    if (quiet) api.speaking = null;
+    fade += ((quiet ? 0 : 1) - fade) * Math.min(1, dt * (quiet ? 6 : 9));
     bubble.visible = bubbleOn && fade > 0.02;
     if (talker) bubble.position.set(talker.pos.x, talker.pos.y + (talker.hat ? 1.22 : 1.12) * talker.s + 0.1, talker.pos.z);
     bubble.material.opacity = Math.min(1, fade);
