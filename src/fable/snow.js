@@ -7,6 +7,7 @@ const OPEN = -60; // "nothing above here"
 export function createSnow(THREE) {
   const { texture, uniform, uv, vec2, vec3, vec4, float, mix, smoothstep, positionWorld, normalWorld, vertexColor, materialColor, time, oneMinus, clamp } = THREE.TSL;
   const data = new Uint16Array(SIZE * SIZE * 4);
+  const H = new Float32Array(SIZE * SIZE).fill(OPEN), L = new Float32Array(SIZE * SIZE).fill(OPEN); // highest surface and highest leaf
   const half = THREE.DataUtils.toHalfFloat;
   const map = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat, THREE.HalfFloatType);
   map.magFilter = map.minFilter = THREE.LinearFilter; map.generateMipmaps = false;
@@ -36,9 +37,13 @@ export function createSnow(THREE) {
     iceRough: (r) => mix(float(r), float(0.32), smoothstep(0.25, 0.8, level)),
     set(v) { snow.level = v; level.value = v; },
     /** Read the world from above. Called once, the first time it snows. roots: groups that stand still. */
-    survey(roots, skip) {
+    survey(roots, skip, area = null) {
       snow.ready = true;
-      const H = new Float32Array(SIZE * SIZE).fill(OPEN), L = new Float32Array(SIZE * SIZE).fill(OPEN), k = SIZE / SPAN, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      const k = SIZE / SPAN, cell = (w, o) => Math.max(0, Math.min(SIZE, Math.floor((w - o) * k)));
+      // area {x, z, r}: look again at just that part of the world (somebody has built something there)
+      const i0 = area ? cell(area.x - area.r, X0) : 0, i1 = area ? cell(area.x + area.r, X0) : SIZE, j0 = area ? cell(area.z - area.r, Z0) : 0, j1 = area ? cell(area.z + area.r, Z0) : SIZE;
+      for (let j = j0; j < j1; j++) { H.fill(OPEN, j * SIZE + i0, j * SIZE + i1); L.fill(OPEN, j * SIZE + i0, j * SIZE + i1); }
+      const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
       for (const root of roots) {
         root.updateWorldMatrix(true, true);
         root.traverse((o) => {
@@ -51,8 +56,8 @@ export function createSnow(THREE) {
             for (let j = 0; j < 3; j++) { v[j].fromBufferAttribute(P, i + j).applyMatrix4(o.matrixWorld); v[j].x = (v[j].x - X0) * k - 0.5; v[j].z = (v[j].z - Z0) * k - 0.5; }
             const [a, b, c] = v, D = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
             if (Math.abs(D) < 1e-6) continue;
-            const x0 = Math.max(0, Math.ceil(Math.min(a.x, b.x, c.x))), x1 = Math.min(SIZE - 1, Math.floor(Math.max(a.x, b.x, c.x)));
-            const z0 = Math.max(0, Math.ceil(Math.min(a.z, b.z, c.z))), z1 = Math.min(SIZE - 1, Math.floor(Math.max(a.z, b.z, c.z)));
+            const x0 = Math.max(i0, Math.ceil(Math.min(a.x, b.x, c.x))), x1 = Math.min(i1 - 1, Math.floor(Math.max(a.x, b.x, c.x)));
+            const z0 = Math.max(j0, Math.ceil(Math.min(a.z, b.z, c.z))), z1 = Math.min(j1 - 1, Math.floor(Math.max(a.z, b.z, c.z)));
             for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
               const s = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / D, t = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / D;
               if (s < -1e-4 || t < -1e-4 || s + t > 1.0001) continue;
@@ -63,9 +68,9 @@ export function createSnow(THREE) {
         });
       }
       const rnd = (x, z, f) => snow.noise(x * f, z * f);
-      for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) {
+      for (let z = j0; z < j1; z++) for (let x = i0; x < i1; x++) {
         const n = z * SIZE + x, wx = X0 + (x + 0.5) / k, wz = Z0 + (z + 0.5) / k;
-        if (H[n] === OPEN && L[n] === OPEN) { data[n * 4 + 1] = half(0.5); continue; }
+        if (H[n] === OPEN && L[n] === OPEN) { data[n * 4] = data[n * 4 + 3] = half(OPEN); data[n * 4 + 1] = half(0.5); data[n * 4 + 2] = 0; continue; }
         let w = 0;
         for (const q of snow.warm) { const d = Math.hypot(wx - q.x, wz - q.z) / q.r; if (d < 1) w = Math.max(w, Math.min(1, (1 - d) * 2.2)); }
         data[n * 4] = half(H[n]); data[n * 4 + 1] = half(Math.min(1, Math.max(0, rnd(wx, wz, 0.35) * 0.65 + rnd(wx, wz, 1.9) * 0.35))); data[n * 4 + 2] = half(w); data[n * 4 + 3] = half(L[n]);

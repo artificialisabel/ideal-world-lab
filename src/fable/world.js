@@ -264,6 +264,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     for (const p of folk.strolling(guest)) winter.step(p.id, p.pos, { stride: 0.36, w: 0.07, l: 0.12, gap: 0.09 });
   });
 
+  const extras = new Map(), airy = (o) => o.userData.airy || (o.parent && o.parent.userData.airy);
   let nightSet = null;
   return {
     ponds, snowfolk: winter.snowfolk,
@@ -277,9 +278,11 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     /** How much snow has settled, 0 (none) to 1 (everything white). It is applied at once, so ramp it: a minute from bare to white looks right, and a few seconds is fine. */
     setSnow(v) {
       v = Math.min(1, Math.max(0, v || 0));
-      if (v > 0 && !kit.snow.ready) kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], (o) => o.userData.airy || o.parent.userData.airy);
+      if (v > 0 && !kit.snow.ready) { kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], airy); for (const e of extras.values()) kit.snow.survey([e.root], airy, e); }
       kit.snow.set(v);
     },
+    /** Something new has been built (or moved) under `root`, inside radius r of world (x, z): let the snow find its roofs. Call again after every change; it takes about a millisecond. */
+    snowOver(root, { x, z, r }) { const e = { root, x, z, r }; extras.set(root, e); if (kit.snow.ready) kit.snow.survey([root], airy, e); },
     get snow() { return kit.snow.level; },
     update(dt, t) {
       let want = nightSet;
