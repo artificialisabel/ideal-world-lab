@@ -143,7 +143,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   let unit = 3.2; // bubble width in world units; follows the camera so that the words stay the same size on screen
   bubble.onBeforeRender = (_r, _s, cam) => {
     if (!cam.isPerspectiveCamera) return;
-    const e = cam.matrixWorld.elements, d = Math.hypot(e[12] - bubble.position.x, e[13] - bubble.position.y, e[14] - bubble.position.z);
+    const d = Math.max(0.5, -ndc.copy(bubble.position).applyMatrix4(cam.matrixWorldInverse).z); // depth, so it is the same size at the edges of the view
     const share = Math.min(0.46, 0.84 * cam.aspect);
     unit = share * 2 * d * Math.tan((cam.fov * Math.PI) / 360);
     // slide sideways over the speaker's head when they stand near the edge of the view
