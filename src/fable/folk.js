@@ -250,6 +250,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     visitPocket(island) { callers.set(island); for (const p of people) if (p.call) p.call.stop = p.call.way = null; },
     /** Whoever is on the move near v (world position), for footprints. */
     strolling: (v) => (v ? people.filter((p) => !p.skate && p.pace > 0.15 && Math.abs(p.pos.x - v.x) < 45 && Math.abs(p.pos.z - v.z) < 45) : []),
+    /** Everybody within r of a world position (and not far above or below it). */
+    within: (v, r) => people.filter((p) => Math.abs(p.pos.x - v.x) < r && Math.abs(p.pos.z - v.z) < r && Math.hypot(p.pos.x - v.x, p.pos.z - v.z) < r && Math.abs(p.pos.y - v.y) < 9),
     /** A handle on one person, for games: where they are, whether they are free, and a throwing arm. */
     figure(id) {
       const p = byId[id]; if (!p) return null;

@@ -7,7 +7,7 @@ const OPEN = -60; // "nothing above here"
 export function createSnow(THREE) {
   const { texture, uniform, uv, vec2, vec3, vec4, float, mix, smoothstep, positionWorld, normalWorld, vertexColor, materialColor, oneMinus, attribute, mx_cell_noise_float, dot, max } = THREE.TSL;
   const data = new Uint16Array(SIZE * SIZE * 4);
-  const H = new Float32Array(SIZE * SIZE).fill(OPEN), L = new Float32Array(SIZE * SIZE).fill(OPEN); // highest surface and highest leaf
+  const H = new Float32Array(SIZE * SIZE).fill(OPEN), L = new Float32Array(SIZE * SIZE).fill(OPEN), G = new Uint8Array(SIZE * SIZE); // highest surface, highest leaf, and whether the surface is grass
   const half = THREE.DataUtils.toHalfFloat;
   const map = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat, THREE.HalfFloatType);
   map.magFilter = map.minFilter = THREE.LinearFilter; map.generateMipmaps = false;
@@ -63,7 +63,7 @@ export function createSnow(THREE) {
         root.updateWorldMatrix(true, true);
         root.traverse((o) => {
           if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isSnowy || skip(o)) return;
-          const P = o.geometry.attributes.position, leaves = [...(o.geometry.userData.leaves || [])].sort((a, b) => a[0] - b[0]);
+          const P = o.geometry.attributes.position, C = o.geometry.attributes.color, leaves = [...(o.geometry.userData.leaves || [])].sort((a, b) => a[0] - b[0]);
           let q = 0;
           for (let i = 0; i + 2 < P.count; i += 3) {
             while (q < leaves.length && i >= leaves[q][1]) q++;
@@ -71,13 +71,14 @@ export function createSnow(THREE) {
             for (let j = 0; j < 3; j++) { v[j].fromBufferAttribute(P, i + j).applyMatrix4(o.matrixWorld); v[j].x = (v[j].x - X0) * k - 0.5; v[j].z = (v[j].z - Z0) * k - 0.5; }
             const [a, b, c] = v, D = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
             if (Math.abs(D) < 1e-6) continue;
+            const grass = C.getY(i) - Math.max(C.getX(i), C.getZ(i)) > 0.05 ? 1 : 0;
             const x0 = Math.max(i0, Math.ceil(Math.min(a.x, b.x, c.x))), x1 = Math.min(i1 - 1, Math.floor(Math.max(a.x, b.x, c.x)));
             const z0 = Math.max(j0, Math.ceil(Math.min(a.z, b.z, c.z))), z1 = Math.min(j1 - 1, Math.floor(Math.max(a.z, b.z, c.z)));
             for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
               const s = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / D, t = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / D;
               if (s < -1e-4 || t < -1e-4 || s + t > 1.0001) continue;
               const y = s * a.y + t * b.y + (1 - s - t) * c.y, n = z * SIZE + x;
-              if (y > to[n]) to[n] = y;
+              if (y > to[n]) { to[n] = y; if (to === H) G[n] = grass; }
             }
           }
         });
@@ -99,6 +100,8 @@ export function createSnow(THREE) {
       };
       /** The built surface at (x, z), or -60 over open sky; leaves are not counted. */
       snow.topAt = (x, z) => { const i = Math.floor((x - X0) * k), j = Math.floor((z - Z0) * k); return i < 0 || j < 0 || i >= SIZE || j >= SIZE ? OPEN : H[j * SIZE + i]; };
+      /** Is the highest surface at (x, z) grass? */
+      snow.grassAt = (x, z) => { const i = Math.floor((x - X0) * k), j = Math.floor((z - Z0) * k); return i >= 0 && j >= 0 && i < SIZE && j < SIZE && H[j * SIZE + i] > OPEN && G[j * SIZE + i] === 1; };
       snow.leafAt = (x, z) => { const i = Math.floor((x - X0) * k), j = Math.floor((z - Z0) * k); return i < 0 || j < 0 || i >= SIZE || j >= SIZE ? OPEN : L[j * SIZE + i]; };
     },
   };

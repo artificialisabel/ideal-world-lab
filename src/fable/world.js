@@ -29,6 +29,7 @@ import { addUnderSecrets } from './under.js';
 import { createAutumn } from './autumn.js';
 import { createPastimes } from './pastimes.js';
 import { createFireflies } from './fireflies.js';
+import { createDrizzle } from './drizzle.js';
 import { createAurora } from './aurora.js';
 import { createSnowballs } from './snowballs.js';
 import { createWinter } from './winter.js';
@@ -284,12 +285,20 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   { const was = new THREE.Vector3(); let pace = 0;
     updaters.push((dt, t) => { if (guest && dt > 0) { const v = Math.hypot(guest.x - was.x, guest.z - was.z) / dt; pace += (Math.min(9, v) - pace) * Math.min(1, dt * 6); was.copy(guest); } pastimes.update(dt, t, guest, pace, dog.state === 'follow' ? dog.position : null); fireflies.update(dt, t, guest, pace, !!folk.speaking); }); }
 
-  const fireflies = createFireflies(kit, (x, z, y) => { let best = null; for (const i of home) if (Math.hypot(x - i.center.x, z - i.center.z) < i.radius * 1.5 && i.isGround(x, z)) { const h = i.heightAt(x, z); if (Math.abs(h - y) < 2.6) best = h; } return best; }, () => lookDown());
+  const groundNear = (x, z, y) => { let best = null; for (const i of home) if (Math.hypot(x - i.center.x, z - i.center.z) < i.radius * 1.5 && i.isGround(x, z)) { const h = i.heightAt(x, z); if (Math.abs(h - y) < 2.6) best = h; } return best; }; // the ground within a step or two of height y
+  const fireflies = createFireflies(kit, groundNear, () => lookDown());
   group.add(fireflies.group);
   { // a good place to wait for them: the Mill's rim, with the Harbor lighthouse straight ahead and open sky all round (Astra found it)
     const m = islands.find((i) => i.id === 'mill'), x = m.center.x - 16.2, z = m.center.z + 16.2;
     fireflies.spot = { island: 'mill', position: new THREE.Vector3(x, m.heightAt(x, z), z), yaw: 2.04 }; // yaw 0 looks towards -Z, as for the seats
   }
+
+  // A small cloud who comes along if you walk under her.
+  const drizzle = createDrizzle(kit, groundNear, () => lookDown(), folk);
+  group.add(drizzle.group);
+  { const h = islands.find((i) => i.id === 'haven'), x = h.center.x - 18, z = h.center.z + 1; // the empty lawn west of the pond: room for a good many flowers
+    drizzle.spot = { island: 'haven', position: new THREE.Vector3(x, h.heightAt(x, z), z), yaw: 4.71 }; }
+  updaters.push((dt, t) => drizzle.update(dt, t, guest));
 
   // Northern lights, on snowy nights.
   const aurora = createAurora(kit);
@@ -301,7 +310,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   const lookDown = () => { if (kit.snow.ready) return; kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], airy); for (const e of extras.values()) kit.snow.survey([e.root], airy, e); };
   let nightSet = null;
   return {
-    ponds, snowfolk: winter.snowfolk, mayor: winter.mayor, aurora, snowballs, pastimes, fireflies,
+    ponds, snowfolk: winter.snowfolk, mayor: winter.mayor, aurora, snowballs, pastimes, fireflies, drizzle,
     groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, seats: sitting.seats, meteors, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */

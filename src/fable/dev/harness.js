@@ -28,7 +28,7 @@ scene.add(sun, sun.target);
 
 const world = createWorld({ THREE, scene, renderer, devClouds: q.get('clouds') === '1' });
 scene.add(world.group);
-window.world = world;
+window.world = world; window.camera = camera;
 if (q.get('night')) { // roughly Astra's Blue hour
   world.setNight(Number(q.get('night'))); scene.background.set(0x5e7689); scene.fog.color.set(0x788e9e); sun.color.set(0xdceafa); sun.intensity = 0.98; scene.children.find((c) => c.isHemisphereLight).color.set(0xc1d6ee);
 }
@@ -46,7 +46,7 @@ const el = THREE.MathUtils.degToRad(Number(q.get('el') || 22));
 const dist = Number(q.get('dist') || (isl ? 85 : 330));
 if (q.get('at')) { const [ax, ay, az_] = q.get('at').split(',').map(Number); c.set(ax, ay, az_); }
 camera.position.set(c.x + Math.sin(az) * Math.cos(el) * dist, c.y + Math.sin(el) * dist, c.z + Math.cos(az) * Math.cos(el) * dist);
-const controls = new OrbitControls(camera, renderer.domElement);
+const controls = window.controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(c); controls.update();
 if (q.get('look') === '1') world.avatar.lookAt(camera.position);
 if (q.get('visit')) { const [vx, vy, vz] = q.get('visit').split(',').map(Number); world.avatar.lookAt(new THREE.Vector3(vx, vy, vz)); }

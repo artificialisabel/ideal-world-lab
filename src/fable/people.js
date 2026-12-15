@@ -212,7 +212,7 @@ export const SPRING = {
   'orchard-bea': ['Busiest day of the year. I\'ve been told to keep out of the way.'],
   'orchard-fig': ['It\'s like being inside a cloud that smells nice.'],
   'archive-liesl': ['The windows are all open. The quiet ones are reading to the bees.'],
-  'archive-noor': ['Gerald\'s doing his small rain. It\'s for the flowers.'],
+  'archive-noor': ['Gerald\'s doing his small rain. It\'s for the flowers.', 'His niece is even smaller. If you walk under her she\'s yours till she runs out.'],
   'archive-bram': ['There was a petal on page nine. I left it there for the next person.'],
   'mill-gudrun': ['You can\'t tell the flour from the blossom. Best not to bake with the floor.'],
   'mill-nell': ['They said sweep. I said it\'s PINK.'],
