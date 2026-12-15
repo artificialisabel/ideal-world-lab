@@ -27,8 +27,10 @@ export const PLACES = [
     text: 'You found it. A reading nook slung under the island, for anyone who needs to be alone without being lonely. The lantern is always lit.' },
 
   // --- Canopy Orchard ---
-  { id: 'orchard-tree', island: 'orchard', at: [-3, 9, -3], radius: 9, name: 'The Grandmother Tree',
+  { id: 'orchard-tree', island: 'orchard', at: [3.6, 7, -0.6], radius: 10, name: 'The Grandmother Tree',
     text: 'Planted by someone who knew they would never sit in its shade. That is the whole trick of orchards.' },
+  { id: 'orchard-treehouse', island: 'orchard', at: [-0.2, 7.5, -2.4], radius: 4, name: 'The Treehouse',
+    text: 'Twenty-six steps, no password. The rule painted by the door says ALL AGES, and underneath, in smaller letters, EVEN OLD.' },
   { id: 'orchard-table', island: 'orchard', at: [9.8, 2, -7.2], radius: 5, name: 'The Long Table',
     text: 'It has no head and no foot. Strangers are seated in the middle, where the bread is.', anchor: 'table' },
   { id: 'orchard-hives', island: 'orchard', at: [-13, 1.5, -8], radius: 4.5, name: 'The Hives',

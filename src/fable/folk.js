@@ -3,7 +3,8 @@
 // whoever comes ashore, and if you stop beside one of them they will tell you something.
 // Six instanced meshes plus one speech bubble. Who they are and what they say: people.js.
 import { PAL, makeRng } from './kit.js';
-import { FOLK } from './people.js';
+import { FOLK, ERRANDS, ALL_DONE } from './people.js';
+import { buildItem } from './items.js';
 
 const CLOTHES = [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.tealDeep, PAL.coralSoft, PAL.berry, PAL.slate, PAL.grassLight, PAL.ivory, PAL.gold, PAL.coralDeep];
 const SKIN = [0xf6d2b0, 0xe6b58c, 0xc98f62, 0x9c6844, 0x6e452c, 0xffe0c4];
@@ -109,7 +110,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
   const dummy = new THREE.Object3D();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const visitor = new THREE.Vector3(), before = new THREE.Vector3();
-  let hasVisitor = false, pace = 0;
+  let hasVisitor = false, pace = 0, still = 0; // still: seconds the visitor has been standing, so nobody presses a parcel on a passer-by
+  const tmp = new THREE.Vector3();
   const limb = new THREE.Matrix4(), armRot = new THREE.Matrix4();
 
   // ---- the speech bubble: one sprite, redrawn whenever somebody new has something to say ----
@@ -161,8 +163,41 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     texture.needsUpdate = true;
   }
 
+  // ---- small kindnesses: things to carry from one person to another (people.js: ERRANDS) ----
+  const byId = Object.fromEntries(people.map((p) => [p.id, p]));
+  const errands = ERRANDS.filter((e) => byId[e.from] && byId[e.to]).map((e) => {
+    const mesh = buildItem(kit, e.item);
+    group.add(mesh);
+    return { ...e, mesh, state: 'waiting', at: new THREE.Vector3(), k: 1, start: new THREE.Vector3(), told: false };
+  });
+  let carried = null, offering = null, pending = null;
+  // a small gold spark turns over the head of whoever has something for you, or is waiting for what you hold
+  const sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.13, 0), new THREE.MeshBasicMaterial({ color: 0xffc94f, toneMapped: false }), errands.length || 1);
+  sparks.frustumCulled = false; group.add(sparks);
+  // and a handful of them fly up when something arrives
+  const BURST = 18, burst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: 0xffdf8e, toneMapped: false }), BURST);
+  burst.frustumCulled = false; burst.visible = false; group.add(burst);
+  const burstAt = new THREE.Vector3(); let burstT = 9;
+  const publicErrand = (e) => ({ id: e.id, label: e.label, state: e.state, from: e.from, to: e.to, fromWho: byId[e.from].who, toWho: byId[e.to].who, fromIsland: byId[e.from].island, toIsland: byId[e.to].island, position: byId[e.state === 'carried' ? e.to : e.from].pos });
+  const tell = (e) => { api.carrying = carried ? publicErrand(carried) : null; if (api.onErrand) api.onErrand(publicErrand(e)); };
+  const hand = (p, out, side = 1) => out.set(side * 0.33, 0.5, 0.2).multiplyScalar(p.s).applyAxisAngle(up, p.yaw).add(p.pos);
+  const take = (e) => { e.state = 'carried'; e.k = 0; e.start.copy(e.at); carried = e; tell(e); };
+  const deliver = (e) => { e.state = 'done'; e.k = 0; e.start.copy(e.at); e.told = false; carried = null; tell(e); };
+
   const api = {
     group, count: n,
+    /** What the visitor is carrying: {id, label, toWho, toIsland, fromWho, fromIsland, position (of the recipient)} or null. */
+    carrying: null,
+    /** Optional callback: called with an errand ({id, label, state: 'carried' | 'done' | 'waiting', ...}) whenever it changes hands. */
+    onErrand: null,
+    /** Every errand and its state, in order. */
+    errands: () => errands.map(publicErrand),
+    /** Restore a visitor's progress: {done: [ids], carrying: id | null}. Does not call onErrand. */
+    setErrands({ done = [], carrying = null } = {}) {
+      carried = null; offering = pending = null;
+      for (const e of errands) { e.state = done.includes(e.id) ? 'done' : 'waiting'; e.k = 1; if (e.id === carrying && e.state !== 'done') { e.state = 'carried'; carried = e; } }
+      api.carrying = carried ? publicErrand(carried) : null;
+    },
     /** {id, who, line, island, position} while somebody is talking to the visitor, otherwise null. */
     speaking: null,
     /** Optional callback: called with the same object each time a new line is spoken (for sound or captions). */
@@ -180,11 +215,54 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
   function speak(p) {
     const lines = linesOf(p);
     if (!lines.length) return;
-    const line = lines[p.next % lines.length];
+    let line = null;
+    const news = errands.find((e) => e.from === p.id && e.state === 'done' && !e.told);
+    if (carried && carried.to === p.id) { line = carried.give; deliver(carried); }
+    else if (news) { line = news.back; news.told = true; }
+    else if (!carried && (pending = errands.find((e) => e.from === p.id && e.state === 'waiting'))) { line = pending.ask; offering = pending; }
+    else if (errands.length && errands.every((e) => e.state === 'done') && p.next % 3 === 2) line = ALL_DONE[p.next % 2];
+    else if (carried && p.next % 2 === 0 && errands.some((e) => e.from === p.id && e.state === 'waiting')) line = 'Hands full? It\'ll keep. Come back when you\'ve dropped that off.';
+    else line = lines[p.next % lines.length];
     p.next += 1; said += 1; held = 0; p.said = true;
     draw(p.who, line);
     api.speaking = { id: p.id, who: p.who, line, island: p.island, position: p.pos };
     if (api.onSpeak) api.onSpeak(api.speaking);
+  }
+
+  function moveErrands(dt, t, aloft) {
+    // whoever asked hands it over once you have stayed a moment
+    if (offering) { if (talker !== byId[offering.from]) offering = null; else if (held > 0.8 && still > 1 && !carried) { take(offering); offering = null; } }
+    errands.forEach((e, i) => {
+      const keeper = byId[e.state === 'done' ? e.to : e.from];
+      if (e.state === 'carried') {
+        const a = t * 0.9;
+        tmp.set(visitor.x + Math.sin(a) * 0.75, visitor.y + 1.05 + Math.sin(t * 2) * 0.07, visitor.z + Math.cos(a) * 0.75);
+      } else hand(keeper, tmp, e.state === 'done' ? -1 : 1);
+      e.k = Math.min(1, e.k + dt / 0.9);
+      const f = e.k * e.k * (3 - 2 * e.k);
+      if (e.k < 1) { e.at.lerpVectors(e.start, tmp, f); e.at.y += Math.sin(f * Math.PI) * 0.7; if (e.state === 'done' && e.k > 0.93) { burstAt.copy(e.at); if (burstT > 2) burstT = 0; } }
+      else e.at.copy(tmp);
+      e.mesh.position.copy(e.at);
+      e.mesh.rotation.y = e.state === 'carried' ? t * 1.2 : keeper.yaw;
+      e.mesh.visible = !(e.state === 'carried' && aloft);
+      const who = e.state === 'waiting' && !carried ? byId[e.from] : e.state === 'carried' ? byId[e.to] : null;
+      if (who && who !== talker) {
+        dummy.position.set(who.pos.x, who.pos.y + 1.55 * who.s + Math.sin(t * 2 + i) * 0.06, who.pos.z);
+        dummy.rotation.set(0, t * 1.6 + i, 0); dummy.scale.set(0.8, 1.35, 0.8); dummy.updateMatrix();
+        sparks.setMatrixAt(i, dummy.matrix);
+      } else sparks.setMatrixAt(i, zero);
+    });
+    sparks.instanceMatrix.needsUpdate = true;
+    burstT += dt; burst.visible = burstT < 1.4;
+    if (burst.visible) {
+      for (let i = 0; i < BURST; i++) {
+        const a = i * 2.4, v = 0.5 + ((i * 0.37) % 1) * 0.8;
+        dummy.position.set(burstAt.x + Math.sin(a) * v * burstT, burstAt.y + (1.6 + ((i * 0.61) % 1)) * burstT - 1.6 * burstT * burstT, burstAt.z + Math.cos(a) * v * burstT);
+        dummy.rotation.set(a, burstT * 5, 0); dummy.scale.setScalar(Math.max(0.001, 1 - burstT / 1.4)); dummy.updateMatrix();
+        burst.setMatrixAt(i, dummy.matrix);
+      }
+      burst.instanceMatrix.needsUpdate = true;
+    }
   }
 
   function stroll(p, dt) {
@@ -214,6 +292,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       before.copy(visitor);
       pace += (Math.min(60, v) - pace) * Math.min(1, dt * 4);
       flying = pace > 8;
+      still = pace < 0.6 ? still + dt : 0;
     }
     for (let i = 0; i < n; i++) {
       const p = people[i];
@@ -230,7 +309,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
         } else if (d > sees * 1.5) { p.met = false; }
         if (p.said && (aloft || d > 40)) p.said = false;
         // whoever is already talking keeps the floor unless somebody else is clearly nearer
-        if (!aloft && p.say.length) { const k = d - (p === talker ? (held < 5 ? 3 : 0.8) : 0) - (p.greeter && !p.said ? 3 : 0); if (k < bestD) { bestD = k; best = p; } }
+        if (!aloft && p.say.length) { const k = d - (p === talker ? (held < 5 ? 3 : 0.8) : 0) - (carried && carried.to === p.id ? 4 : p.greeter && !p.said ? 3 : !carried && errands.some((e) => e.from === p.id && e.state === 'waiting') ? 1 : 0); if (k < bestD) { bestD = k; best = p; } }
       }
       if (p.wave > 0) { p.wave -= dt; cheer = 1; }
       p.hi += (cheer - p.hi) * Math.min(1, dt * 5);
@@ -255,7 +334,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
 
     // one voice at a time
     if (best !== talker) { talker = best; said = 0; if (talker) speak(talker); else api.speaking = null; }
-    else if (talker && (held += dt) > 7 && said < linesOf(talker).length) speak(talker);
+    else if (talker && (held += dt) > 7 && (said < linesOf(talker).length || (carried && carried.to === talker.id))) speak(talker);
+    moveErrands(dt, t, flying);
     fade += ((talker ? 1 : 0) - fade) * Math.min(1, dt * (talker ? 9 : 6));
     bubble.visible = bubbleOn && fade > 0.02;
     if (talker) bubble.position.set(talker.pos.x, talker.pos.y + (talker.hat ? 1.22 : 1.12) * talker.s + 0.1, talker.pos.z);

@@ -128,16 +128,32 @@ export function buildOrchard(kit, def) {
     B.box(0.08, 1.2, 0.6, { pos: [-1.27, 0.75, 0], color: PAL.teal });
     B.pop();
   }
+  // what children keep in a treehouse: cushions, a crate table, a spyglass on the rail, a flag
+  for (const [a, rr, c] of [[0.1, 3.0, PAL.coral], [-0.45, 3.2, PAL.canvas], [1.9, 3.0, PAL.lilac]]) B.cyl(0.34, 0.38, 0.14, 9, { pos: [Math.cos(a) * rr, DY + 0.2, Math.sin(a) * rr], color: c, flat: false });
+  B.box(0.5, 0.4, 0.5, { pos: [Math.cos(-0.18) * 2.5, DY + 0.33, Math.sin(-0.18) * 2.5], rot: [0, 0.4, 0], color: PAL.wood });
+  B.cyl(0.08, 0.1, 0.16, 6, { pos: [Math.cos(-0.18) * 2.5, DY + 0.61, Math.sin(-0.18) * 2.5], color: 0xffe9b8 });
+  B.push({ pos: [Math.cos(1.45) * (DR - 0.2), DY + 1.25, Math.sin(1.45) * (DR - 0.2)], rot: [0, Math.PI / 2 - 1.45, 0] });
+  B.cyl(0.09, 0.06, 0.55, 7, { pos: [0, 0.08, 0.1], rot: [Math.PI / 2 - 0.12, 0, 0], color: PAL.gold }); B.cyl(0.03, 0.03, 0.3, 5, { pos: [0, -0.08, 0], color: PAL.woodDark });
+  B.pop();
   // spiral stair wrapping the outside of the deck
-  const NS = 20, SR = DR + 0.85;
+  const NS = 26, SR = DR + 0.85, SPAN = 4.0, STEP = SPAN / (NS - 1);
   for (let i = 0; i < NS; i++) {
-    const a = GATE - (NS - 1 - i) * 0.21;
+    const a = GATE - (NS - 1 - i) * STEP;
     const y = ((i + 1) / NS) * DY + 0.05;
     const sx = Math.cos(a) * SR, sz = Math.sin(a) * SR;
-    B.box(1.5, 0.16, 0.72, { pos: [sx, y, sz], rot: [0, -a, 0], color: i % 2 ? 0xc4905f : PAL.wood, jitter: 0.06 });
+    B.box(1.5, 0.14, 0.98, { pos: [sx, y, sz], rot: [0, -a, 0], color: i % 2 ? 0xc4905f : PAL.wood, jitter: 0.06 });
     if (i % 3 === 1) B.cyl(0.08, 0.1, y + 0.6, 5, { pos: [Math.cos(a) * (SR + 0.6), y / 2 - 0.3, Math.sin(a) * (SR + 0.6)], color: PAL.woodDark });
     if (i % 2 === 0) B.box(0.09, 0.9, 0.09, { pos: [Math.cos(a) * (SR + 0.65), y + 0.5, Math.sin(a) * (SR + 0.65)], color: PAL.ivoryShade });
   }
+  // where a walker's feet are: the stair, the deck, or the grass
+  const walkHeight = (x, z) => {
+    const dx = x - TREE.x, dz = z - TREE.z, r = Math.hypot(dx, dz);
+    if (r > SR + 0.75) return heightAt(x, z);
+    if (r < DR) return ty + DY + 0.13;
+    const up = ((GATE + STEP / 2 - Math.atan2(dz, dx)) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); // angle below the head of the stair
+    if (up > SPAN + STEP) return heightAt(x, z);
+    return ty + ((NS - Math.floor(up / STEP)) / NS) * DY + 0.12;
+  };
   // rope ladder on the far side
   {
     const a = GATE + 2.1, lx = Math.cos(a) * (DR + 0.05), lz = Math.sin(a) * (DR + 0.05);
@@ -398,7 +414,7 @@ export function buildOrchard(kit, def) {
 
   let litTarget = 0, k = 0;
   return {
-    group, heightAt, edgeAt: isl.edgeAt, garden,
+    group, heightAt: walkHeight, edgeAt: isl.edgeAt, garden,
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {

@@ -59,7 +59,7 @@ export const FOLK = [
 
   // --- Waiting by each jetty, to wave in whoever steps ashore ---
   ['haven', 2.0, 3.4, { who: 'Dorrit, harbour', greeter: 1, say: ['Welcome to Sunwake Harbor! Mooring\'s free. Story circle\'s straight on, past the well.', 'Off again? Ring the bell if you\'d rather ride than fly.'] }],
-  ['orchard', 1.9, 3.6, { who: 'Mateus, orchard', greeter: 1, hat: 1, say: ['Welcome to the Orchard! Seeds on the left, lunch on the right. Take what you need.', 'There are new beds by the beacon. Nobody\'s planted them yet. I\'m only saying.'] }],
+  ['orchard', 1.9, 3.6, { who: 'Mateus, orchard', greeter: 1, hat: 1, say: ['Welcome to the Orchard! Seeds on the left, lunch on the right. Take what you need.', 'The garden beds are by the beacon. Plant anything. We like surprises.'] }],
   ['archive', 2.0, 4.2, { who: 'Liesl, archive', greeter: 1, say: ['Welcome to the Archive! It\'s only raining on the one side.', 'Up the steps and in. The big book\'s open.'] }],
   ['mill', -2.0, 3.9, { who: 'Gudrun, mill', greeter: 1, say: ['Welcome to the Mill! Hold on to your hat. Or don\'t, we\'ll find you another.', 'Bakery\'s across the green. Follow your nose.'] }],
   ['observatory', -2.0, 3.9, { who: 'Farida, stars', greeter: 1, say: ['Welcome to Starfall! Mind the meteorites, they were here first.', 'The door\'s open and the stars are on.'] }],
@@ -72,3 +72,35 @@ export const FOLK = [
   ['mill', 3.1, 4.6, { who: 'Anouk, deliveries', walk: [[3.1, 4.6], [0.7, 4.6], [-2.2, 9.4], [-7.9, 7.9]], say: ['Two for the beacon keeper, one for me. Delivery fee.', 'If it\'s still warm when it gets there, I win.'] }],
   ['observatory', -8.2, 8.1, { who: 'Leopold', hat: 1, walk: [[-8.2, 8.1], [-3.0, 9.5], [1.4, 9.0], [1.8, 10.0], [2.3, 12.4]], say: ['I walk backwards at night. You see more.', 'Night watch. Nothing to report. That\'s the report.'] }],
 ];
+
+// Small kindnesses: somebody has something for somebody else, usually on another island. Stop beside them and,
+// if your hands are free, they hand it over; stop beside the other person to deliver it. No clock, no reward
+// beyond the obvious one. `from` and `to` are folk ids (island + first name).
+export const ERRANDS = [
+  { id: 'loaf', item: 'loaf', label: 'a warm loaf', from: 'mill-rosalind', to: 'observatory-the-keeper',
+    ask: 'Going up to Starfall? This one\'s for the Keeper. It\'s best warm.',
+    give: 'From Rosalind? She thinks I forget to eat. ...She\'s right.', back: 'All of it? The crust as well? Good.' },
+  { id: 'hat', item: 'hat', label: 'somebody\'s hat', from: 'haven-ines', to: 'mill-abel',
+    ask: 'This came up in the net. Name inside says Abel, Windward Mill. Going that way?',
+    give: 'MY HAT! It went over the edge! Did you dive for it?', back: 'Back on his head? Lovely. I\'ve already caught another.' },
+  { id: 'chapter', item: 'book', label: 'the last chapter', from: 'archive-sefa', to: 'haven-marisol',
+    ask: 'Marisol went home without her ending. Could you drop it at the story circle?',
+    give: 'The last chapter! Don\'t tell me how it ends. Thank you. Don\'t tell me.', back: 'She\'ll be up all night with it. That\'s what it\'s for.' },
+  { id: 'honey', item: 'honey', label: 'a jar of honey', from: 'orchard-bea', to: 'observatory-elke',
+    ask: 'First jar of the year. Elke up at Starfall has a cough. Would you?',
+    give: 'Bea heard about my cough? I only ever mentioned it to the bees.', back: 'Better already? That\'ll be the honey. Or the visit.' },
+  { id: 'letter', item: 'letter', label: 'a letter about a whale', from: 'mill-solveig', to: 'haven-old-corvin',
+    ask: 'This is for the oldest pilot in the harbour. It\'s a question about the whale.',
+    give: 'A real letter. Tell Solveig: yes, twice, and the second time she winked.', back: 'She WINKED? I knew it. I KNEW it.' },
+  { id: 'star', item: 'star', label: 'a piece of star', from: 'observatory-suda', to: 'archive-noor',
+    ask: 'This bit\'s gone cold but it hums near clouds. Noor\'s got a cloud. Can you take it?',
+    give: 'It\'s humming! Look, Gerald\'s raining on it on PURPOSE!', back: 'It worked? I want a cloud now.' },
+  { id: 'packet', item: 'packet', label: 'a Mystery packet', from: 'orchard-wren', to: 'haven-hanneke',
+    ask: 'I took two Mystery packets by mistake. One\'s for Hanneke. She only grows lettuce.',
+    give: 'A mystery! In by the lettuces, then. If it\'s a tree we\'ll all have to move.', back: 'She planted it? Then we wait. I\'m bad at that part.' },
+  { id: 'kite', item: 'kite', label: 'a mended kite', from: 'mill-emeka', to: 'orchard-fig',
+    ask: 'Fig\'s kite, good as mended, which is better than new. Top of the big tree, Orchard.',
+    give: 'You climbed all the way up! It\'s got a patch! It\'s BETTER!', back: 'Flying, is it? Then the bench can have a day off.' },
+];
+// What the two of them say once nothing is left to carry.
+export const ALL_DONE = ['Everybody\'s talking about you. Nicely.', 'You\'re the one who carries things. Sit down a minute.'];

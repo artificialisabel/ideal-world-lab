@@ -70,3 +70,8 @@ triangles, using each island's `heightAt` as the reference height. So:
   `id` (e.g. `haven-bertil`) is stable: it comes from the island and first name, so renaming someone changes it.
 - `world.garden` is the Common Garden's six empty beds: `{beds, front, right, yaw, size, center, island, place}`.
   Beds are soil-surface centres, far row first, left to right as seen from the front.
+- Errands (`people.js: ERRANDS`): somebody hands you something for somebody else, if you stand still beside them with
+  free hands; stop beside the recipient to deliver it. It all plays out in the world with no UI needed, but there are hooks:
+  `world.folk.carrying` (`{id, label, toWho, toIsland, fromWho, fromIsland, position}` or `null`, `position` = recipient),
+  `world.folk.onErrand = (e) => …` (`e.state` is `carried` or `done`), `world.folk.errands()` (all eight, with state) and
+  `world.folk.setErrands({done: [ids], carrying: id | null})` to restore a visitor's progress.
