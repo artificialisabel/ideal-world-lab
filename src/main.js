@@ -923,6 +923,10 @@ document.addEventListener('keydown',e=>{
   } else if(mode==='shore'){
     if(e.code==='Escape'){e.preventDefault();pause()}
     if(e.code==='KeyL'){e.preventDefault();depart()}
+    if(sim.shore.state.id==='pocket'&&/^Digit[1-7]$/.test(e.code)){
+      const bell=sim.shore.bells().find(b=>b.key===Number(e.key))
+      if(bell){e.preventDefault();ringBell(bell)}
+    }
     if(e.code==='KeyV'){e.preventDefault();els['shore-eye'].click()}
     if(sim.shore.state.firstPerson&&(e.code==='PageUp'||e.code==='PageDown')){e.preventDefault();sim.shore.orbit(0,e.code==='PageUp'?-20:20)}
     if(e.code==='KeyF'&&!els['shore-ferry'].hidden){e.preventDefault();els['shore-ferry'].click()}
@@ -993,6 +997,7 @@ function arrived(id,resumed=false) {
   shoreCount()
   els.viewport.focus({preventScroll:true})
   if(pendingVisit){walkToVisit(id,pendingVisit);pendingVisit=null}
+  else if(id==='pocket'&&sim.shore.bells().length>1)hint('Open the notebook to walk the bells.',5500)
   else if(!resumed)hint(coarse?'Tap a path to walk. Drag the sky to look around.':'Click a path or use WASD to walk. Drag to look around.',5000)
 }
 function walkToVisit(island,id) {
@@ -1059,6 +1064,23 @@ function journal(id) {
     $('#village-name').textContent=pockets.design.name
     $('#village-note').textContent=pockets.design.note||'Leave a welcome note for the next visitor.'
     $('#edit-village').onclick=openPocket
+    const bells=sim.shore.bells()
+    if(bells.length){
+      const keys=[...new Set(bells.map(b=>b.key))]
+      const help=document.createElement('p')
+      help.textContent='Bells sound higher from west to east. '+(coarse?'Stand beside one to ring it.':'Play with '+(keys.length===7?'keys 1–7':'key'+(keys.length>1?'s ':' ')+keys.join(', '))+'.')
+      const walk=document.createElement('button')
+      walk.id='walk-bells';walk.className='secondary'
+      walk.textContent=log.sound?'Walk the bells':'Turn sound on & walk the bells'
+      walk.onclick=()=>{
+        if(!log.sound){log.sound=sound.enable(true);saveLog(log);soundUI()}
+        closePanel()
+        sim.shore.bellWalk()
+        hint('Walk in any direction to leave the bell walk.',3500)
+      }
+      $('.sheet-actions').before(help)
+      $('.sheet-actions').append(walk)
+    }
     offerSeats(id)
     return
   }
@@ -1117,6 +1139,11 @@ function offerSkating(before){
   if(before)before.before(button)
   else $('.sheet-actions').prepend(button)
 }
+function ringBell(bell){
+  sim.pocket.ring(bell.plot,sim.elapsed)
+  if(log.sound)sound.chime(bell.pitch)
+  showNotice(log.sound?'Bell '+bell.key+' · '+bell.note:'Turn sound on to hear the bell.',1250)
+}
 function readDiscovery(p) {
   if(p.id==='meet-cloud'||p.id==='heart-walk'){
     sim.shore.rainStep(p.id)
@@ -1149,7 +1176,7 @@ function readDiscovery(p) {
     return
   }
   if(p.id==='pocket'){openPocket();return}
-  if(p.id==='pocket-bell'){sound.chime(p.pitch);showNotice(log.sound?'The bell rings over '+pockets.design.name+'.':'Turn sound on to hear the bell.');return}
+  if(p.id==='pocket-bell'){ringBell(p);return}
   if(p.id==='stop-skating'){sim.shore.stand();return}
   if(p.id==='kettle-story'){
     const book=books.find(b=>b.id==='kettle')
@@ -1445,6 +1472,7 @@ if(paperEdition){
     const distance=sim.shore.state.pos.distanceTo(position)
     if(distance<22)sound.rustle(leaves,1-distance/22,sim.panFor(position))
   }
+  sim.shore.state.onBell=ringBell
   sim.world.greatBook.onTurn=({near})=>{
     if(near&&log.sound&&!modal&&mode==='shore')sound.rustle(true,.64,-.14)
   }

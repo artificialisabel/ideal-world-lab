@@ -253,6 +253,11 @@ export async function openScene(host, options) {
       target.lerp(world.dance.position,.70)
       target.y=world.dance.position.y+.97
     }
+    if(s.peal){
+      const {point}=s.peal.bell
+      const k=.39*Math.min(1,3/Math.max(.01,Math.hypot(point.x-s.pos.x,point.z-s.pos.z)))
+      target.x+=(point.x-s.pos.x)*k;target.z+=(point.z-s.pos.z)*k;target.y+=.35
+    }
     const rain=s.rainWalk&&rainCamera(s,world.drizzle,target,camera.aspect)
     const indoorBoom=s.dancing ? 24 : Math.max(2.65,shore.headroom(target)*1.38-.75)
     const boom=rain?.zoom??Math.min(indoorBoom,s.zoom*(width/height<.9?(s.dancing?1.53:s.figure?1.45:1.16):1))
@@ -290,7 +295,7 @@ export async function openScene(host, options) {
     landing=null;mode='flight';flight.plot(id);updateProjection();dirty=true
   }
   function setEyeLevel(value){
-    if(shore.state.rainWalk)shore.stand()
+    if(shore.state.rainWalk||shore.state.peal)shore.stand()
     shore.state.watchingLights=false;shore.state.gazing=false;shore.state.eyeLevel=value;dirty=true;updateProjection()
     if(mode==='shore')shoreCamera(0,true)
   }
@@ -632,7 +637,7 @@ export async function openScene(host, options) {
     if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
     shore.drawTracks(elapsed,mode==='shore')
     walkingLight()
-    world.folk.setListening(mode==='shore' && !shore.state.watchingLights && !shore.state.rainWalk && !shore.state.dancing && !shore.state.figure && !shore.state.snowFriend && shore.state.goTo!=='dance')
+    world.folk.setListening(mode==='shore' && !shore.state.peal && !shore.state.watchingLights && !shore.state.rainWalk && !shore.state.dancing && !shore.state.figure && !shore.state.snowFriend && shore.state.goTo!=='dance')
     world.drizzle.tracing=mode==='shore'&&shore.state.goTo==='rain-path'
     world.update(paused?0:dt,elapsed)
     pocket.update(elapsed)

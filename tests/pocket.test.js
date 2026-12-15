@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { plots, tile, tileAt, links, palette, place, emptyPlan, firstPocket, pocketLink, pocketLight, readPocket, pocketBook, normalizePocket } from '../src/app/pocket.js'
+import { plots, tile, tileAt, links, palette, place, emptyPlan, firstPocket, sevenBells, bellNotes, pocketLink, pocketLight, readPocket, pocketBook, normalizePocket } from '../src/app/pocket.js'
 
 function disk(){
   const pages=new Map()
@@ -100,4 +100,18 @@ test('the light on a shared island is optional and validated independently of th
   assert.equal(pocketLight(url.hash.replace('winter','other')),null)
   assert.equal(pocketLight(url.hash.replace('hour=2','hour=3')),null)
   assert.equal(pocketLight('#isle='+emptyPlan),null)
+})
+
+test('Seven Bells has one bell in each column, two benches, and room for the Mayor',()=>{
+  const village=sevenBells()
+  const objects=type=>plots.filter((p,i)=>tile(village.plan,i).type===type)
+  const bells=objects('bell').sort((a,b)=>a.col-b.col)
+  assert.deepEqual(bells.map(b=>b.col),[-3,-2,-1,0,1,2,3])
+  assert.equal(bellNotes.length,bells.length)
+  assert.ok(bellNotes.every(([,hz],i)=>!i||hz>bellNotes[i-1][1]))
+  assert.equal(objects('bench').length,2)
+  assert.ok(objects('grass').length)
+  const link=new URL(pocketLink(village,'https://example.test/',{hour:1,season:'summer'}))
+  assert.deepEqual(readPocket(link.hash),village)
+  assert.deepEqual(pocketLight(link.hash),{hour:1,season:'summer'})
 })

@@ -42,6 +42,24 @@ export function firstPocket(){
   return {name:'Applecross',note:'There’s bread in the oven. Take a loaf for the crossing.',plan}
 }
 
+export const bellNotes=[
+  ['C4',261.63],['D4',293.66],['E4',329.63],['G4',392],['A4',440],['C5',523.25],['D5',587.33],
+]
+
+export function sevenBells(){
+  let plan=emptyPlan
+  for(let x=-3;x<=3;x++)plan=place(plan,tileAt(x,Math.abs(x)-2),'bell')
+  for(const [x,z,type,turn] of [
+    [-1,-3,'cedar'],[0,-3,'mill'],[1,-3,'cedar'],
+    [-2,-2,'cottage'],[-1,-2,'meadow'],[1,-2,'cherry'],[2,-2,'bakery',3],
+    [-3,-1,'cedar'],[-2,-1,'cherry'],[0,-1,'path'],[2,-1,'cottage',3],[3,-1,'cedar'],
+    [-3,0,'meadow'],[-1,0,'path'],[0,0,'fountain'],[1,0,'path'],[3,0,'meadow'],
+    [-2,1,'pond'],[-1,1,'bench',3],[0,1,'path'],[1,1,'bench',1],[2,1,'fire'],
+    [-2,2,'cherry'],[0,2,'arch'],[2,2,'meadow'],[0,3,'path'],
+  ])plan=place(plan,tileAt(x,z),type,turn)
+  return {name:'Seven Bells',note:'When the last bell rings, the bread is ready. Take a loaf down to the pond. I’ll meet you there. — Astra',plan}
+}
+
 function line(s,n){
   return typeof s==='string'?[...s.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,' ').trim()].slice(0,n).join(''):''
 }

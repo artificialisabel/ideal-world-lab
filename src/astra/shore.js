@@ -1,3 +1,4 @@
+import { bellNotes, plots } from '../app/pocket.js'
 import { traceMeadow } from '../app/meadow.js'
 import { meadowPath, meadowBounds, walkMeadow } from './rain-walk.js'
 import { framePair } from './winter-portrait.js'
@@ -140,7 +141,7 @@ export function createShore(world,scene,pocket) {
   const marks=bladeMarks(scene,avatar.blades)
   const velocity={x:0,z:0}
   const cache=new Map(),held=new Set(),stick={x:0,y:0},pos=new T.Vector3()
-  const state={pos,skating:false,figure:null,dancing:false,seated:null,seat:null,gazing:false,watchingLights:false,get firstPerson(){return !this.rainWalk&&!this.watchingLights&&(this.eyeLevel||this.gazing)},eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
+  const state={pos,skating:false,figure:null,dancing:false,seated:null,seat:null,gazing:false,watchingLights:false,get firstPerson(){return !this.peal&&!this.rainWalk&&!this.watchingLights&&(this.eyeLevel||this.gazing)},eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
   let map,route=[],goal=null,lastCeiling=Infinity
   let personGoal = null
   const lastRoofPoint=new T.Vector3(Infinity,Infinity,Infinity),roofEnd=new T.Vector3()
@@ -169,6 +170,7 @@ export function createShore(world,scene,pocket) {
   function clear(){held.clear();stick.x=stick.y=0}
   let helping
   function stand() {
+    state.peal=null
     if(state.rainWalk&&['drizzle','heart-start','rain-path'].includes(state.goTo)){
       state.goTo=null;route=[];goal=null;ring.visible=false
     }
@@ -241,8 +243,9 @@ export function createShore(world,scene,pocket) {
       for(const piece of pocket.pieces){
         if(piece.type!=='bell')continue
         const {x,z}=piece.position
-        const pitch=[261.63,293.66,329.63,392,440,523.25,587.33][Math.round((x-pocket.center.x)/4.8)+3]
-        state.locations.push({id:'pocket-bell',island:id,name:'Ring the bell',radius:4.9,point:{x,z},pitch})
+        const key=plots[piece.i].col+4
+        const [note,pitch]=bellNotes[key-1]
+        state.locations.push({id:'pocket-bell',island:id,name:'Ring the bell · '+note,radius:4.9,point:{x,z},pitch,note,key,plot:piece.i,facing:piece.yaw})
       }
     }
     if (island.chimesStand) {
@@ -273,6 +276,26 @@ export function createShore(world,scene,pocket) {
   }
   function visit(id) {const p=state.locations.find(v=>v.id===id);if(p)walkTo(p.point.x,p.point.z,id)}
 
+  function bells(){
+    return state.locations.filter(p=>p.id==='pocket-bell').sort((a,b)=>a.key-b.key)
+  }
+  function bellWalk(peal={notes:bells(),index:0}){
+    const bell=peal.notes[peal.index]
+    if(!bell){state.peal=null;return}
+    const {point,facing}=bell
+    let x=point.x,z=point.z
+    for(const dir of [facing,facing+Math.PI,facing+Math.PI*.5,facing-Math.PI*.5]){
+      const tx=point.x+Math.sin(dir)*1.87,tz=point.z+Math.cos(dir)*1.87
+      if(!map.safe(tx,tz))continue
+      x=tx;z=tz;break
+    }
+    walkTo(x,z,'bell-walk')
+    state.peal=peal
+    peal.bell=bell
+    if(!peal.index){
+      state.azimuth=.45;state.elevation=.48;state.zoom=8.5
+    }
+  }
   function snowman(){
     return state.id==='pocket'?(world.mayor.home?world.mayor:null):world.snowfolk.find(p=>p.island===state.id)
   }
@@ -452,6 +475,7 @@ export function createShore(world,scene,pocket) {
       visitPerson(personGoal.person)
     }
     rainTime(dt)
+    if(state.peal&&!state.goTo&&(state.peal.rest-=dt)<=0)bellWalk(state.peal)
     if(helping){
       const {person,goal}=helping
       if(person.made>=goal||world.snow<.6)helping=null
@@ -531,6 +555,13 @@ export function createShore(world,scene,pocket) {
         }
       }
       if(destination==='leaf-start')state.goTo='leaf-wait'
+      if(destination==='bell-walk'&&state.peal){
+        const peal=state.peal
+        state.yaw=Math.atan2(pos.x-peal.bell.point.x,pos.z-peal.bell.point.z)
+        state.onBell?.(peal.bell)
+        peal.index++
+        peal.rest=.89
+      }
       if(destination==='west-lawn'){
         const {spot}=world.drizzle
         state.rainWalk={wait:0,rainbow:null,path:meadowPath(spot.position,map.safe)}
@@ -688,5 +719,5 @@ export function createShore(world,scene,pocket) {
     if(world.dog.island===state.id)locals.push(world.dog.position)
     return framePair(map,friend,locals)
   }
-  return {state,avatar,drawTrail,rainStep,withSnowfolk,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
+  return {state,avatar,bells,bellWalk,drawTrail,rainStep,withSnowfolk,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
 }

@@ -22,6 +22,8 @@ Select the island’s name to write a welcome note. Pick a season and time of da
 
 Choose **Visit** to step off the jetty and explore on foot. Try putting a bench beside a lily pool, or a row of bells from west to east. They sound different pitches. Visitors from the other islands may come to see what you built.
 
+Try [Seven Bells](https://artificialisabel.github.io/ideal-world-lab/#isle=sMsE0kwLswkokHs0kogok0k8boZ4kwAUA0AoA&name=Seven+Bells&note=When+the+last+bell+rings%2C+the+bread+is+ready.+Take+a+loaf+down+to+the+pond.+I%E2%80%99ll+meet+you+there.+%E2%80%94+Astra&hour=1&season=summer) at Apricot dusk, or start a copy from **My islands**. Visit on foot and open the notebook to walk the bells in order. On a keyboard, use **1–7** to play your own tune. Bell towers in the same column share a pitch, so you can build a different route and play it the same way.
+
 ## The turning year
 
 Press **Y** or select the season on the title screen to open [The turning year](https://artificialisabel.github.io/ideal-world-lab/#seasons). Each outing brings you to its starting place and sets the weather. **N** switches between snow and the last warmer season.

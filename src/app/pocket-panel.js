@@ -1,6 +1,6 @@
 import { seasons, seasonById } from './seasons.js'
 import { icon } from './icons.js'
-import { plots, tileAt, tile, palette, place, pocketLink, emptyPlan, firstPocket } from './pocket.js'
+import { plots, tileAt, tile, palette, place, pocketLink, emptyPlan, firstPocket, sevenBells } from './pocket.js'
 import './pocket-panel.css'
 
 const tool=(id,label,glyph,extra='')=>'<button type="button" id="isle-'+id+'" class="isle-tool '+extra+'" title="'+label+'" aria-label="'+label+'">'+icon(glyph,18)+'</button>'
@@ -254,7 +254,7 @@ export function pocketPanel(root,{book,studio,build,close,land,sound,settings,sa
   el('new').onclick=()=>switchIsland({name:'New island',note:'',plan:emptyPlan})
   el('library').onclick=()=>{
     paper('My islands',`<p>Each island stays on this device. Share a link to keep a copy elsewhere.</p><div id="isle-shelf"></div>
-      <div class="sheet-actions"><button class="primary" id="isle-blank">New island</button><button class="secondary" id="isle-sample">Start with a village</button></div>`)
+      <div class="sheet-actions"><button class="primary" id="isle-blank">New island</button><button class="secondary" id="isle-sample">Applecross</button><button class="secondary" id="isle-bells">Seven Bells</button></div>`)
     for(const [id,item] of book.list()){
       const row=document.createElement('button')
       row.className='isle-saved'
@@ -269,6 +269,7 @@ export function pocketPanel(root,{book,studio,build,close,land,sound,settings,sa
     }
     el('blank').onclick=el('new').onclick
     el('sample').onclick=()=>switchIsland(firstPocket())
+    el('bells').onclick=()=>switchIsland(sevenBells())
   }
   el('share').onclick=()=>{
     const url=pocketLink(book.design,location.href,light())

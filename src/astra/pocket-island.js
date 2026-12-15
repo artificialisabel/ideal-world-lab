@@ -113,7 +113,17 @@ export function createPocketIsland(world,initial){
     }
     world.visitPocket(island)
   }
+  const swings=new Map()
+  function ring(plot,t){
+    const bell=occupants[plot]?.getObjectByName('Bell')
+    if(bell)swings.set(bell,t)
+  }
   function update(t){
+    for(const [bell,start] of swings){
+      const age=t-start
+      bell.rotation.x=.56*Math.sin(age*9.5)*Math.exp(-age*1.6)
+      if(age>3){bell.rotation.x=0;swings.delete(bell)}
+    }
     if(!village.visible)return
     for(const g of lights)g.visible=kit.night.level>.01
     for(const m of moving){
@@ -122,5 +132,5 @@ export function createPocketIsland(world,initial){
     }
   }
   build(initial)
-  return {island,model,build,update,village}
+  return {island,model,build,update,village,ring}
 }

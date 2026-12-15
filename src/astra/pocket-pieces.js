@@ -153,17 +153,23 @@ export function pocketPiece(kit,type,arms=type==='path'?5:0){
       }
       dot(.25,0,2.35,0,brass)
       break
-    case 'bell':
+    case 'bell': {
       for(const s of [-1,1])box(.25,2.95,.33,s*.96,1.39,0,red)
       box(2.76,.24,.71,0,2.84,0,dark)
       b.gable(3.2,.72,1.52,{pos:[0,2.95,0],color:teal})
-      post(.067,.8,0,2.45,0,wood)
-      b.cyl(.32,.59,.89,12,{pos:[0,1.98,0],color:brass})
-      post(.65,.13,0,1.54,0,0xc48637,12)
-      dot(.16,0,1.42,0,dark)
-      post(.023,.87,0,.98,0,cream)
-      dot(.1,0,.58,0,red)
-      break
+      // Rotate the bell from its hinge. Keep offsets local to the hanger.
+      const metal=new Builder()
+      metal.cyl(.067,.067,.8,10,{pos:[0,-.25,0],color:wood})
+      metal.cyl(.32,.59,.89,12,{pos:[0,-.72,0],color:brass})
+      metal.cyl(.65,.65,.13,12,{pos:[0,-1.16,0],color:0xc48637})
+      metal.ball(.16,0,{pos:[0,-1.28,0],color:dark})
+      metal.cyl(.023,.023,.87,10,{pos:[0,-1.72,0],color:cream})
+      metal.ball(.1,0,{pos:[0,-2.12,0],color:red})
+      const shell=metal.build(),frame=b.build()
+      shell.position.y=2.7;shell.name='Bell'
+      frame.add(shell)
+      return frame
+    }
     case 'path':
       for(let i=0;i<4;i++)dot(.14,1.25,.065,i*.4-1.2,stone,[1,.51,1.36])
       break
