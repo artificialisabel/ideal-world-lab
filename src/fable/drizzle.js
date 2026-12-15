@@ -65,7 +65,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
   const parts = [cloud, rain, rings, blooms, stems, tops, panels, poles, bow]; let ready = 0; cloud.scale.setScalar(0.0001); bow.scale.setScalar(0.0001);
   cloud.traverse((o) => { o.frustumCulled = false; }); bow.frustumCulled = false; for (const o of parts) o.visible = true;
   blooms.onBeforeRender = rain.onBeforeRender = (_r, _s, cam) => { if (cam.isPerspectiveCamera) { eye.setFromMatrixPosition(cam.matrixWorld); ready++; } };
-  let wait = 14, size = 0, clock = 0, shine = 0, hello = Math.floor(Math.random() * HELLO.length), blink = 3, called = false, visiting = false;
+  let wait = 14, size = 0, clock = 0, shine = 0, hello = Math.floor(Math.random() * HELLO.length), blink = 3, called = false, visiting = false, drew = false, aside = 0; const stood = new THREE.Vector3();
   const open = (x, z, y) => { const g = groundNear(x, z, y); return g !== null && snow.topAt(x, z) < g + 0.35 && snow.leafAt(x, z) < g; };
 
   function arrive(v) { // a patch of grass under open sky, a few steps from the visitor
@@ -97,7 +97,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
     /** Ask for rain: she comes straight away, if it is a spring or summer day. Returns whether she will. */
     call() { if (!api.possible) return false; if (api.state === 'away' || api.state === 'leaving') { called = true; wait = 0; api.rain = 1; } return true; },
     /** A clean lawn for a new drawing: the flowers fold up (in about a second), the rainbow goes, and she is away with a full load of rain until `call()`. */
-    newPage() { for (const f of bed) if (f.age >= 0) f.gone = true; shine = Math.min(shine, 1); api.state = 'away'; api.rain = 1; api.tracing = false; called = visiting = false; clock = 0; wait = 70; },
+    newPage() { for (const f of bed) if (f.age >= 0) f.gone = true; shine = Math.min(shine, 1); api.state = 'away'; api.rain = 1; api.tracing = false; called = visiting = drew = false; aside = clock = 0; wait = 70; },
     update(dt, t, v) {
       if (!dt) return;
       if (ready < 6) return;
@@ -120,9 +120,13 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
           goal.set(v.x, Math.max(floor + HIGH, Math.min(floor + 9, floorUnder(v.x, v.z) + 1.3)), v.z);
           const uncle = api.uncle && Math.hypot(api.uncle.x - pos.x, api.uncle.z - pos.z) < 7.5;
           if (uncle !== visiting) { visiting = uncle; if (uncle) folk.remark('archive-noor', 'He gave her some of his! Did you SEE?'); }
+          // a drawing has just been finished: she floats off to the side, so that it can be seen, until the visitor walks on
+          if (drew && !api.tracing) { aside = 18; stood.copy(v); }
+          drew = api.tracing; aside = api.tracing || Math.hypot(v.x - stood.x, v.z - stood.z) > 1.2 ? 0 : Math.max(0, aside - dt);
+          if (aside > 0) { const s = api.spot && api.spot.position, at = s && Math.hypot(v.x - s.x, v.z - s.z) < 9 ? [s.x - 2, s.z - 8.6] : [v.x - 5, v.z - 5]; goal.set(at[0], Math.max(floor + HIGH, Math.min(floor + 9, floorUnder(...at) + 1.3)), at[1]); }
           if (size > 0.9) api.rain = uncle ? Math.min(1, api.rain + dt / 7) : Math.max(0, api.rain - dt / SHOWER); // Gerald tops her up
           if (api.rain === 0) {
-            bow.position.set(pos.x, floor - 0.3, pos.z); bow.rotation.y = Math.atan2(eye.x - pos.x, eye.z - pos.z); shine = 16;
+            if (aside > 0) bow.position.set(v.x, floor - 0.3, v.z); else bow.position.set(pos.x, floor - 0.3, pos.z); bow.rotation.y = Math.atan2(eye.x - pos.x, eye.z - pos.z); shine = 16;
             if (api.onRainbow) api.onRainbow({ position: bow.position, flowers: api.flowers }); leave();
           }
         }
@@ -130,7 +134,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
 
       // moving about: quick to set off, slow to arrive, bobbing a little
       const going = api.state === 'leaving'; if (going) { pos.y += dt * (clock > 2 ? 1.1 : 0.2); pos.x += dt * Math.min(clock, 3) * 0.5; }
-      else if (api.state !== 'away') { const k = Math.min(1, dt * (api.state === 'following' ? (api.tracing ? 5 : 2.1) : 0.75)); pos.x += (goal.x - pos.x) * k; pos.z += (goal.z - pos.z) * k; pos.y += (goal.y + Math.sin(t * 1.3) * 0.1 - pos.y) * Math.min(1, dt * 1.6); }
+      else if (api.state !== 'away') { const k = Math.min(1, dt * (api.state === 'following' && !aside ? (api.tracing ? 5 : 2.1) : 0.75)); pos.x += (goal.x - pos.x) * k; pos.z += (goal.z - pos.z) * k; pos.y += (goal.y + Math.sin(t * 1.3) * 0.1 - pos.y) * Math.min(1, dt * 1.6); }
       size += ((api.state === 'away' || (going && clock > 5) ? 0 : 1) - size) * Math.min(1, dt * 1.3); cloud.visible = size > 0.02;
       const wet = going ? 0 : 1;
       if (cloud.visible) {
@@ -153,7 +157,7 @@ export function createDrizzle(kit, groundNear, lookDown, folk) {
       }
 
       // flowers: more of them while she is following, a small patch while she waits
-      if (wet && size > 0.9 && v) { sowing += dt * (api.state === 'following' ? (api.tracing ? 5.2 : 5) : clock < 16 ? 1.3 : 0); while (sowing > 1) { sowing--; sow(pos.x, pos.z, v.y); } }
+      if (wet && size > 0.9 && v && !aside) { sowing += dt * (api.state === 'following' ? (api.tracing ? 5.2 : 5) : clock < 16 ? 1.3 : 0); while (sowing > 1) { sowing--; sow(pos.x, pos.z, v.y); } }
       const fade = snow.level > 0.1 || (!snow.blossom && snow.leaves > 0.6); let live = false;
       for (let i = 0; i < FLOWERS; i++) {
         const f = bed[i]; if (f.age < 0) continue;
