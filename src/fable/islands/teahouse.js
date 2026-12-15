@@ -148,7 +148,7 @@ export function buildTeahouse(kit, def = TEAHOUSE) {
   const dummy = new THREE.Object3D();
 
   return {
-    group, heightAt: walkHeight, edgeAt: isl.edgeAt, landingPad, chimes, chimesStand: [CH.x + Math.sin(CH.ry) * 1.1, CH.z + Math.cos(CH.ry) * 1.1],
+    group, heightAt: walkHeight, edgeAt: isl.edgeAt, landingPad, chimes, seat: { at: [PV.x + Math.cos(2.071) * 1.55, PV.z + Math.sin(2.071) * 1.55], top: 0.25, face: [PV.x, PV.z], from: [PV.x + Math.cos(2.3) * 2.15, PV.z + Math.sin(2.3) * 2.15] }, chimesStand: [CH.x + Math.sin(CH.ry) * 1.1, CH.z + Math.cos(CH.ry) * 1.1],
     hostSpot: [PV.x - 1.5, PV.z - 0.9, py + 0.5],
     update(dt, t) {
       landingPad.update(dt, t);

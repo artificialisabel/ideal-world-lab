@@ -545,7 +545,7 @@ export function buildArchive(kit, def) {
   kit.flowers(B, rng, 4, -15, 3, 20, isl.heightAt, [PAL.lilac, PAL.canvas, PAL.ivory]);
 
   // the bedtime rug, in front of the steps
-  buildRug(B, isl.heightAt, [[-0.57, 11.1], [1.23, 12.19], [2.5, 12.0], [3.3, 11.3], [-0.95, 10.0]]);
+  buildRug(B, isl.heightAt, [[-0.57, 11.1], [1.23, 12.19], [2.5, 12.0], [3.3, 11.3], [-0.95, 10.0], [0.25, 11.95]]);
 
   // lamps along the path
   for (const [x, z] of [[-1.3, 12.5], [2.6, 17.2], [9.2, 8.3], [15.2, -5.2]]) {

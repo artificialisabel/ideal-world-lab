@@ -3,9 +3,9 @@
 // whoever comes ashore, and if you stop beside one of them they will tell you something.
 // Six instanced meshes plus one speech bubble. Who they are and what they say: people.js.
 import { PAL, makeRng } from './kit.js';
-import { FOLK, ERRANDS, ALL_DONE } from './people.js';
+import { FOLK, ERRANDS, ALL_DONE, SAT_DOWN } from './people.js';
 import { buildItem, buildInstrument } from './items.js';
-import { BEDTIME, GOODNIGHT, RUG, createPictures } from './bedtime.js';
+import { BEDTIME, GOODNIGHT, KETTLE, RUG, createPictures } from './bedtime.js';
 
 const NUMBERS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const CLOTHES = [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.tealDeep, PAL.coralSoft, PAL.berry, PAL.slate, PAL.grassLight, PAL.ivory, PAL.gold, PAL.coralDeep];
@@ -122,6 +122,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   const dummy = new THREE.Object3D();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const visitor = new THREE.Vector3(), before = new THREE.Vector3();
+  let seat = null, quip = null, kettle = -1; // where the visitor is sitting, what somebody is about to say about it, and how far the kettle has got
   let listening = true, hasVisitor = false, pace = 0, still = 0; // still: seconds the visitor has been standing, so nobody presses a parcel on a passer-by
   const tmp = new THREE.Vector3();
   const limb = new THREE.Matrix4(), armRot = new THREE.Matrix4();
@@ -219,6 +220,15 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     setBubbleVisible(v) { bubbleOn = !!v; if (!bubbleOn) bubble.visible = false; },
     /** false: nobody starts talking, and no parcels change hands (joining the dance, taking photographs). Everything else carries on. */
     setListening(v) { listening = !!v; if (!listening) offering = null; },
+    /** The visitor has sat down on world.seats[].id (null: got up again). The people round about notice. */
+    setSeated(id) {
+      if (id === seat) return; seat = id || null; quip = null; kettle = -1;
+      if (!seat) return;
+      for (const p of people) if (Math.hypot(p.pos.x - visitor.x, p.pos.z - visitor.z) < 4.5 && Math.abs(p.pos.y - visitor.y) < 2.5) p.wave = 1.8;
+      const q = SAT_DOWN[seat];
+      if (q && byId[q[0]] && (!q[2] || kit.night.level > 0.5)) quip = { p: byId[q[0]], line: q[1], t: 5 };
+    },
+    get seated() { return seat; },
     setVisitor(v) { if (v) { visitor.copy(v); if (!hasVisitor) before.copy(v); hasVisitor = true; } else hasVisitor = false; },
     update,
   };
@@ -232,6 +242,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
     let line = null;
     const news = errands.find((e) => e.from === p.id && e.state === 'done' && !e.told);
     if (carried && carried.to === p.id) { line = carried.give; deliver(carried); }
+    else if (quip && quip.p === p && !quip.said) { line = quip.line; quip.said = true; }
+    else if (tells(p)) { kettle += 1; line = kettle ? KETTLE.lines[kettle - 1][1] : `Sit, sit. I'll tell you “${KETTLE.title}”.`; }
     else if (p === reader && reading() && !(tale.told && !tale.read && !carried && errands.some((e) => e.from === p.id && e.state === 'waiting') && !offering)) line = nextLine(); // (a parcel can be asked about between stories)
     else if (news) { line = news.back; news.told = true; }
     else if (!carried && (pending = errands.find((e) => e.from === p.id && e.state === 'waiting'))) { line = pending.ask; offering = pending; }
@@ -309,6 +321,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   api.bedtime = { get active() { return reading(); }, get title() { return BEDTIME[tale.n].title; }, get line() { return tale.i; }, get lines() { return BEDTIME[tale.n].lines.map((l) => l[1].replace(/^\*/, '')); }, position: pictures.position };
   const atRug = () => hasVisitor && Math.hypot(visitor.x - pictures.position.x, visitor.z - pictures.position.z) < 5.2 && Math.abs(visitor.y - pictures.position.y) < 2.5;
   if (meteors) meteors.heard = () => { for (const p of people) if (p.eve && p.eve.gaze && p.eve.k > 0.8 && (p.child || Math.random() < 0.3)) p.wave = 1.3; };
+  const tells = (p) => seat === 'teahouse' && p.id === 'teahouse-the-host' && kettle < KETTLE.lines.length;
   function nextLine() {
     const S = BEDTIME[tale.n];
     if (!tale.read) { tale.read = true; tale.i = -1; pictures.show([]); return `Tonight: “${S.title}”.`; }
@@ -471,10 +484,12 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
       const busy = best && best !== reader && Math.hypot(visitor.x - best.pos.x, visitor.z - best.pos.z) < 1.7 && (carried ? carried.to === best.id : errands.some((e) => e.from === best.id && e.state === 'waiting'));
       if (!busy) best = reader;
     }
+    if (listening && quip) { quip.t -= dt; best = quip.p; if (talker === best && !quip.said && !(carried && carried.to === best.id)) { held = 0; speak(best); } if (quip.t < 0) quip = null; }
+    else if (listening && seat === 'teahouse' && byId['teahouse-the-host'] && tells(byId['teahouse-the-host'])) { best = byId['teahouse-the-host']; if (talker === best && kettle < 0) speak(best); }
     if (reader && reader.eve.k < 0.1 && tale.read) { tale.read = false; tale.i = -1; pictures.show([]); tale.n = (tale.n + 1) % BEDTIME.length; } // morning; another one tomorrow
     pictures.update(dt, t);
     if (best !== talker) { talker = best; said = 0; if (talker) speak(talker); else api.speaking = null; }
-    else if (talker && (held += dt) > (talker === reader && reading() ? 3 + api.speaking.line.length * 0.042 : 7) && ((talker === reader && reading()) || said < linesOf(talker).length || (carried && carried.to === talker.id))) speak(talker);
+    else if (talker && (held += dt) > ((talker === reader && reading()) || tells(talker) ? 3 + api.speaking.line.length * 0.042 : 7) && ((talker === reader && reading()) || tells(talker) || said < linesOf(talker).length || (carried && carried.to === talker.id))) speak(talker);
     moveErrands(dt, t, flying);
     fade += ((talker ? 1 : 0) - fade) * Math.min(1, dt * (talker ? 9 : 6));
     bubble.visible = bubbleOn && fade > 0.02;

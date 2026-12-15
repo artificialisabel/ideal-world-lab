@@ -190,6 +190,9 @@ export function buildOrchard(kit, def) {
     S.box(0.5, 0.1, 1.2, { pos: [0, -L, 0], color: PAL.coral });
     swing.add(S.build());
   }
+  const swingDrop = 8.4 - 1.25 - (heightAt(swingPivot.x, swingPivot.z) - ty) - 0.05;
+  let swinging = 0, aboard = false;
+  const swingOut = [Math.cos(SW.a), Math.sin(SW.a)];
   swing.position.copy(swingPivot);
   swing.rotation.y = Math.PI / 2 - SW.a; // local Z (rope spacing) runs along the bough
   group.add(swing);
@@ -421,11 +424,19 @@ export function buildOrchard(kit, def) {
   let litTarget = 0, k = 0;
   return {
     group, heightAt: walkHeight, edgeAt: isl.edgeAt, garden,
+    deckSeat: { at: [TREE.x + Math.cos(1.9) * 3.0, TREE.z + Math.sin(1.9) * 3.0], face: [TREE.x + Math.cos(1.9) * 12, TREE.z + Math.sin(1.9) * 12], from: [TREE.x + Math.cos(1.55) * 2.7, TREE.z + Math.sin(1.55) * 2.7] },
+    swingSeat: {
+      at: [swingPivot.x, swingPivot.z], face: [swingPivot.x + Math.sin(SW.a) * 5, swingPivot.z - Math.cos(SW.a) * 5], from: [swingPivot.x + swingOut[0] * 1.5, swingPivot.z + swingOut[1] * 1.5],
+      /** world position of the top of the plank, right now */
+      read(v) { swing.updateWorldMatrix(true, false); return swing.localToWorld(v.set(0, -swingDrop, 0)); },
+      set aboard(on) { aboard = on; },
+    },
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },
     update(dt, t) {
       tower.light.update(dt, t);
-      swing.rotation.z = Math.sin(t * 1.15) * 0.2;
+      swinging += ((aboard ? 1 : 0) - swinging) * Math.min(1, dt * 0.35); // a push, if somebody is on it
+      swing.rotation.z = Math.sin(t * 1.15) * (0.2 + swinging * 0.16);
       k += (litTarget - k) * Math.min(1, dt * 1.5);
       if (Math.abs(litTarget - k) < 0.003) k = litTarget;
       const on = k > 0.004, g = Math.max(k, kit.night.level * 0.9);

@@ -474,6 +474,7 @@ export function buildObservatory(kit, def) {
       B.box(0.5, 0.1, 0.9, { pos: [x, isl.heightAt(x, z) + 0.5, z], rot: [0, -a, 0], color: i % 3 ? PAL.coral : PAL.tealSoft });
     }
   }
+  B.cyl(0.36, 0.4, 0.14, 10, { pos: [7.6, isl.heightAt(7.6, 14.2) + 0.09, 14.2], color: PAL.canvas, flat: false }); // the spare one
   for (const [x, z] of [[-13.2, 6.2], [-6.6, -4.6], [-4.4, 8.6]]) {
     if (!onLand(x, z, 0.6)) continue;
     const p = kit.lamp(B, x, isl.heightAt(x, z), z, { cap: PAL.night, ground: isl.heightAt });

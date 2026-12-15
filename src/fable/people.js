@@ -109,4 +109,11 @@ export const ERRANDS = [
     give: 'You climbed all the way up! It\'s got a patch! It\'s BETTER!', back: 'Flying, is it? Then the bench can have a day off.' },
 ];
 // What the two of them say once nothing is left to carry.
+// What somebody says when a visitor sits down near them: seat id -> [folk id, line]. `night` seats only count after dark.
+export const SAT_DOWN = {
+  'orchard-supper': ['orchard-teodor', 'There. Now we\'re all here. Somebody pass the bread!', 'night'],
+  'haven-circle': ['haven-oto', 'Told you it was yours.'],
+  'observatory-ring': ['observatory-bo', 'Now we\'ve got more eyes. We won\'t miss any.'],
+  'orchard-treehouse': ['orchard-fig', 'That\'s the good cushion. You can have it today.'],
+};
 export const ALL_DONE = ['Everybody\'s talking about you. Nicely.', 'You\'re the one who carries things. Sit down a minute.'];

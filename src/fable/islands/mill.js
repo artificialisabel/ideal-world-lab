@@ -688,6 +688,7 @@ export function buildMill(kit, def) {
 
   return {
     group, heightAt: walkHeight, edgeAt: isl.edgeAt,
+    gallerySeat: (() => { const at = (r) => [MILL.x + Math.sin(2.25 + FACE) * r, MILL.z + Math.cos(2.25 + FACE) * r]; return { at: at(3.58), face: at(12), from: at(4.25) }; })(),
     chimneys: [new THREE.Vector3(3.8 * 0.25, 0, -3.0 * 0.15).applyAxisAngle(new THREE.Vector3(0, 1, 0), bRot).add(new THREE.Vector3(BAKERY.x, by + 2.5 + 3.8 * 0.42 * 0.75 + 0.75, BAKERY.z))],
     beacon: { local: lampLocal, radius: 6, light: tower.light },
     onLit(v) { litTarget = v ? 1 : 0; },

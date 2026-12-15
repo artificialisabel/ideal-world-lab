@@ -20,6 +20,7 @@ import { createLinks } from './links.js';
 import { addLandingPad } from './pad.js';
 import { createFolk } from './folk.js';
 import { createDog } from './dog.js';
+import { createSeats } from './seats.js';
 import { createMeteors } from './meteors.js';
 import { createLife } from './life.js';
 import { createLanterns } from './lanterns.js';
@@ -160,6 +161,11 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   const dog = createDog(kit, [...islands.map((i) => ({ ...i, pad: landingPads.find((p) => p.id === i.id) })).filter((i) => i.pad), ...secretIsles]);
   group.add(dog.group);
   updaters.push(dog.update);
+  // Places to sit down.
+  const sitting = createSeats(kit, islands, built, secretIsles);
+  updaters.push(sitting.update);
+  const setSeated = folk.setSeated;
+  folk.setSeated = (id) => { setSeated(id); built.orchard.swingSeat.aboard = id === 'orchard-swing'; };
   const avatarLookAt = avatar.lookAt;
   avatar.lookAt = (p) => { avatarLookAt(p); folk.setVisitor(p); escort.setVisitor(p); dog.setVisitor(p); };
   avatar.dance = folk.dance; // Fable keeps time with the harbour band
@@ -241,7 +247,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   let nightSet = null;
   return {
     groundAt,
-    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, meteors, kit, PAL,
+    group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, seats: sitting.seats, meteors, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */
     setVisitor: (p) => avatar.lookAt(p),
     /** How dark it is, 0 (day) to 1 (night), for lit windows, street lamps and hand lanterns. Left alone (or set to null) it is read from the scene's fog colour. */

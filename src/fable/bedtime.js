@@ -51,6 +51,16 @@ export const BEDTIME = [
     ['key', '*“Didn\'t you?” said her grandmother. “How many did it open?”'],
   ] },
 ];
+// What the Host tells anybody who sits down at the Cloudtop Teahouse, by day or by night.
+export const KETTLE = { title: 'The Kettle That Was a Mountain', lines: [
+  ['pot', 'This kettle\'s been on for a hundred years, and it only knows one story.'],
+  ['pot', 'It starts so quietly you have to lean in. “Once,” it says, “I was a mountain.”'],
+  ['moon', '“I was cold, and I was very grand, and nobody ever came.”'],
+  ['pot', '“Then somebody dug me up and hammered me hollow. I was furious.”'],
+  ['house', '“And they filled me with water, and sat me by a fire, and asked two friends round.”'],
+  ['pot', 'By now it\'s nearly singing. “I\'d been so full of mountain, I never knew what I was for.”'],
+  ['pot', 'And then it boils, and can\'t say another word, because everyone\'s jumped up to pour.'],
+] };
 export const GOODNIGHT = ['That\'s the end of that one. Anybody still awake? ...All of you. Right.', 'The end. Somebody carry Pip. ...No? One more, then.'];
 
 const PICTURES = {

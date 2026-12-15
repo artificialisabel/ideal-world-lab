@@ -113,3 +113,11 @@ the ordinary speech bubble and `folk.onSpeak`. Each line lets a paper picture ou
 - The sky whale (`whale.js`) steers rather than running on rails: while the harbour band plays she comes down and circles
   the Harbor (`world.whale.listening`, 0..1), and in the morning she swims back to her wide circle.
 - `world.meteors.toward` is the direction (`atan2(x, z)`) four in five meteors fall in: over the Teahouse by default.
+
+## Sitting down
+
+`world.seats` (`seats.js`) = `[{id, island, name, position, yaw, approach}]`: `position` is the top of the seat in world
+space and is live (the Orchard swing moves), `yaw` 0 looks towards −Z like the walk camera, `approach` is the spot on foot
+beside it. Call `world.folk.setSeated(id)` when the visitor sits and `setSeated(null)` when they get up: neighbours wave,
+somebody may say something (`people.js: SAT_DOWN`), the swing swings higher, and at the Teahouse the Host tells the
+kettle's story (`bedtime.js: KETTLE`).
