@@ -286,9 +286,9 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
 
   const fireflies = createFireflies(kit, (x, z, y) => { let best = null; for (const i of home) if (Math.hypot(x - i.center.x, z - i.center.z) < i.radius * 1.5 && i.isGround(x, z)) { const h = i.heightAt(x, z); if (Math.abs(h - y) < 2.6) best = h; } return best; }, () => lookDown());
   group.add(fireflies.group);
-  { // a good place to wait for them: the Mill's west lawn, with nothing but sky beyond
-    const m = islands.find((i) => i.id === 'mill'), x = m.center.x - 16.2, z = m.center.z + 13.2;
-    fireflies.spot = { island: 'mill', position: new THREE.Vector3(x, m.heightAt(x, z), z), yaw: Math.atan2(16.2, -13.2) }; // yaw 0 looks towards -Z, as for the seats
+  { // a good place to wait for them: the open grass at the Mill, looking out over the rim (found with the surface map: clear for 7 m behind and 5 m ahead)
+    const m = islands.find((i) => i.id === 'mill'), x = m.center.x - 13, z = m.center.z + 4;
+    fireflies.spot = { island: 'mill', position: new THREE.Vector3(x, m.heightAt(x, z), z), yaw: 1.97 }; // yaw 0 looks towards -Z, as for the seats
   }
 
   // Northern lights, on snowy nights.

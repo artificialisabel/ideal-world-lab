@@ -147,7 +147,7 @@ kettle's story (`bedtime.js: KETTLE`).
 
 ## Summer evenings
 
-- `world.fireflies` (`fireflies.js`): they drift round the visitor after dark when it is neither autumn, spring nor snowing. Stand still for seven seconds with nobody talking and they draw something beside you, for 13 seconds. `drawing` is its name or `null`, `onDrawing(name)` fires as it comes together, and `spot` is a good open place to wait: `{island, position, yaw}`.
+- `world.fireflies` (`fireflies.js`): they drift round the visitor after dark when it is neither autumn, spring nor snowing. Stand still for seven seconds with nobody talking and they draw something beside you, for 13 seconds. `drawing` is its name or `null`, `onDrawing(name)` fires as it comes together, and `spot` is a good open place to wait: `{island, position, yaw}`. `invite()` asks for a drawing about two seconds after the visitor next stands still, even if somebody is talking (for an outing).
 - `SUMMER` in `people.js` holds the hints (`{dusk: '...'}`: after dark only).
 
 ## Somebody's own island

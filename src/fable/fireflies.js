@@ -25,15 +25,18 @@ export function createFireflies(kit, groundNear, lookDown) {
   const flies = Array.from({ length: N }, (_, i) => ({ x: 0, y: -999, z: 0, ax: 0, ay: 0, az: 0, ph: (i * 2.39996) % 6.283, sp: 0.5 + ((i * 0.37) % 1) * 0.7, on: false }));
   const d = new THREE.Object3D(), forward = new THREE.Vector3(0, 0, -1), centre = new THREE.Vector3(), right = new THREE.Vector3(), eye = new THREE.Vector3(), ray = new THREE.Vector3(); let view = null, SIZE = 0.95;
   cores.onBeforeRender = (_r, _s, cam) => { if (!cam.isPerspectiveCamera) return; cam.getWorldDirection(forward); eye.setFromMatrixPosition(cam.matrixWorld); view = cam; };
-  let out = 0, still = 0, hold = 0, n = Math.floor(Math.random() * drawings.length), shown = 0;
+  let out = 0, still = 0, hold = 0, n = Math.floor(Math.random() * drawings.length), shown = 0, asked = 0;
   const api = {
     group, /** what they are drawing just now ('a whale'), or null */ drawing: null, /** called with that name as a drawing comes together */ onDrawing: null,
+    /** Somebody has come specially: the next drawing starts after about two seconds of standing still, whoever is talking. */
+    invite() { asked = 60; },
     update(dt, t, visitor, pace, talking = false) {
+      asked = Math.max(0, asked - dt);
       const summer = kit.night.level > 0.5 && snow.leaves < 0.2 && snow.level < 0.2;
       out = Math.max(0, Math.min(1, out + (summer && visitor ? dt : -dt) / 3)); group.visible = out > 0;
       if (!group.visible || !visitor) { still = 0; api.drawing = null; hold = 0; return; }
       const floor = groundNear(visitor.x, visitor.z, visitor.y), afoot = floor !== null;
-      still = pace < 0.25 && afoot ? still + dt : 0; if (talking && hold <= 0) still = Math.min(still, 5); // not while somebody is speaking
+      still = pace < 0.25 && afoot ? still + dt : 0; if (asked > 0) { if (still > 0 && still < 5) still = 5; } else if (talking && hold <= 0) still = Math.min(still, 5); // not while somebody is speaking
       if (hold > 0) { hold -= dt; if (hold <= 0 || still === 0) { hold = 0; still = -9; api.drawing = null; n = (n + 1) % drawings.length; } }
       else if (still > 7 && out >= 1) {
         lookDown(); // the map of what stands where (snow.js)
@@ -54,7 +57,7 @@ export function createFireflies(kit, groundNear, lookDown) {
           if (found) break;
         }
         if (!found) { still = 2; return; } // turn round, or try again in a moment
-        hold = 13; api.drawing = drawings[n].name;
+        asked = 0; hold = 13; api.drawing = drawings[n].name;
         if (api.onDrawing) api.onDrawing(api.drawing);
       }
       shown = Math.max(0, Math.min(1, shown + (hold > 0 ? dt : -dt) / 1.5));
