@@ -54,8 +54,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   }
   // winter things: a bobble hat (for whoever has no hat already) and a scarf
   const bobbleGeo = geoOf((b) => {
-    b.cyl(0.13, 0.212, 0.13, 10, { pos: [0, 0.945, -0.02], rot: [-0.1, 0, 0], color: 0xffffff, flat: false }); b.ball(0.132, 1, { pos: [0, 1.0, -0.03], scale: [1, 0.6, 1], color: 0xffffff, flat: false });
-    b.torus(0.2, 0.035, 5, 12, { pos: [0, 0.89, -0.015], rot: [Math.PI / 2 - 0.1, 0, 0], color: 0xfff6e6, flat: false }); b.ball(0.06, 1, { pos: [0, 1.11, -0.04], color: 0xfff6e6 });
+    b.cyl(0.165, 0.236, 0.14, 10, { pos: [0, 0.955, -0.025], rot: [-0.1, 0, 0], color: 0xffffff, flat: false }); b.ball(0.168, 2, { pos: [0, 1.02, -0.032], scale: [1, 0.5, 1], color: 0xffffff, flat: false });
+    b.torus(0.222, 0.036, 5, 12, { pos: [0, 0.895, -0.02], rot: [Math.PI / 2 - 0.1, 0, 0], color: 0xfff6e6, flat: false }); b.ball(0.062, 1, { pos: [0, 1.135, -0.045], color: 0xfff6e6 });
   });
   const scarfGeo = geoOf((b) => {
     b.torus(0.135, 0.05, 5, 12, { pos: [0, 0.645, 0], rot: [Math.PI / 2, 0, 0], color: 0xffffff, flat: false });
@@ -394,10 +394,15 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
           const ox = tx + e.def.x - visitor.x, oz = tz + e.def.z - visitor.z, near = Math.max(0, 1 - Math.hypot(ox, oz) / 1.5);
           tx += Math.sin(a) * near * 1.1; tz += Math.cos(a) * near * 1.1;
         }
+        // somebody with a parcel for you steps out of the ring to ask
+        const aside = p === talker && hasVisitor && !carried && errands.some((q) => q.from === p.id && q.state === 'waiting') && Math.hypot(visitor.x - p.pos.x, visitor.z - p.pos.z) < 4.5;
+        e.aside = Math.max(0, Math.min(1, (e.aside || 0) + (aside ? dt : -dt) / 0.9));
+        if (aside) { const vx = visitor.x - e.def.x - WELL.x, vz = visitor.z - e.def.z - WELL.z, d = Math.hypot(vx, vz) || 1, q = Math.max(1.9, d - 1.2); e.by = [WELL.x + (vx / d) * q, WELL.z + (vz / d) * q]; }
+        if (e.aside > 0) { const u = e.aside * e.aside * (3 - 2 * e.aside); tx += (e.by[0] - tx) * u; tz += (e.by[1] - tz) * u; }
         x += (tx - x) * k; z += (tz - z) * k;
       }
       const face = e.face ? Math.atan2(e.face[0] - x, e.face[1] - z) : Math.atan2(WELL.x - x, WELL.z - z);
-      dir = e.dance ? face + 0.5 * Math.cos(t * 0.36) * -1 : face;
+      dir = e.dance && e.aside > 0.5 ? Math.atan2(visitor.x - e.def.x - x, visitor.z - e.def.z - z) : e.dance ? face + 0.5 * Math.cos(t * 0.36) * -1 : face;
     }
     if (p.walk && e.s <= 0 && e.k <= 0) { p.walk.i = Math.min(1, p.walk.pts.length - 1); p.walk.dir = 1; p.walk.rest = 2; }
     p.pos.x = e.def.x + x; p.pos.z = e.def.z + z;
@@ -487,14 +492,14 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
         } else if (d > sees * 1.5) { p.met = false; }
         if (p.said && (aloft || d > 40)) p.said = false;
         // whoever is already talking keeps the floor unless somebody else is clearly nearer
-        if (!aloft && p.say.length) { const k = d - (p === talker ? (held < 5 ? 3 : 0.8) : 0) - (carried && carried.to === p.id ? 4 : p.greeter && !p.said ? 3 : !carried && errands.some((e) => e.from === p.id && e.state === 'waiting') ? 1 : 0); if (k < bestD) { bestD = k; best = p; } }
+        if (!aloft && p.say.length) { const k = d - (p === talker ? (held < 5 ? 3 : 0.8) : 0) - (carried && carried.to === p.id ? 4 : p.greeter && !p.said ? 3 : !carried && errands.some((e) => e.from === p.id && e.state === 'waiting') ? (p.eve && p.eve.dance && p.eve.k > 0.5 ? 3 : 1) : 0); if (k < bestD) { bestD = k; best = p; } }
       }
       if (p.wave > 0) { p.wave -= dt; cheer = 1; }
       p.hi += (cheer - p.hi) * Math.min(1, dt * 5);
       let dyaw = want - p.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
       p.yaw += dyaw * Math.min(1, dt * 4);
       const talk = p === talker && held < 2.4 ? 1 : 0;
-      const reel = p.eve && p.eve.dance ? p.eve.k : 0, strum = p.eve && p.eve.play ? p.eve.k : 0, beatNow = Math.sin(api.dance.beat * Math.PI);
+      const reel = p.eve && p.eve.dance ? p.eve.k * (1 - (p.eve.aside || 0)) : 0, strum = p.eve && p.eve.play ? p.eve.k : 0, beatNow = Math.sin(api.dance.beat * Math.PI);
       const hop = p.skate ? 0 : reel * Math.abs(beatNow) * 0.17 + (p.seat ? 0 : Math.abs(Math.sin(t * 5 + p.ph)) * 0.1 * p.hi * (1 - reel)) + Math.abs(Math.sin(t * 7 + p.ph)) * 0.06 * Math.min(1, p.pace);
       const breathe = 1 + Math.sin(t * 1.8 + p.ph) * 0.015 + talk * Math.sin(t * 15) * 0.02;
       dummy.position.set(p.pos.x, p.pos.y + hop * p.s, p.pos.z);

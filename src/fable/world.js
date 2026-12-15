@@ -277,7 +277,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     /** How much snow has settled, 0 (none) to 1 (everything white). It is applied at once, so ramp it: a minute from bare to white looks right, and a few seconds is fine. */
     setSnow(v) {
       v = Math.min(1, Math.max(0, v || 0));
-      if (v > 0 && !kit.snow.ready) kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], () => false);
+      if (v > 0 && !kit.snow.ready) kit.snow.survey([...Object.values(built).map((b) => b.group), ambient.group], (o) => o.userData.airy || o.parent.userData.airy);
       kit.snow.set(v);
     },
     get snow() { return kit.snow.level; },

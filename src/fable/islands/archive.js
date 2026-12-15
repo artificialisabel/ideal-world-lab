@@ -453,7 +453,7 @@ export function buildArchive(kit, def) {
   }
 
   // ---- The rain cloud --------------------------------------------------
-  const cloud = new THREE.Group();
+  const cloud = new THREE.Group(); cloud.userData.airy = true; // a cloud doesn't keep the snow off
   {
     const S = new Builder();
     const white = new THREE.Color(0xffffff), belly = new THREE.Color(0x9db2c9);
