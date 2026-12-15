@@ -15,16 +15,19 @@ export function createEscort(kit, avatar, { count = 6, range = 60 } = {}) {
   const birds = [];
   for (let i = 0; i < count; i++) birds.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), ph: i * 1.7, r: 2.2 + (i % 3) * 0.9, sp: 0.9 + (i % 4) * 0.22, init: false });
   const visitor = new THREE.Vector3();
-  let has = false, k = 0;
+  let has = false, k = 0, wet = 0;
   const home = new THREE.Vector3(), want = new THREE.Vector3(), d = new THREE.Vector3();
   const dummy = new THREE.Object3D();
   return {
     mesh,
+    /** It is raining on the visitor: they are made of paper, so they go home and wait until it has been dry for a while. */
+    shelter() { wet = 25; },
     setVisitor(p) { if (p) { visitor.copy(p); has = true; } else has = false; },
     update(dt, t) {
       home.copy(avatar.group.position); home.y += 4.2;
       const dist = has ? visitor.distanceTo(home) : Infinity;
-      const follow = dist < range && dist > 5 ? 1 : 0;
+      wet = Math.max(0, wet - dt);
+      const follow = dist < range && dist > 5 && !wet ? 1 : 0;
       k += (follow - k) * Math.min(1, dt * 1.5);
       for (let i = 0; i < count; i++) {
         const b = birds[i];

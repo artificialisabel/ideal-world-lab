@@ -301,7 +301,7 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
   group.add(drizzle.group);
   { const h = islands.find((i) => i.id === 'haven'), x = h.center.x - 18, z = h.center.z + 1; // the empty lawn west of the pond: room for a good many flowers
     drizzle.spot = { island: 'haven', position: new THREE.Vector3(x, h.heightAt(x, z), z), yaw: 4.71 }; }
-  updaters.push((dt, t) => drizzle.update(dt, t, guest));
+  updaters.push((dt, t) => { drizzle.update(dt, t, guest); if (drizzle.state === 'following') escort.shelter(); });
   { // Gerald stops raining while somebody stands right underneath, and comes down a little when his niece is brought to see him
     const g = built.archive.gerald, c = islands.find((i) => i.id === 'archive').center, at = (drizzle.uncle = new THREE.Vector3());
     updaters.push(() => { at.copy(g.cloud.position).add(c); g.under = !!guest && Math.abs(guest.y - c.y) < 4 && Math.hypot((guest.x - at.x) / 5.4, (guest.z - at.z) / 3.9) < 1; g.niece = drizzle.visiting; });
