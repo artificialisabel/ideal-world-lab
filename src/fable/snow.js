@@ -22,7 +22,7 @@ export function createSnow(THREE) {
   const sifted = smoothstep(-0.9, -0.2, positionWorld.y.sub(at.a)).mul(0.5).add(0.5);
   const up = smoothstep(0.3, 0.62, normalWorld.y);
   // slopes, and anything that is not grass, keep a few bare patches, so a red roof is still a red roof
-  const holds = at.g.mul(0.7).add(smoothstep(0.97, 0.6, normalWorld.y).mul(0.6)).add(smoothstep(0.02, 0.12, paint.r.sub(paint.g)).mul(0.18));
+  const holds = at.g.mul(0.7).add(smoothstep(0.6, 0.97, normalWorld.y).oneMinus().mul(0.6)).add(smoothstep(0.02, 0.12, paint.r.sub(paint.g)).mul(0.18));
   const lies = smoothstep(holds, holds.add(0.2), level.mul(oneMinus(at.b)).mul(sifted));
   const cover = open.mul(up).mul(lies);
   const SNOW = mix(vec3(0.6, 0.7, 0.86), vec3(0.86, 0.9, 0.96), smoothstep(0.15, 0.75, at.g));

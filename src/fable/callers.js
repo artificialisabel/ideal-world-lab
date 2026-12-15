@@ -69,7 +69,7 @@ export function createCallers(kit) {
       const night = kit.night.level > 0.5, snow = kit.snow.level > 0.6;
       const own = stop && ABOUT[stop.type] ? ABOUT[stop.type] : [], said = (l) => (typeof l === 'string' ? l : l.night ? (night ? l.night : null) : l.snow ? (snow ? l.snow : null) : null);
       const now = own.filter((l) => typeof l !== 'string').map(said).filter(Boolean), always = own.filter((l) => typeof l === 'string'), fits = WHOLE.filter(([f]) => f(count)), whole = n % 2 ? [] : [fits[(n / 2) % fits.length][1]];
-      const all = [...now, ...always];
+      const r = n % (always.length || 1), all = [...now, ...always.slice(r), ...always.slice(0, r)]; // so two people don't open with the same thing
       return [...all.slice(0, 1), ...whole, ...all.slice(1)];
     },
     /** Somewhere for caller i to go next: a stop nobody else (taken) is at. After dark and in snow, people drift to the fire. */

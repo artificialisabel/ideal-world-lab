@@ -270,7 +270,13 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false, meteor
   let bubbleOn = true;
   let talker = null, said = 0, held = 0, fade = 0;
   const snowed = () => kit.snow.level > 0.6;
-  const linesOf = (p) => p.call ? callers.lines(p.call.stop, p.call.n) : [...(snowed() && WINTER[p.id] && !(p.eve && p.eve.k > 0.5) ? WINTER[p.id] : []), ...(p.eve && p.eve.k > 0.5 ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.night ? (kit.night.level > 0.5 ? l.night : null) : l.after ? (morning ? l.after : null) : isLit(p.island) ? l.lit : l.dark)), ...(snowed() && WINTER[p.id] && p.eve && p.eve.k > 0.5 ? WINTER[p.id] : [])].filter(Boolean);
+  function linesOf(p) {
+    if (p.call) return callers.lines(p.call.stop, p.call.n);
+    const out = p.eve && p.eve.k > 0.5, night = kit.night.level, cold = (snowed() && WINTER[p.id]) || [];
+    const lights = cold.map((l) => l.lights).filter((l) => l && night > 0.9), snow = cold.filter((l) => typeof l === 'string');
+    const own = (out ? p.eve.say : p.say).map((l) => (typeof l === 'string' ? l : l.night ? (night > 0.5 ? l.night : null) : l.after ? (morning ? l.after : null) : isLit(p.island) ? l.lit : l.dark)).filter(Boolean);
+    return out ? [...lights, ...own, ...snow] : [...lights, ...snow, ...own]; // the sky first, then the weather, then everything else
+  }
   function speak(p) {
     const lines = linesOf(p);
     if (!lines.length) return;

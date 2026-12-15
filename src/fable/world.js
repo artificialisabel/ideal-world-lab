@@ -26,6 +26,7 @@ import { createLife } from './life.js';
 import { createLanterns } from './lanterns.js';
 import { createEscort } from './escort.js';
 import { addUnderSecrets } from './under.js';
+import { createAurora } from './aurora.js';
 import { createWinter } from './winter.js';
 import { createWhale } from './whale.js';
 import { PLACES, FABLE_LINES, FABLE_ABOUT, FABLES, FABLE_TALK } from './stories.js';
@@ -265,10 +266,16 @@ const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
     for (const p of folk.strolling(guest)) winter.step(p.id, p.pos, { stride: 0.36, w: 0.07, l: 0.12, gap: 0.09 });
   });
 
+  // Northern lights, on snowy nights.
+  const aurora = createAurora(kit);
+  aurora.dance = folk.dance;
+  group.add(aurora.group);
+  updaters.push((dt, t) => aurora.update(dt, t, guest));
+
   const extras = new Map(), airy = (o) => o.userData.airy || (o.parent && o.parent.userData.airy);
   let nightSet = null;
   return {
-    ponds, snowfolk: winter.snowfolk,
+    ponds, snowfolk: winter.snowfolk, aurora,
     groundAt,
     group, islands, beacons, avatar, landingPads, places, ambient, folk, secretIsles, whale, starChartFrame, garden, dog, dance: folk.dance, bedtime: folk.bedtime, seats: sitting.seats, meteors, kit, PAL,
     /** Tell the world where the visitor is (world position) so Fable and the islanders can greet them. */

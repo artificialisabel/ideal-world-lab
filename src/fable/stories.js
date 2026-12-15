@@ -150,4 +150,6 @@ export const FABLE_TALK = [
     a: 'I do not think so. I think it is one where, when something goes wrong, people tell the truth about it, help each other mend it, and nobody is left outside the circle while they do.' },
   { q: 'What are the goggles for?',
     a: 'Honestly? I float. I have never needed them. But Astra flies so beautifully that I wanted to look like I belonged in the sky too.' },
+  { q: 'Does it ever snow here?',
+    a: 'Whenever somebody asks it to. There is a snowflake beside the time of day. Then the pond holds, six people who were not here before turn up in scarves, and if you wait for Blue hour and look up, the sky hangs its washing out. Fly close to it. It likes company.' },
 ];
