@@ -169,6 +169,9 @@ export function buildHaven(kit, def) {
   B.cyl(0.18, 0.25, 1.3, 6, { pos: [8, py + 1.0, 8], color: PAL.stoneDark });
   B.cyl(0.6, 0.2, 0.2, 8, { pos: [8, py + 1.7, 8], color: PAL.stone });
   B.ball(0.2, 0, { pos: [8, py + 1.95, 8], color: PAL.coral });
+  // the cup that always comes back
+  B.cyl(0.1, 0.075, 0.17, 9, { pos: [7.2, py + 0.685, 8.79], color: 0xf6f0e0 }); B.cyl(0.104, 0.104, 0.025, 9, { pos: [7.2, py + 0.765, 8.79], color: 0x2f6fa8 }); B.cyl(0.085, 0.085, 0.01, 9, { pos: [7.2, py + 0.776, 8.79], color: PAL.water });
+  B.torus(0.05, 0.014, 4, 8, { pos: [7.125, py + 0.69, 8.865], rot: [0, Math.PI / 4, 0], color: 0x2f6fa8 });
 
   // lamps + bunting
   const lampSpots = [[11.5, 10.5], [10.8, 4.6], [4.6, 10.9], [4.2, 4.0], [17.2, 20.4], [-0.2, -4.2]];

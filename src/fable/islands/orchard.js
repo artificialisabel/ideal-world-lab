@@ -126,7 +126,14 @@ export function buildOrchard(kit, def) {
     B.box(0.72, 0.08, 0.14, { pos: [0, 0.8, 1.04], color: PAL.woodDark });
     B.box(0.08, 0.6, 0.6, { pos: [1.27, 1.15, 0], color: 0x34506b });
     B.box(0.08, 1.2, 0.6, { pos: [-1.27, 0.75, 0], color: PAL.teal });
+    B.box(0.05, 0.56, 0.66, { pos: [-1.27, 1.3, 0.64], color: PAL.woodDark });
     B.pop();
+    // the rule painted by the door
+    const c = document.createElement('canvas'); c.width = 384; c.height = 320; const x = c.getContext('2d'); x.fillStyle = '#fff3dc'; x.fillRect(0, 0, 384, 320); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#d9513f'; x.font = '700 74px "DM Sans", Helvetica, Arial, sans-serif'; x.fillText('ALL', 192, 78); x.fillText('AGES', 192, 158); x.fillStyle = '#24706b'; x.font = '600 34px "DM Sans", Helvetica, Arial, sans-serif'; x.fillText('EVEN OLD', 192, 250);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const hut = new THREE.Group(), rule = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.48), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+    hut.position.set(TREE.x + hx, ty + DY + 0.13, TREE.z + hz); hut.rotation.y = Math.atan2(-hx, -hz) + Math.PI; rule.position.set(-1.3, 1.3, 0.64); rule.rotation.y = -Math.PI / 2; hut.add(rule); group.add(hut);
   }
   // what children keep in a treehouse: cushions, a crate table, a spyglass on the rail, a flag
   for (const [a, rr, c] of [[0.1, 3.0, PAL.coral], [-0.45, 3.2, PAL.canvas], [1.9, 3.0, PAL.lilac]]) B.cyl(0.34, 0.38, 0.14, 9, { pos: [Math.cos(a) * rr, DY + 0.2, Math.sin(a) * rr], color: c, flat: false });

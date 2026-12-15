@@ -435,6 +435,13 @@ export function buildMill(kit, def) {
     B.ball(0.32, 1, { pos: [0, 2.5, 0], color: PAL.canvasLight });
     B.cyl(0.62, 0.66, 0.06, 8, { pos: [0, 2.72, 0], color: PAL.gold });
     B.cone(0.34, 0.5, 8, { pos: [0, 2.98, 0], color: PAL.gold });
+    for (const s of [-1, 1]) B.ball(0.035, 0, { pos: [s * 0.11, 2.53, 0.3], color: 0x2b2420 });
+    // the seed tray he is holding out, and two who have accepted
+    B.box(0.66, 0.05, 0.5, { pos: [1.15, 2.03, 0.1], color: PAL.wood }); for (const [w, d, dx, dz] of [[0.66, 0.04, 0, 0.23], [0.66, 0.04, 0, -0.23], [0.04, 0.5, 0.31, 0], [0.04, 0.5, -0.31, 0]]) B.box(w, 0.11, d, { pos: [1.15 + dx, 2.07, 0.1 + dz], color: PAL.woodDark });
+    for (let i = 0; i < 9; i++) B.ball(0.04, 0, { pos: [0.95 + (i % 3) * 0.17, 2.075, -0.02 + Math.floor(i / 3) * 0.11], color: i % 2 ? 0xe8b84a : 0x8a5f3c });
+    for (const [x1, y1, z1, r1, c1] of [[1.36, 2.17, 0.3, 2.4, 0x5b8fd0], [-0.7, 2.14, 0, 0.5, 0xd9674a]]) {
+      B.push({ pos: [x1, y1, z1], rot: [0, r1, 0] }); B.ball(0.09, 1, { pos: [0, 0.03, 0], scale: [0.8, 0.85, 1.25], color: c1 }); B.ball(0.062, 1, { pos: [0, 0.115, 0.085], color: c1 }); B.cone(0.02, 0.06, 4, { pos: [0, 0.11, 0.16], rot: [Math.PI / 2, 0, 0], color: 0xf0a23c }); B.box(0.06, 0.02, 0.13, { pos: [0, 0.03, -0.15], rot: [0.25, 0, 0], color: c1 }); B.pop();
+    }
     B.pop();
   }
 
