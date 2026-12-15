@@ -118,7 +118,18 @@ export function createWorld(ctx) {
   group.add(tea.group);
   updaters.push(tea.update);
   built.teahouse = tea;
-  const secretIsles = [{ id: 'teahouse', name: TEAHOUSE.name, center: new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z), radius: TEAHOUSE.radius, group: tea.group }];
+const teaAt = new THREE.Vector3(TEAHOUSE.x, TEAHOUSE.topY, TEAHOUSE.z);
+  const teaRim = (lx, lz) => Math.hypot(lx, lz) < tea.edgeAt(Math.atan2(lz, lx)) * 0.985;
+  const toWorld = (v) => v.clone().add(teaAt);
+  // Same shape as an entry of `islands`, plus its own pad and the cloud chimes (chimes[i].strike() makes tube i swing and glow).
+  const secretIsles = [{
+    id: 'teahouse', name: TEAHOUSE.name, center: teaAt, radius: TEAHOUSE.radius, topY: TEAHOUSE.topY, group: tea.group,
+    heightAt: (x, z) => { const lx = x - teaAt.x, lz = z - teaAt.z, d = tea.landingPad.deckAt(lx, lz), h = teaAt.y + tea.heightAt(lx, lz); return d === null ? h : teaRim(lx, lz) ? Math.max(teaAt.y + d, h) : teaAt.y + d; },
+    isGround: (x, z) => teaRim(x - teaAt.x, z - teaAt.z) || tea.landingPad.deckAt(x - teaAt.x, z - teaAt.z) !== null,
+    pad: { id: 'teahouse', position: toWorld(tea.landingPad.local), radius: tea.landingPad.radius, shore: toWorld(tea.landingPad.shoreLocal) },
+    chimes: tea.chimes.map((c) => ({ position: toWorld(c.local), note: c.note, freq: c.freq, strike: c.strike })),
+    chimesStand: new THREE.Vector3(teaAt.x + tea.chimesStand[0], teaAt.y + tea.heightAt(...tea.chimesStand), teaAt.z + tea.chimesStand[1]),
+  }];
 
   // Fable's avatar lives on Haven's plaza beside the story circle.
   const avatar = createFableAvatar(kit, { scale: 1.05 });

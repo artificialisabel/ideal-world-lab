@@ -3,11 +3,11 @@
 // coral & ivory rings as Haven's dock, mooring posts, and a windsock.
 import { PAL } from './kit.js';
 
-export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radius = 3.9, name = '', sub = '', benchSide = 1 }) {
+export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radius = 3.9, name = '', sub = '', benchSide = 1, inland = 4.2, ferry = true }) {
   const { THREE, Builder } = kit;
   const B = new Builder();
   const edgeR = edgeAt(angle);
-  const r0 = edgeR - 4.2, r1 = edgeR + 3.2, padR = r1 + radius - 0.6;
+  const r0 = edgeR - inland, r1 = edgeR + 3.2, padR = r1 + radius - 0.6;
   const cx = Math.cos(angle), cz = Math.sin(angle);
   const y = Math.max(heightAt(cx * r0, cz * r0), heightAt(cx * (edgeR - 1.5), cz * (edgeR - 1.5))) + 0.32;
   // local frame: +Z runs outward along the jetty
@@ -61,7 +61,7 @@ export function addLandingPad(kit, islandGroup, { edgeAt, heightAt, angle, radiu
   islandGroup.add(sock);
 
   // a ferry stop on the grass beside the jetty: a bench to wait on and a brass bell to ring
-  {
+  if (ferry) {
     const side = benchSide, lx = side * 2.7, lz = r0 + 0.3;
     const p = new THREE.Vector3(lx, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
     const F = new Builder();
