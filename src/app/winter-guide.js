@@ -4,7 +4,7 @@ import { ports } from './places.js'
 import { icon } from './icons.js'
 import './winter-guide.css'
 
-export function winterGuide({sheet,log,travel},person=null,justMet=false){
+export function winterGuide({sheet,log,travel,portrait},person=null,justMet=false){
   const all=winterPeople.length
   const count=log.snowfolk.length
   const root=()=>document.querySelector('.winter-guide')
@@ -41,11 +41,13 @@ export function winterGuide({sheet,log,travel},person=null,justMet=false){
       ${complete?'<p class="winter-finale">All seven together. Follow the red thread from one end of the paper chain to the other.</p>':''}
       <div class="sheet-actions">
         <button class="primary" id="snow-next">${next?(travel?'Meet ':'Read ')+next.name.replace(/^The /,'the '):'Fold the paper chain'} ${icon('arrow',15)}</button>
+        ${portrait?'<button class="secondary" id="snow-together">'+icon('camera',16)+' Take a portrait</button>':''}
         ${travel&&!justMet?'<button class="secondary" id="snow-again">Visit again</button>':''}
         <button class="secondary" id="snow-all">Field guide</button>
       </div>`,'winter-guide')
     get('next').onclick=next?()=>travel?travel(next):read(next):paper
     get('all').onclick=first
+    if(get('together'))get('together').onclick=portrait
     if(get('again'))get('again').onclick=()=>travel(person)
     return
   }

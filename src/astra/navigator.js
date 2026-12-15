@@ -151,5 +151,11 @@ export function createNavigator() {
     arms[1].rotation.z=-.18
     rig.rotation.y=bearing*.17
   }
-  return {group,head,blades,update,holdString,hand:arms[1],setScarf(color){scarlet.color.set(color)}}
+  function wave(side,t) {
+    const lift=side===1?arms[0]:arms[1]
+    lift.rotation.z=-side*(2.17+.19*Math.sin(t*5))
+    lift.rotation.x=.16
+    head.rotation.z=-side*.09
+  }
+  return {group,head,blades,update,wave,holdString,hand:arms[1],setScarf(color){scarlet.color.set(color)}}
 }

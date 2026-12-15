@@ -70,7 +70,8 @@ export async function openScene(host, options) {
   // across presets so the renderer can reuse its pipelines.
   const lamp = new T.PointLight(0xffddae,0,5.3,1.65)
   scene.add(lamp)
-  let pairPortrait=false
+  const dogAt=new T.Vector3()
+  let pairPortrait=false,winterPose=null
   function walkingLight() {
     const portrait = mode==='photo' && photoFrom==='shore' && !festival
     const bright = sky.preset===2 ? 1 : sky.preset===1 ? .43 : 0
@@ -150,6 +151,12 @@ export async function openScene(host, options) {
   function updateProjection() {
     camera.clearViewOffset()
     camera.fov=mode==='flight'&&cockpit?clamp(2*Math.atan(.48/camera.aspect)*180/Math.PI,76,114):['flight','landing'].includes(mode)?57:mode==='shore'?(shore.state.firstPerson?65:54):mode==='ferry'?55:mode==='photo'?46:43
+    // Portrait phone screens need more vertical space to fit both
+    // figures without retreating behind trees and notice boards.
+    if(mode==='photo'&&winterPose){
+      const span=Math.max(1.79,1.7/camera.aspect)
+      camera.fov=clamp(2*Math.atan(span/winterPose.distance)*180/Math.PI,46,109)
+    }
     if(mode==='stars')camera.fov=clamp((camera.aspect<1?2*Math.atan(.62/camera.aspect)*180/Math.PI:46)*watchZoom,20,116)
     if(mode==='cover') {
       const portrait=width<=650 || width/height<.95
@@ -382,8 +389,31 @@ export async function openScene(host, options) {
     const dog=world.dog
     return dog.island===shore.state.id && dog.position.distanceTo(shore.state.pos)<3
   }
+  function endPose(){
+    if(!winterPose)return
+    winterPose=null
+    updateProjection()
+    shore.syncSeat()
+    shore.avatar.group.rotation.y=shore.state.yaw
+    shore.avatar.update(0,elapsed,0)
+  }
   function composePortrait(together) {
-    pairPortrait = together && dogNearby()
+    endPose()
+    if(together&&shore.state.snowFriend){
+      winterPose=shore.withSnowfolk(post.boxes[shore.state.id])
+      if(winterPose){
+        const {feet,azimuth,elevation,distance,target,side}=winterPose
+        pairPortrait=false
+        photoTarget.copy(target)
+        photoDist=distance;photoAz=azimuth;photoEl=elevation
+        updateProjection()
+        shore.avatar.group.position.copy(feet)
+        shore.avatar.group.rotation.y=azimuth-Math.PI-side*.16
+        dirty=true
+        return true
+      }
+    }
+    pairPortrait = together && !shore.state.snowFriend && dogNearby()
     photoTarget.copy(shore.avatar.group.position)
     if(pairPortrait)photoTarget.lerp(world.dog.position,.5)
     photoTarget.y+=pairPortrait ? .85 : .98
@@ -391,6 +421,7 @@ export async function openScene(host, options) {
     photoDist=portrait.distance;photoAz=portrait.azimuth;photoEl=portrait.elevation
     if(!shore.state.seated)shore.avatar.group.rotation.y=photoAz-Math.PI-.18
     dirty=true
+    return pairPortrait
   }
   function openPhoto() {
     if(mode!=='flight'&&mode!=='shore') return
@@ -398,8 +429,7 @@ export async function openScene(host, options) {
     if(photoFrom==='shore'){
       shore.avatar.group.visible=true
       updateProjection()
-      composePortrait(false)
-      return
+      return composePortrait(!!shore.state.snowFriend)
     }
     const place=byId[state.nearest]
     const distance=state.pos.distanceTo(temp.set(place.x,place.y,place.z))
@@ -414,6 +444,7 @@ export async function openScene(host, options) {
     updateProjection()
   }
   function openFestival(){
+    endPose()
     if(mode!=='photo')photoFrom=mode
     if(!festival)festivalSky=sky.preset
     festival=true;mode='photo';resetView();flight.clear();shore.clear();paused=false
@@ -421,6 +452,7 @@ export async function openScene(host, options) {
     sky.applySky(2);updateProjection();postcardCamera();camera.position.copy(eye);camera.lookAt(target)
   }
   function closePhoto() {
+    endPose()
     pairPortrait=false
     if(festival){sky.applySky(festivalSky);festival=false}
     mode=photoFrom;updateProjection();dirty=true
@@ -601,11 +633,16 @@ export async function openScene(host, options) {
     world.update(paused?0:dt,elapsed)
     pocket.update(elapsed)
     if(shore.state.seated)shore.syncSeat()
-    if(mode==='photo' && pairPortrait && !festival) world.dog.group.rotation.y=photoAz+.16
+    if(winterPose){
+      if(shore.state.snowFriend){
+        shore.avatar.update(dt,elapsed,0)
+        shore.avatar.wave(winterPose.side,reduced?0:elapsed)
+      }else composePortrait(false)
+    }
     if(world.avatar?.lookAt) world.avatar.lookAt(mode==='ferry'?ferry.state.position:mode==='shore'||(mode==='photo'&&photoFrom==='shore')?shore.avatar.group.position:plane.group.position)
     sky.update(elapsed,camera);constellation.update(elapsed,camera,sky.preset===2,mode==='stars')
     aurora.update(elapsed,camera,sky.preset===2&&options.log.lit.length===5&&snow<.5,reduced)
-    renderer.render(scene,camera)
+    renderView(camera)
     if(now-lastHud>95 || lastHud===-1) {
       options.onFrame(state,mode==='flight'?marker():null,mode,shore.state,bearings)
       lastHud=now
@@ -670,11 +707,27 @@ export async function openScene(host, options) {
     watchDevice(renderer)
     await renderer.setAnimationLoop(draw)
   }catch(error){stopRendering();throw error}
+  function renderView(view){
+    const dog=world.dog.group
+    const pose=mode==='photo'&&view===camera&&!festival&&(pairPortrait||winterPose?.dog&&dogNearby())
+    if(!pose){renderer.render(scene,view);return}
+    // The dog poses only during the exposure. His walk, paw prints
+    // and position for the next frame never see the camera mark.
+    const yaw=dog.rotation.y
+    dogAt.copy(dog.position)
+    try{
+      if(winterPose)dog.position.copy(winterPose.dog)
+      dog.rotation.y=photoAz+.16
+      renderer.render(scene,view)
+    }finally{
+      dog.position.copy(dogAt);dog.rotation.y=yaw
+    }
+  }
   async function takePostcard() {
     const lightDrawing=mode==='shore'&&world.fireflies.drawing
     await document.fonts.ready
     const kite=kiteField?.active
-    renderer.render(scene,kite?kiteField.camera:camera)
+    renderView(kite?kiteField.camera:camera)
     const out=document.createElement('canvas')
     const w=1440,border=30,footer=105
     const h=Math.round((w-2*border)*height/width)
@@ -684,7 +737,7 @@ export async function openScene(host, options) {
     c.drawImage(renderer.domElement,border,border,w-border*2,h)
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
     const p=ports[kite?'mill':mode==='ferry'?ferry.state.from:mode==='shore'||photoFrom==='shore'?shore.state.id:state.nearest]
-    const watching=!kite && mode==='stars',title=lightDrawing?'Fireflies draw '+lightDrawing+' · '+p.name:kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.id==='pocket'?pocket.island.name:p.name
+    const watching=!kite && mode==='stars',title=winterPose&&!kite?'Astra and '+shore.state.snowFriend.name.replace(/^The /,'the '):lightDrawing?'Fireflies draw '+lightDrawing+' · '+p.name:kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.id==='pocket'?pocket.island.name:p.name
     c.fillText(title,border,border+h+62,w-2*border-235)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
     c.fillText(festival&&!kite?'COMMON SKY  /  FIVE-ISLAND LANTERN FESTIVAL':watching?'COMMON SKY  /  STARFALL OBSERVATORY':'COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)

@@ -140,6 +140,10 @@ function weatherButtons(){
 function setSeason(id){
   if(!sim)return
   if(log.season!=='winter')beforeSnow=log.season
+  if(id!=='winter'&&mode==='photo'&&sim.shore.state.snowFriend){
+    sim.composePortrait(false)
+    els['pair-photo'].hidden=true
+  }
   log.season=id
   if(linkedTrip()||['#winter','#summer','#autumn','#spring','#seasons','#snowfolk'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
   weatherButtons();saveLog(log)
@@ -618,7 +622,9 @@ function snowVisit(person){
   land(person.island,'snowfolk')
 }
 function openWinterGuide(person,justMet=false){
-  winterGuide({sheet,log,travel:sim?snowVisit:null},person,justMet)
+  const together=person&&mode==='shore'&&sim.shore.state.snowFriend?.id===person.id
+  const portrait=together?()=>{closePanel();enterPhoto()}:null
+  winterGuide({sheet,log,travel:sim?snowVisit:null,portrait},person,justMet||together)
 }
 function goSkating(){
   if(!sim)return
@@ -804,14 +810,19 @@ function enterPhoto() {
   if(!sim || !['flight','shore'].includes(mode))return
   els.notice.hidden=true
   els['sky-cycle'].hidden=false
-  els['pair-photo'].hidden=mode!=='shore'||!sim.dogNearby()
-  els['pair-photo'].setAttribute('aria-pressed','false')
-  setMode('photo');sim.openPhoto();els['sky-label'].textContent=sim.skyName
+  const button=els['pair-photo'],friend=mode==='shore'&&sim.shore.state.snowFriend
+  const canPose=mode==='shore'&&(friend?friend.made===1:sim.dogNearby())
+  setMode('photo')
+  const posed=sim.openPhoto()
+  button.hidden=!canPose||(friend&&!posed)
+  button.innerHTML=icon(friend?'snow':'paw',16)+' With '+(friend?friend.name.replace(/^The /,'the '):'Ballast')
+  button.setAttribute('aria-pressed',String(!!posed))
+  els['sky-label'].textContent=sim.skyName
 }
 click('pair-photo',()=>{
   const together=els['pair-photo'].getAttribute('aria-pressed')!=='true'
-  els['pair-photo'].setAttribute('aria-pressed',String(together))
-  sim.composePortrait(together)
+  const posed=sim.composePortrait(together)
+  els['pair-photo'].setAttribute('aria-pressed',String(!!posed))
 })
 function leavePhoto() {
   if(mode!=='photo')return
@@ -1079,6 +1090,7 @@ function readDiscovery(p) {
       sound.rustle(false,1,0)
       return
     }
+    sim.shore.state.snowFriend=friend
     const first=!log.snowfolk.includes(friend.id)
     if(first){
       log.snowfolk.push(friend.id);saveLog(log)

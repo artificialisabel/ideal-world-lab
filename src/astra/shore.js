@@ -1,3 +1,4 @@
+import { framePair } from './winter-portrait.js'
 import * as T from 'three/webgpu'
 import { collectSightlines } from './sightlines.js'
 import { figureEight, glide, bladeMarks } from './skating.js'
@@ -593,5 +594,13 @@ export function createShore(world,scene,pocket) {
     }
     return best
   }
-  return {state,avatar,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
+  function withSnowfolk(mailbox){
+    const friend=state.snowFriend
+    if(!friend||friend.made<1)return null
+    const locals=world.folk.people.filter(p=>p.island===state.id).map(p=>p.position)
+    if(mailbox)locals.push(mailbox)
+    if(world.dog.island===state.id)locals.push(world.dog.position)
+    return framePair(map,friend,locals)
+  }
+  return {state,avatar,withSnowfolk,held,stick,resurvey,sit,stand,syncSeat,padFor,headroom,portrait,cameraDistance:(from,to)=>map.cameraDistance(from,to),enter,restore,exit,clear,walkTo,visit,visitPerson,joinDance,skate,outing,drawTracks,snowman,meetSnow,helpSnow,update,orbit,zoom}
 }
