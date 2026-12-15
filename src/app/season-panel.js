@@ -42,7 +42,7 @@ export function seasonPanel({sheet,current,choose,outing,guide}){
     ${woodcut(i)}<span><b>${label}</b><small>${line}</small></span>${current===id?icon('check',18):''}</button>`).join('')
   const visits=[
     ['ducks','flower','Meet the ducklings','Spring at Fallwater Pond'],
-    ['kite','kite','Fly a lantern kite','Summer at Windward Mill'],
+    ['fireflies','spark','Watch the fireflies','Summer night at Windward Mill'],
     ['leaves','leaf','Kick up the leaves','Autumn in Sunwake Harbor'],
     ['skate','snow','Skate a figure eight','Winter at Fallwater Pond'],
     ['aurora','spark','Fly into the northern lights','Blue hour in winter'],

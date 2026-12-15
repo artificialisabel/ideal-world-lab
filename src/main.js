@@ -53,19 +53,20 @@ let guestTune=readTune(location.hash)
 let guestChart=readSharedChart(location.hash),currentChart=guestChart||log.chart||firstChart
 let postOffice,workshop,album,trailHud=''
 let ferryKey=''
-let pendingVisit=null, shoreNearby=null, flyby=null
+let pendingVisit=null, shoreNearby=null, flyby=null, sketchAt=Infinity
 let sim, mode='cover', modal='', cleanup=null, notifyTimer=0, hintTimer=0, noteTimer=0
 const entryParams=new URLSearchParams(location.search)
 const paperEdition=entryParams.get('view')==='atlas'
 let preview=entryParams.get('island')
 if(location.hash==='#snowfolk'&&!paperEdition)log.season='winter'
 const initialSeason=seasons.find(s=>'#'+s.id===location.hash)
-const outingSeasons={skate:'winter',aurora:'winter',ducks:'spring',leaves:'autumn',kite:'summer'}
-const initialTrip=['#skate','#aurora','#ducks','#leaves'].includes(location.hash)?location.hash.slice(1):null
+const outingSeasons={skate:'winter',aurora:'winter',ducks:'spring',leaves:'autumn',fireflies:'summer'}
+const linkedTrip=()=>Object.hasOwn(outingSeasons,location.hash.slice(1))?location.hash.slice(1):null
+const initialTrip=linkedTrip()
 if((initialSeason||initialTrip)&&!paperEdition){
   log.season=initialSeason?.id||outingSeasons[initialTrip]
-  log.sky=log.season==='winter'?2:0
-  preview='haven'
+  log.sky=log.season==='winter'||initialTrip==='fireflies'?2:0
+  preview=initialTrip==='fireflies'?'mill':'haven'
 }
 let beforeSnow=log.season==='winter'?'summer':log.season
 if(guestChart||guestTune)preview='observatory'
@@ -140,7 +141,7 @@ function setSeason(id){
   if(!sim)return
   if(log.season!=='winter')beforeSnow=log.season
   log.season=id
-  if(['#winter','#summer','#autumn','#spring','#ducks','#leaves','#aurora','#skate','#seasons','#snowfolk'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
+  if(linkedTrip()||['#winter','#summer','#autumn','#spring','#seasons','#snowfolk'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
   weatherButtons();saveLog(log)
 }
 function toggleSnow(){
@@ -156,7 +157,7 @@ function seasonTrip(id){
   if(log.season!==target)setSeason(target)
   if(id==='skate'){goSkating();return}
   if(id==='aurora'){flyAurora();return}
-  if(id==='kite'){openKite();return}
+  if(id==='fireflies'){changeLight(2);land(sim.world.fireflies.spot.island,id);return}
   changeLight(0)
   land('haven',id)
 }
@@ -265,7 +266,7 @@ function frame(state,marker,sceneMode,walk,bearings) {
       els['shore-eye'].lastElementChild.textContent=walk.firstPerson?'Follow view':'Eye level'
     }
     const previous=shoreNearby
-    shoreNearby=walk.goTo==='snowfolk'?null:walk.near
+    shoreNearby=walk.goTo==='snowfolk'||walk.goTo==='fireflies'||walk.watchingLights?null:walk.near
     const pier=sim.world.landingPads.find(p=>p.id===walk.id)?.shore
     const kettle=walk.seated?.id==='teahouse'
     const listening = kettle || (walk.near?.id==='archive-bedtime' && sim.world.bedtime.active)
@@ -290,6 +291,9 @@ function frame(state,marker,sceneMode,walk,bearings) {
     const friend=sim.shore.snowman()
     const closeFriend=friend && !walk.seated && !walk.dancing && !walk.goTo && !walk.figure &&
       sim.snow>.6 && (walk.snowFriend===friend||(!walk.near && friend.position.distanceTo(walk.pos)<3.1))
+    const drawing=sim.world.fireflies.drawing
+    const showLights=drawing&&sim.elapsed>=sketchAt&&!shoreNearby&&!walk.goTo&&!walk.figure&&!kettle&&!walk.dancing&&!walk.firstPerson&&!closeFriend
+    if(showLights)shoreNearby={id:'firefly-sketch'}
     if(closeFriend)shoreNearby={id:'winter-friend',friend,ready:friend.made===1}
     if(walk.figure)shoreNearby={id:'stop-skating'}
     if(kettle)shoreNearby={id:'kettle-story'}
@@ -301,7 +305,13 @@ function frame(state,marker,sceneMode,walk,bearings) {
     els['shore-mail-label'].textContent=deliver?'Deliver parcel':'Sky post'
     els['shore-approach'].hidden=walk.dancing || (!shoreNearby&&!box&&!deliver&&!walk.seat) || !!modal
     if(shoreNearby || walk.seated)els['flight-hint'].hidden=true
-    if(closeFriend)els['shore-prompt'].textContent=friend.made<1?'Add a scoop of snow':'Say hello'
+    if(shoreNearby){
+      const glyph=els['shore-interact'].firstElementChild
+      const type=showLights?'camera':closeFriend?'snow':'book'
+      if(glyph.dataset.icon!==type){glyph.dataset.icon=type;glyph.innerHTML=icon(type,17)}
+    }
+    if(showLights)els['shore-prompt'].textContent='Save postcard'
+    else if(closeFriend)els['shore-prompt'].textContent=friend.made<1?'Add a scoop of snow':'Say hello'
     else if(shoreNearby)els['shore-prompt'].textContent=walk.figure?'Stop skating':listening?'Read along':walk.near.id==='haven-circle'?'Talk to Fable':walk.near.name
     return
   }
@@ -942,6 +952,9 @@ function walkToVisit(island,id) {
   if(id==='snowfolk'){
     sim.shore.meetSnow()
     hint('Walking to '+sim.shore.snowman().name.replace(/^The /,'the '),2700)
+  }else if(id==='fireflies'){
+    sim.shore.outing(id)
+    hint('Walking to the west lawn. Stand still and watch the fireflies.',10800)
   }else if(id==='ducks'||id==='leaves'){
     sim.shore.outing(id)
     hint(id==='ducks'?'Stand still at the edge and the ducks will come to you.':'Run through a leaf pile to send the leaves flying.',4500)
@@ -1055,6 +1068,10 @@ function offerSkating(before){
   else $('.sheet-actions').prepend(button)
 }
 function readDiscovery(p) {
+  if(p.id==='firefly-sketch'){
+    if(sim.world.fireflies.drawing)saveCard(els['shore-interact'])
+    return
+  }
   if(p.id==='winter-friend'){
     const {friend}=p
     if(friend.made<1){
@@ -1283,7 +1300,7 @@ window.addEventListener('hashchange',()=>{
   const selected=seasons.find(s=>'#'+s.id===location.hash)
   if(selected&&sim){log.season=selected.id;weatherButtons();changeLight(selected.id==='winter'?2:0)}
   else if(location.hash==='#seasons')chooseSeason()
-  else if(['#ducks','#leaves','#aurora','#skate'].includes(location.hash))seasonTrip(location.hash.slice(1))
+  else if(linkedTrip())seasonTrip(linkedTrip())
   else if(location.hash==='#kite')openKite()
   else if(location.hash==='#evening')afterDark()
   else if(guestBook)readingRoom(guestBook)
@@ -1364,6 +1381,12 @@ if(paperEdition){
     if(!log.sound||modal||mode!=='shore')return
     const distance=sim.shore.state.pos.distanceTo(position)
     if(distance<22)sound.rustle(leaves,1-distance/22,sim.panFor(position))
+  }
+  sim.world.fireflies.onDrawing=name=>{
+    sketchAt=sim.elapsed+2.25
+    if(modal||mode!=='shore')return
+    if(log.sound)sound.chime(391.995)
+    els['navigation-status'].textContent='The fireflies are drawing '+name+'.'
   }
   sim.world.pastimes.onLeaves=({position})=>nearbyRustle(position,true)
   sim.world.snowballs.onLand=({position})=>nearbyRustle(position,false)

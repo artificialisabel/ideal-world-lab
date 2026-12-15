@@ -110,6 +110,7 @@ export async function openScene(host, options) {
   let snow=0,lastSnow
   function weather(dt){
     snow=season(studio?.active?studio.season:options.log.season,reduced?2:dt*.34)
+    if(shore.state.watchingLights&&(options.log.season!=='summer'||sky.preset!==2))shore.state.watchingLights=false
     if(options.log.season!=='winter' && shore.state.snowFriend)shore.stand()
     if(options.log.season!=='winter' && shore.state.figure?.waiting)shore.state.figure=null
     if(options.log.season!=='autumn' && shore.state.goTo==='leaf-wait')shore.state.goTo=null
@@ -222,7 +223,9 @@ export async function openScene(host, options) {
       camera.up.copy(up);camera.lookAt(target);sky.lightAt(s.pos)
       return
     }
-    target.copy(s.pos);target.y+=1.13
+    // On a phone the fireflies sketch in the foreground. Aim lower to
+    // keep Astra's face above the drawing as they gather.
+    target.copy(s.pos);target.y+=s.watchingLights&&width<height?.17:1.13
     if(s.near?.id==='archive-bedtime' && world.bedtime.active) {
       target.lerp(world.bedtime.position,.58)
       target.y=s.pos.y+1.2
@@ -278,7 +281,7 @@ export async function openScene(host, options) {
     landing=null;mode='flight';flight.plot(id);updateProjection();dirty=true
   }
   function setEyeLevel(value){
-    shore.state.gazing=false;shore.state.eyeLevel=value;dirty=true;updateProjection()
+    shore.state.watchingLights=false;shore.state.gazing=false;shore.state.eyeLevel=value;dirty=true;updateProjection()
     if(mode==='shore')shoreCamera(0,true)
   }
   function setCockpit(value){cockpit=value;resetView();updateProjection();if(mode==='flight')chaseCamera(0)}
@@ -594,7 +597,7 @@ export async function openScene(host, options) {
     if(mode!=='shore'&&!(mode==='photo'&&photoFrom==='shore'))plane.update(elapsed,mode==='cover'?7:state.speed)
     shore.drawTracks(elapsed,mode==='shore')
     walkingLight()
-    world.folk.setListening(mode==='shore' && !shore.state.dancing && !shore.state.figure && !shore.state.snowFriend && shore.state.goTo!=='dance')
+    world.folk.setListening(mode==='shore' && !shore.state.watchingLights && !shore.state.dancing && !shore.state.figure && !shore.state.snowFriend && shore.state.goTo!=='dance')
     world.update(paused?0:dt,elapsed)
     pocket.update(elapsed)
     if(shore.state.seated)shore.syncSeat()
@@ -668,6 +671,7 @@ export async function openScene(host, options) {
     await renderer.setAnimationLoop(draw)
   }catch(error){stopRendering();throw error}
   async function takePostcard() {
+    const lightDrawing=mode==='shore'&&world.fireflies.drawing
     await document.fonts.ready
     const kite=kiteField?.active
     renderer.render(scene,kite?kiteField.camera:camera)
@@ -679,8 +683,8 @@ export async function openScene(host, options) {
     c.fillStyle='#f8f3e2';c.fillRect(0,0,out.width,out.height)
     c.drawImage(renderer.domElement,border,border,w-border*2,h)
     c.fillStyle='#284741';c.font='48px "Instrument Serif", Georgia, serif'
-    const p=ports[kite?'mill':mode==='ferry'?ferry.state.from:photoFrom==='shore'?shore.state.id:state.nearest]
-    const watching=!kite && mode==='stars',title=kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.id==='pocket'?pocket.island.name:p.name
+    const p=ports[kite?'mill':mode==='ferry'?ferry.state.from:mode==='shore'||photoFrom==='shore'?shore.state.id:state.nearest]
+    const watching=!kite && mode==='stars',title=lightDrawing?'Fireflies draw '+lightDrawing+' · '+p.name:kite?kiteField.name+' · Windward Mill':festival?'The Lantern Festival':watching?activeChart.name:mode==='ferry'?'Aboard the Wayfarer':p.id==='pocket'?pocket.island.name:p.name
     c.fillText(title,border,border+h+62,w-2*border-235)
     c.fillStyle='#5d6e60';c.font='15px "IBM Plex Mono", monospace'
     c.fillText(festival&&!kite?'COMMON SKY  /  FIVE-ISLAND LANTERN FESTIVAL':watching?'COMMON SKY  /  STARFALL OBSERVATORY':'COMMON SKY  /  '+gridRef(p.x,p.z)+'  /  '+skies[sky.preset].name.toUpperCase(),border,border+h+91)
@@ -702,6 +706,7 @@ export async function openScene(host, options) {
       return studio??=pocketStudio(pocket,world,scene,sky,shore.avatar.group,plane.group,reduced)
     },
     get snow(){return snow},
+    get elapsed(){return elapsed},
     get kite() {
       return kiteField??=createKiteField(world,scene,sky,shore.avatar.group,plane.group,reduced)
     },

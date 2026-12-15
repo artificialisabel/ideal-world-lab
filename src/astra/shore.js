@@ -137,7 +137,7 @@ export function createShore(world,scene,pocket) {
   const marks=bladeMarks(scene,avatar.blades)
   const velocity={x:0,z:0}
   const cache=new Map(),held=new Set(),stick={x:0,y:0},pos=new T.Vector3()
-  const state={pos,skating:false,figure:null,dancing:false,seated:null,seat:null,gazing:false,get firstPerson(){return this.eyeLevel||this.gazing},eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
+  const state={pos,skating:false,figure:null,dancing:false,seated:null,seat:null,gazing:false,watchingLights:false,get firstPerson(){return !this.watchingLights&&(this.eyeLevel||this.gazing)},eyeLevel:false,eyePitch:0,id:null,near:null,goTo:null,speed:0,yaw:0,azimuth:.70,elevation:.44,zoom:9.6,locations:[]}
   let map,route=[],goal=null,lastCeiling=Infinity
   let personGoal = null
   const lastRoofPoint=new T.Vector3(Infinity,Infinity,Infinity),roofEnd=new T.Vector3()
@@ -166,6 +166,7 @@ export function createShore(world,scene,pocket) {
   function clear(){held.clear();stick.x=stick.y=0}
   let helping
   function stand() {
+    state.watchingLights=false
     state.snowFriend=null
     state.figure=null
     state.gazing=state.dancing=false
@@ -296,7 +297,10 @@ export function createShore(world,scene,pocket) {
     helping={person,goal:Math.min(1,person.made+.37)}
   }
   function outing(id){
-    if(id==='ducks'){
+    if(id==='fireflies'){
+      const {position}=world.fireflies.spot
+      walkTo(position.x,position.z,id)
+    }else if(id==='ducks'){
       // Stop on the south bank, looking at the water, out of the way of
       // the little family that will swim over to investigate.
       walkTo(pond.center.x-.91,pond.center.z+3.51,id)
@@ -457,6 +461,13 @@ export function createShore(world,scene,pocket) {
         }
       }
       if(destination==='leaf-start')state.goTo='leaf-wait'
+      if(destination==='fireflies'){
+        world.fireflies.invite()
+        state.watchingLights=true
+        state.azimuth=world.fireflies.spot.yaw
+        state.yaw=state.azimuth+Math.PI-.35
+        state.elevation=.22;state.zoom=6.85
+      }
       if(destination==='ducks'){
         state.gazing=true
         state.azimuth=state.yaw=Math.atan2(pos.x-pond.center.x,pos.z-pond.center.z)
