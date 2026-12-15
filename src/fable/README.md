@@ -102,3 +102,11 @@ The ring (radius 2.5) opens around a visitor who steps into it. Lines written `{
 with `night: {hear}` come and sit, and Sefa (`night: {tells}`) reads to any visitor near the rug, line by line, through
 the ordinary speech bubble and `folk.onSpeak`. Each line lets a paper picture out of the book. `world.bedtime` =
 `{active, title, line, lines, position}` (`line` is −1 for the title). The first story depends on the date.
+
+## The other evenings
+
+- Orchard: supper at the long table (`night: {sup}`), with one place left empty on the near bench for the visitor.
+- Mill: lanterns on the kite strings (`mill.js`), lit from the ground up; visible from every other island.
+- Starfall: `meteors.js` drops a meteor every few seconds and the stargazers (`night: {gaze}`) count them. `{n}` in a
+  line becomes the count. `world.meteors` = `{count, onFall}`; `onFall({count, big, position})` runs for each one.
+- `kit.haloMaterial(color, opacity)` is a soft ball of light for (instanced) spheres, on both renderers.

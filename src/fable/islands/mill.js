@@ -540,6 +540,12 @@ export function buildMill(kit, def) {
   const strings = new THREE.InstancedMesh(strGeo, new THREE.MeshBasicMaterial({ color: 0xfff7e6 }), kiteDefs.length);
   strings.frustumCulled = false;
   group.add(strings);
+  // after dark the children hang lanterns on the kite strings
+  const LAMPS = 8, lampCols = [0xffd98c, 0xffb07a, 0xfff0c0];
+  const kiteLamps = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), kiteDefs.length * LAMPS);
+  const kiteHalos = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.75, 3), kit.haloMaterial(0xffa040, 0.6), kiteDefs.length * LAMPS);
+  for (let i = 0; i < kiteDefs.length * LAMPS; i++) kiteLamps.setColorAt(i, _col.set(lampCols[i % 3]));
+  for (const m of [kiteLamps, kiteHalos]) { m.frustumCulled = false; m.visible = false; group.add(m); }
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _dir = new THREE.Vector3(), _upv = new THREE.Vector3(0, 1, 0);
   const _yaw = new THREE.Quaternion(), _pit = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0), _az = new THREE.Vector3(0, 0, 1);
 
@@ -630,6 +636,7 @@ export function buildMill(kit, def) {
 
   let litTarget = 0, k = 0, spin = 0.6;
   const placeKites = (t) => {
+    kiteLamps.visible = kiteHalos.visible = kit.night.level > 0.15;
     for (let i = 0; i < kiteDefs.length; i++) {
       const kd = kiteDefs[i];
       const ph = t * (0.7 + k * 0.25) + kd.ph;
@@ -653,7 +660,14 @@ export function buildMill(kit, def) {
       dummy.scale.set(1, len, 1);
       dummy.updateMatrix();
       strings.setMatrixAt(i, dummy.matrix);
+      if (kiteLamps.visible) for (let j = 0; j < LAMPS; j++) {
+        const n = i * LAMPS + j, lit = Math.max(0, Math.min(1, kit.night.level * 2.2 - 0.3 - j * 0.1)); // from the ground up, one after another
+        dummy.position.lerpVectors(_a, _b, 0.14 + (j / (LAMPS - 1)) * 0.82); dummy.position.y -= 0.2; dummy.quaternion.identity();
+        dummy.scale.setScalar(Math.max(0.001, lit * (1 + Math.sin(t * 3 + n * 2.1) * 0.07))); dummy.updateMatrix();
+        kiteLamps.setMatrixAt(n, dummy.matrix); kiteHalos.setMatrixAt(n, dummy.matrix);
+      }
     }
+    if (kiteLamps.visible) kiteLamps.instanceMatrix.needsUpdate = kiteHalos.instanceMatrix.needsUpdate = true;
     kites.instanceMatrix.needsUpdate = true;
     strings.instanceMatrix.needsUpdate = true;
     dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1);

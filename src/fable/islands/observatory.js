@@ -429,7 +429,7 @@ export function buildObservatory(kit, def) {
       B.cone((0.62 - 0.13 * i) * s, 1.5 * s, 6, { pos: [x + dx * off, y + (1.3 + 0.85 * i) * s, z + dz * off], rot: [dz * tilt, 0, -dx * tilt], color: i % 2 ? 0x237f78 : PAL.tealDeep, jitter: 0.1 });
     }
   };
-  for (const [x, z, s] of [[11.5, 6.5, 1.3], [1.5, 13.2, 1.1], [13.2, -5.5, 1.0], [-11.5, 9.8, 1.2], [-9.5, -7.5, 0.9]]) {
+  for (const [x, z, s] of [[11.5, 6.5, 1.3], [-7.4, 13.4, 1.1], [13.2, -5.5, 1.0], [-11.5, 9.8, 1.2], [-9.5, -7.5, 0.9]]) {
     if (onLand(x, z, 0.8)) bentCypress(x, z, s, 0.8, 0.6);
   }
   for (let i = 0; i < 46; i++) {

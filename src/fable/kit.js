@@ -573,6 +573,13 @@ export function createKit(THREE) {
     }
   }
 
+  /** A soft ball of light for a sphere mesh (works instanced): brightest in the middle, nothing at the rim. */
+  function haloMaterial(color, opacity = 0.5) {
+    const { normalView, positionViewDirection, materialOpacity } = THREE.TSL;
+    const m = new THREE.MeshBasicNodeMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    m.opacityNode = materialOpacity.mul(normalView.dot(positionViewDirection).clamp(0, 1).pow(2.6));
+    return m;
+  }
   function lamp(B, x, y, z, o = {}) {
     B.cyl(0.06, 0.09, 1.9, 5, { pos: [x, y + 0.95, z], color: PAL.slate });
     B.box(0.34, 0.08, 0.34, { pos: [x, y + 1.92, z], color: PAL.slate });
@@ -791,5 +798,5 @@ export function createKit(THREE) {
     });
   }
 
-  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, lamp, bunting, crate, barrel, flowers, halo, night, makeRng, noise2, fbm };
+  return { THREE, PAL, Builder, nameSign, noticeBoard, cat, materials, compose, island, ledges, tree, cypress, bush, rock, house, fence, haloMaterial, lamp, bunting, crate, barrel, flowers, halo, night, makeRng, noise2, fbm };
 }

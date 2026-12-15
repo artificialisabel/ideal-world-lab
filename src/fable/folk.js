@@ -7,11 +7,12 @@ import { FOLK, ERRANDS, ALL_DONE } from './people.js';
 import { buildItem, buildInstrument } from './items.js';
 import { BEDTIME, GOODNIGHT, RUG, createPictures } from './bedtime.js';
 
+const NUMBERS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const CLOTHES = [PAL.coral, PAL.teal, PAL.canvas, PAL.lilac, PAL.tealDeep, PAL.coralSoft, PAL.berry, PAL.slate, PAL.grassLight, PAL.ivory, PAL.gold, PAL.coralDeep];
 const SKIN = [0xf6d2b0, 0xe6b58c, 0xc98f62, 0x9c6844, 0x6e452c, 0xffe0c4];
 const HAIR = [0x2c2420, 0x4a3324, 0x7a4a2a, 0xc9a25c, 0x9a9a9a, 0xb5532f, 0x1f1b24];
 
-export function createFolk(kit, built, islandDefs, { isLit = () => false } = {}) {
+export function createFolk(kit, built, islandDefs, { isLit = () => false, meteors = null } = {}) {
   const { THREE, Builder } = kit;
   const group = new THREE.Group();
   group.name = 'fable-folk';
@@ -85,7 +86,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       yaw0: look ? Math.atan2(look[0] - x, look[1] - z) : rng() * 6.28,
       yaw: 0, s, seat: !!o.seat, hat: !!o.hat, child: !!o.child, ph: rng() * 6.28, hi: 0,
       id: `${island}-${(o.who || 'someone').split(',')[0].toLowerCase().replace(/[^a-z]+/g, '-')}`, who: o.who || '', say: o.say || [], next: 0, greeter: !!o.greeter, met: false, wave: 0, pace: 0,
-      eve: o.night ? { ...o.night, line: [[x, z], ...o.night.via], s: 0, k: 0, isl, def, y0: def.topY + gy - (o.seat ? 0.02 : 0), face: o.night.tells ? [RUG.x, RUG.z] : o.night.hear ? RUG.book : null } : null,
+      eve: o.night ? { ...o.night, line: [[x, z], ...o.night.via], s: 0, k: 0, isl, def, y0: def.topY + gy - (o.seat ? 0.02 : 0), lift: o.night.hear && !o.walk ? 0.13 : o.night.lift || 0, face: o.night.face || (o.night.tells ? [RUG.x, RUG.z] : o.night.hear ? RUG.book : null) } : null,
       walk: o.walk ? { pts: o.walk.map(([wx, wz]) => [wx, wz]), i: 1, dir: 1, rest: 2 + rng() * 4, isl, def } : null,
       cloth: rng.pick(CLOTHES), skin: rng.pick(SKIN), hair: rng.pick(HAIR),
     });
@@ -116,7 +117,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     b.cone(0.09, 0.07, 6, { pos: [0, -0.07, 0], color: 0x5a3a1c }); b.cyl(0.07, 0.07, 0.02, 6, { pos: [0, -0.25, 0], color: 0x5a3a1c });
   });
   const lanterns = new THREE.InstancedMesh(lanternGeo, kit.materials.glow, Math.max(1, bearers.length));
-  const glows = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 2), new THREE.MeshBasicMaterial({ color: 0xffb057, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), Math.max(1, bearers.length));
+  const glows = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.46, 3), kit.haloMaterial(0xffa24a, 0), Math.max(1, bearers.length));
   for (const m of [lanterns, glows]) { m.frustumCulled = false; m.visible = false; group.add(m); }
   const dummy = new THREE.Object3D();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -237,6 +238,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     else if (errands.length && errands.every((e) => e.state === 'done') && p.next % 3 === 2) line = ALL_DONE[p.next % 2];
     else if (carried && p.next % 2 === 0 && errands.some((e) => e.from === p.id && e.state === 'waiting')) line = 'Hands full? It\'ll keep. Come back when you\'ve dropped that off.';
     else line = lines[p.next % lines.length];
+    if (line.includes('{n}')) { const c = Math.max(1, meteors ? meteors.count : 1); line = line.replace(/\{n\}/g, c < 13 ? NUMBERS[c] : String(c)); line = line[0].toUpperCase() + line.slice(1); }
     p.next += 1; said += 1; held = 0; p.said = true;
     draw(p.who, line);
     api.speaking = { id: p.id, who: p.who, line, island: p.island, position: p.pos };
@@ -306,6 +308,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
   /** The bedtime story: {active, title, line (-1 = title), lines, position}. */
   api.bedtime = { get active() { return reading(); }, get title() { return BEDTIME[tale.n].title; }, get line() { return tale.i; }, get lines() { return BEDTIME[tale.n].lines.map((l) => l[1].replace(/^\*/, '')); }, position: pictures.position };
   const atRug = () => hasVisitor && Math.hypot(visitor.x - pictures.position.x, visitor.z - pictures.position.z) < 5.2 && Math.abs(visitor.y - pictures.position.y) < 2.5;
+  if (meteors) meteors.heard = () => { for (const p of people) if (p.eve && p.eve.gaze && p.eve.k > 0.8 && (p.child || Math.random() < 0.3)) p.wave = 1.3; };
   function nextLine() {
     const S = BEDTIME[tale.n];
     if (!tale.read) { tale.read = true; tale.i = -1; pictures.show([]); return `Tonight: “${S.title}”.`; }
@@ -356,8 +359,8 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     p.pos.x = e.def.x + x; p.pos.z = e.def.z + z;
     // up from the chair, across the grass, and down on a cushion
     const floor = e.def.topY + e.isl.heightAt(x, z), up1 = p.seat ? Math.min(1, e.s / 0.8) : 1;
-    e.sit = e.hear && !p.walk ? e.k : p.seat ? 1 - up1 : 0;
-    p.pos.y = e.y0 + (floor - e.y0) * up1 + (e.hear && !p.walk ? 0.13 * e.k : 0);
+    e.sit = e.lift ? e.k : p.seat ? 1 - up1 : 0;
+    p.pos.y = e.y0 + (floor - e.y0) * up1 + e.lift * e.k;
     return dir;
   }
   function playMusic(dt, t) {
@@ -434,7 +437,7 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
       const hop = reel * Math.abs(beatNow) * 0.17 + (p.seat ? 0 : Math.abs(Math.sin(t * 5 + p.ph)) * 0.1 * p.hi * (1 - reel)) + Math.abs(Math.sin(t * 7 + p.ph)) * 0.06 * Math.min(1, p.pace);
       const breathe = 1 + Math.sin(t * 1.8 + p.ph) * 0.015 + talk * Math.sin(t * 15) * 0.02;
       dummy.position.set(p.pos.x, p.pos.y + hop * p.s, p.pos.z);
-      dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02, p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * (0.03 * p.hi + 0.07 * Math.min(1, p.pace)) + (reel * 0.1 + strum * 0.05) * Math.sin(api.dance.beat * Math.PI / 2));
+      dummy.rotation.set(Math.sin(t * 1.1 + p.ph) * 0.02 - (p.eve && p.eve.gaze ? 0.42 * p.eve.k : 0), p.yaw, Math.sin(t * 0.9 + p.ph) * 0.035 + Math.sin(t * 7 + p.ph) * (0.03 * p.hi + 0.07 * Math.min(1, p.pace)) + (reel * 0.1 + strum * 0.05) * Math.sin(api.dance.beat * Math.PI / 2));
       dummy.scale.set(p.s, p.s * breathe * (1 - 0.14 * (p.eve && p.eve.sit !== undefined ? p.eve.sit : p.seat ? 1 : 0)), p.s);
       dummy.updateMatrix();
       bodies.setMatrixAt(i, dummy.matrix);
@@ -450,13 +453,13 @@ export function createFolk(kit, built, islandDefs, { isLit = () => false } = {})
     lanterns.visible = glows.visible = kit.night.level > 0.02;
     if (lanterns.visible) {
       const k = kit.night.level;
-      glows.material.opacity = 0.16 * k;
+      glows.material.opacity = 0.6 * k;
       bearers.forEach((p, i) => {
         hand(p, dummy.position, -0.85); dummy.position.y -= 0.12 * p.s;
         dummy.rotation.set(0, p.yaw, Math.sin(t * 2.2 + p.ph) * (0.06 + 0.16 * Math.min(1, p.pace)));
-        dummy.scale.setScalar(p.eve && !p.eve.hear && p.eve.k > 0.3 ? 0.0001 : p.s * Math.min(1, k * 1.6)); dummy.updateMatrix(); // hands full
+        dummy.scale.setScalar(p.eve && !p.eve.hear && !p.eve.gaze && p.eve.k > 0.3 ? 0.0001 : p.s * Math.min(1, k * 1.6)); dummy.updateMatrix(); // hands full
         lanterns.setMatrixAt(i, dummy.matrix);
-        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.eve && !p.eve.hear && p.eve.k > 0.3 ? 0.0001 : p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05)); dummy.updateMatrix();
+        dummy.position.y -= 0.16 * p.s; dummy.scale.setScalar(p.eve && !p.eve.hear && !p.eve.gaze && p.eve.k > 0.3 ? 0.0001 : p.s * (1 + Math.sin(t * 5 + p.ph) * 0.05)); dummy.updateMatrix();
         glows.setMatrixAt(i, dummy.matrix);
       });
       lanterns.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true;

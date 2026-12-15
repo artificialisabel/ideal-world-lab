@@ -271,6 +271,9 @@ export function buildOrchard(kit, def) {
       B.cyl(0.17, 0.17, 0.03, 7, { pos: [x + 0.2, 1.05, 0.45], color: PAL.ivory });
       B.cyl(0.17, 0.17, 0.03, 7, { pos: [x - 0.2, 1.05, -0.45], color: PAL.ivory });
     }
+    // candles down the middle and four lanterns under the ridge; lamp glass, so they light themselves at dusk
+    for (const x of [-2.25, -0.45, 0.45, 2.25]) { B.cyl(0.035, 0.04, 0.16, 6, { pos: [x, 1.12, 0.12], color: PAL.ivory }); B.ball(0.05, 1, { pos: [x, 1.25, 0.12], scale: [0.8, 1.5, 0.8], color: 0xffe9b8, flat: false }); }
+    for (const x of [-2.7, -0.9, 0.9, 2.7]) { B.cyl(0.012, 0.012, 1.1, 4, { pos: [x, 3.35, 0], color: PAL.woodDark }); B.ball(0.17, 1, { pos: [x, 2.72, 0], scale: [1, 1.15, 1], color: 0xffe9b8, flat: false }); B.cone(0.13, 0.1, 6, { pos: [x, 2.94, 0], color: PAL.coral }); }
     // canopy: four posts, striped golden canvas with a gentle peak
     const PX = 3.9, PZ = 1.9, PH = 3.0, RH = 3.9;
     for (const x of [-PX, PX]) for (const z of [-PZ, PZ]) B.cyl(0.09, 0.11, PH, 5, { pos: [x, PH / 2, z], color: PAL.woodDark });

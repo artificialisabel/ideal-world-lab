@@ -31,7 +31,7 @@ export const PLACES = [
     text: 'Planted by someone who knew they would never sit in its shade. That is the whole trick of orchards.' },
   { id: 'orchard-treehouse', island: 'orchard', at: [-0.2, 7.5, -2.4], radius: 4, name: 'The Treehouse',
     text: 'Twenty-six steps, no password. The rule painted by the door says ALL AGES, and underneath, in smaller letters, EVEN OLD.' },
-  { id: 'orchard-table', island: 'orchard', at: [9.8, 2, -7.2], radius: 5, name: 'The Long Table',
+  { id: 'orchard-table', island: 'orchard', at: [9.95, 2, -5.45], radius: 5, name: 'The Long Table',
     text: 'It has no head and no foot. Strangers are seated in the middle, where the bread is.', anchor: 'table' },
   { id: 'orchard-hives', island: 'orchard', at: [-13, 1.5, -8], radius: 4.5, name: 'The Hives',
     text: 'The bees are not employed. They are neighbours who happen to be generous.', anchor: 'hives' },
@@ -93,7 +93,7 @@ export const PLACES = [
     text: 'They landed gently and were not put in a case. You may sit beside one for as long as you like.', anchor: 'crystals' },
   { id: 'obs-telescope', island: 'observatory', at: [-2.6, 2, 12.6], radius: 4, name: 'The Visitors\' Telescope',
     text: 'Set low enough for a child and steady enough for shaking hands. Whatever you find with it, you may name.' },
-  { id: 'obs-ring', island: 'observatory', at: [5.5, 1.5, 14.6], radius: 4.5, name: 'The Stargazers\' Ring',
+  { id: 'obs-ring', island: 'observatory', at: [6.9, 1.5, 14.3], radius: 4.5, name: 'The Stargazers\' Ring',
     text: 'The benches face each other, not the sky. The best part of seeing something wonderful is turning to tell someone.' },
   // She moves; world.js points this entry's position at her as she swims.
   { id: 'sky-whale', island: 'haven', at: [0, 0, 0], radius: 30, name: 'The Sky Whale', secret: true,
